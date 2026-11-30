@@ -1004,8 +1004,7 @@ function openRoutedProfile(app: AppTraffic) {
 
       <div
         v-if="running"
-        class="bandwidth__fabs"
-        :class="{ 'bandwidth__fabs--rtl': isRtl }">
+        class="bandwidth__fabs">
         <v-menu
           location="top end"
           offset="8">
@@ -1132,18 +1131,14 @@ function openRoutedProfile(app: AppTraffic) {
 .bandwidth__fabs {
   position: fixed;
   bottom: 16px;
-  right: 16px;
+  /* The end side in both directions (left in RTL), the small ones lined up
+   * with the wide one's outer edge. */
+  inset-inline-end: 16px;
   z-index: 10000;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 12px;
-}
-
-.bandwidth__fabs--rtl {
-  right: auto;
-  left: 16px;
-  align-items: flex-start;
 }
 
 /* Cards a step above the page, no border: LagZap's flat look. */

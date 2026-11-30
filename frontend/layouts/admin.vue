@@ -18,6 +18,16 @@ const navItems = computed(() => [
     icon: "mdi-network-outline",
   },
   {
+    name: "admin-traffic",
+    title: "All Traffic",
+    icon: "mdi-lan-connect",
+  },
+  {
+    name: "admin-drafter",
+    title: "Profile Drafter",
+    icon: "mdi-file-document-edit-outline",
+  },
+  {
     name: "admin-dns",
     title: "DNS",
     icon: "mdi-dns-outline",

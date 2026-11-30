@@ -119,6 +119,9 @@ func (s *Service) OpenAdminTools() {
 		adminToolsMu.Lock()
 		adminToolsWindow = nil
 		adminToolsMu.Unlock()
+		// Closed any other way than CloseAdminTools (Alt+F4, the taskbar):
+		// the drafter's capture and live edits end too.
+		s.endDrafting()
 		s.app.Event.Emit("admin-tools-closed", nil)
 	})
 
@@ -132,6 +135,8 @@ func (s *Service) CloseAdminTools() {
 	if s.app == nil {
 		return
 	}
+	// The drafter's capture and live edits live only while Admin Tools is open.
+	s.endDrafting()
 
 	adminToolsMu.Lock()
 	win := adminToolsWindow

@@ -27,6 +27,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - A server is no longer avoided because one of your internets was lagging. LagZap sets it aside only when it really stops working, and only on that internet.
 - When a game is about to run out of working connections, LagZap now looks for fresh routes straight away.
 - If your plan briefly failed to load, LagZap no longer stops your games' routing. It checks again first, and keeps checking until the plan is back.
+- Your plan loads more reliably when LagZap starts.
+- Some launchers, like the EA app, could stay unrouted. Fixed.
 
 ---
 

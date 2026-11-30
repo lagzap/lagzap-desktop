@@ -761,9 +761,9 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 }
 
 /* At most two cards wide (LIST_MAX_WIDTH), however wide the window. */
+/* Capped, from the start side (right in RTL), not centered. */
 .titles-list {
   max-width: 920px;
-  margin-inline: auto;
 }
 
 /* Two columns: Favorites across the top, Games on the left, the other

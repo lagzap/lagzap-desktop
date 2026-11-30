@@ -5,6 +5,7 @@ import CountryFlag from "vue-country-flag-next";
 import { useLocale, type DataTableHeader } from "vuetify";
 import { GetNodes, GetProfiles, GetTitles } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import ConnectionInfo from "~/components/admin/ConnectionInfo.vue";
+import ConnectionSidePanel from "~/components/admin/ConnectionSidePanel.vue";
 
 definePageMeta({
   layout: "admin",
@@ -16,6 +17,7 @@ definePageMeta({
 const { t } = useLocale();
 const { connections } = useMonitoringStore();
 const store = useStore();
+const { getNodeLabel } = useNodeLocationLabel();
 
 // Admin Tools is its own window: it gets title and profile changes as events
 // but not the initial lists, so it loads them once.
@@ -112,7 +114,16 @@ const items = computed(() =>
     })
 );
 
-const rowProps = ({ item }: { item: { closed: boolean } }) => (item.closed ? { class: "row-closed" } : {});
+/** The connection shown in the side panel, by id. */
+const selectedId = ref("");
+
+function onRowClick(_event: Event, { item }: { item: { id: string } }) {
+  selectedId.value = item.id;
+}
+
+const rowProps = ({ item }: { item: { closed: boolean; id: string } }) => ({
+  class: [item.closed ? "row-closed" : "", item.id === selectedId.value ? "row-selected" : ""].filter(Boolean).join(" "),
+});
 
 /** "2001:db8::1" with a port reads as "[2001:db8::1]". */
 function hostForPort(ip: string): string {
@@ -120,65 +131,26 @@ function hostForPort(ip: string): string {
 }
 
 const search = ref<string>("");
-const headers = computed<DataTableHeader[]>(() => {
-  return [
-    {
-      title: "App",
-      key: "process_name",
-      align: "start" as const,
-      nowrap: true,
-      width: "auto",
-    },
-    {
-      title: "Net",
-      key: "network",
-      align: "center" as const,
-      nowrap: true,
-      width: "48px",
-    },
-    {
-      title: "Source",
-      key: "source",
-      align: "start" as const,
-      nowrap: true,
-      width: "190px",
-    },
-    {
-      title: "Destination",
-      key: "destination",
-      align: "start" as const,
-      nowrap: true,
-      width: "210px",
-    },
-    {
-      title: "Host",
-      key: "host",
-      align: "start" as const,
-      nowrap: true,
-    },
-    {
-      title: "Usage",
-      key: "download",
-      align: "center" as const,
-      nowrap: true,
-      width: "120px",
-    },
-    {
-      title: "Speed",
-      key: "download_speed",
-      align: "center" as const,
-      nowrap: true,
-      width: "120px",
-    },
-    {
-      title: "Start",
-      key: "start",
-      align: "center" as const,
-      nowrap: true,
-      width: "0%",
-    },
-  ];
-});
+const headers = computed<DataTableHeader[]>(() => [
+  { title: "", key: "network", align: "center" as const, nowrap: true, width: "48px", sortable: false },
+  { title: "App", key: "process_name", align: "start" as const, nowrap: true, width: "auto" },
+  { title: "Source", key: "source", align: "start" as const, nowrap: true, width: "190px" },
+  { title: "Destination", key: "destination", align: "start" as const, nowrap: true, width: "210px" },
+  { title: "Host", key: "host", align: "start" as const, nowrap: true, width: "240px" },
+  {
+    title: "Relay",
+    key: "relay",
+    // Searchable by relay name (or "Direct") and rule.
+    value: (item: any) => `${item.node_id ? getNodeLabel(item.node_id) || item.node_id : "Direct"} ${item.rule ?? ""}`,
+    align: "start" as const,
+    nowrap: true,
+    width: "240px",
+    sortable: false,
+  },
+  { title: "Usage", key: "download", align: "center" as const, nowrap: true, width: "120px" },
+  { title: "Speed", key: "download_speed", align: "center" as const, nowrap: true, width: "120px" },
+  { title: "Start", key: "start", align: "center" as const, nowrap: true, width: "0%" },
+]);
 </script>
 
 <template>
@@ -199,6 +171,7 @@ const headers = computed<DataTableHeader[]>(() => {
           style="width: 280px"
         />
       </Teleport>
+      <div class="d-flex h-100 overflow-hidden">
       <v-data-table-virtual
         :search
         :headers
@@ -209,7 +182,8 @@ const headers = computed<DataTableHeader[]>(() => {
         fixed-header
         hide-default-footer
         :height="$vuetify.display.height - 64"
-        class="bg-transparent"
+        class="bg-transparent flex-grow-1 connections-table"
+        @click:row="onRowClick"
       >
         <!-- The title's icon tells the game; the process is the name and
              the profile is under it. -->
@@ -262,8 +236,23 @@ const headers = computed<DataTableHeader[]>(() => {
           </div>
         </template>
         <template v-slot:item.host="{ item }">
-          <span v-if="item.host" class="copyable" v-tooltip="'Click to copy'" @click.stop="copy(item.host)">{{ item.host }}<v-icon v-if="copied === item.host" icon="mdi-check" size="14" color="success" class="ms-1" /></span>
+          <span v-if="item.host" class="copyable host-cell" v-tooltip="item.host" @click.stop="copy(item.host)">
+            <span class="host-cell__text">{{ item.host }}</span>
+            <v-icon v-if="copied === item.host" icon="mdi-check" size="14" color="success" class="ms-1" />
+          </span>
           <span v-else class="text-medium-emphasis">-</span>
+        </template>
+        <template v-slot:item.relay="{ item }">
+          <div class="relay-cell">
+            <div class="d-flex align-center ga-1 text-body-2">
+              <template v-if="item.node_id">
+                <CountryFlag v-if="store.nodes[item.node_id]?.country" :country="store.nodes[item.node_id].country" size="small" />
+                <span class="relay-cell__text">{{ getNodeLabel(item.node_id) || item.node_id }}</span>
+              </template>
+              <span v-else class="text-medium-emphasis">Direct</span>
+            </div>
+            <div v-if="item.rule" class="text-caption text-medium-emphasis relay-cell__text" v-tooltip="item.rule">{{ item.rule }}</div>
+          </div>
         </template>
         <template v-slot:item.download_speed="{ item }">
           <div class="d-flex align-center flex-nowrap">
@@ -286,11 +275,18 @@ const headers = computed<DataTableHeader[]>(() => {
           <div v-if="item.closed" class="text-caption">Closed</div>
         </template>
       </v-data-table-virtual>
+      <ConnectionSidePanel v-model:selected-id="selectedId" :items="items" />
+      </div>
     </Container>
   </div>
 </template>
 
 <style scoped>
+/* Narrows beside the side panel instead of pushing it out of the card. */
+.connections-table {
+  min-width: 0;
+}
+
 .copyable {
   cursor: pointer;
   border-radius: 4px;
@@ -330,6 +326,38 @@ const headers = computed<DataTableHeader[]>(() => {
 .net-cell {
   font-size: 0.5625rem;
   letter-spacing: 0.02em;
+}
+
+.host-cell {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  vertical-align: middle;
+}
+
+.host-cell__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relay-cell {
+  max-width: 220px;
+  line-height: 1.2;
+}
+
+.relay-cell__text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The row shown in the side panel. */
+:deep(.row-selected) {
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .title-cell {

@@ -1901,6 +1901,171 @@ export class DiscordTrialStart {
 }
 
 /**
+ * DraftCapture is the Profile Drafter's capture: the programs and addresses
+ * the draft's rule names go through LagZap (sniffed) direct, through a node
+ * group, or through one relay.
+ */
+export class DraftCapture {
+    /**
+     * Creates a new DraftCapture instance.
+     * @param {Partial<DraftCapture>} [$$source = {}] - The source object to create the DraftCapture.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("rule" in $$source)) {
+            /**
+             * the draft's rule-set JSON (version 1)
+             * @member
+             * @type {string}
+             */
+            this["rule"] = "";
+        }
+        if (!("carry" in $$source)) {
+            /**
+             * "direct", "group" or "relay"
+             * @member
+             * @type {string}
+             */
+            this["carry"] = "";
+        }
+        if (!("node_group_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["node_group_id"] = "";
+        }
+        if (!("node_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["node_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DraftCapture instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DraftCapture}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new DraftCapture(/** @type {Partial<DraftCapture>} */($$parsedSource));
+    }
+}
+
+/**
+ * DraftPreview is the dry run of a draft's rule on all traffic of this PC.
+ */
+export class DraftPreview {
+    /**
+     * Creates a new DraftPreview instance.
+     * @param {Partial<DraftPreview>} [$$source = {}] - The source object to create the DraftPreview.
+     */
+    constructor($$source = {}) {
+        if (!("error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["error"] = "";
+        }
+        if (!("rows" in $$source)) {
+            /**
+             * @member
+             * @type {DraftPreviewRow[]}
+             */
+            this["rows"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DraftPreview instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DraftPreview}
+     */
+    static createFrom($$source = {}) {
+        const $$createField1_0 = $$createType21;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("rows" in $$parsedSource) {
+            $$parsedSource["rows"] = $$createField1_0($$parsedSource["rows"]);
+        }
+        return new DraftPreview(/** @type {Partial<DraftPreview>} */($$parsedSource));
+    }
+}
+
+/**
+ * DraftPreviewRow is what a draft's rule would do with one connection of
+ * this PC.
+ */
+export class DraftPreviewRow {
+    /**
+     * Creates a new DraftPreviewRow instance.
+     * @param {Partial<DraftPreviewRow>} [$$source = {}] - The source object to create the DraftPreviewRow.
+     */
+    constructor($$source = {}) {
+        if (!("connection" in $$source)) {
+            /**
+             * @member
+             * @type {TrafficConnection}
+             */
+            this["connection"] = (new TrafficConnection());
+        }
+        if (!("verdict" in $$source)) {
+            /**
+             * "match", "excluded", "none"; "" when the rule has an error
+             * @member
+             * @type {string}
+             */
+            this["verdict"] = "";
+        }
+        if (!("rule_index" in $$source)) {
+            /**
+             * the first top-level rule that matched; -1 none
+             * @member
+             * @type {number}
+             */
+            this["rule_index"] = 0;
+        }
+        if (!("already" in $$source)) {
+            /**
+             * a published profile that already catches it ("" none)
+             * @member
+             * @type {string}
+             */
+            this["already"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DraftPreviewRow instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DraftPreviewRow}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType22;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("connection" in $$parsedSource) {
+            $$parsedSource["connection"] = $$createField0_0($$parsedSource["connection"]);
+        }
+        return new DraftPreviewRow(/** @type {Partial<DraftPreviewRow>} */($$parsedSource));
+    }
+}
+
+/**
  * InterfaceGameRoute is one live game connection leaving through this NIC.
  */
 export class InterfaceGameRoute {
@@ -2069,7 +2234,7 @@ export class InterfaceGateway {
      * @returns {InterfaceGateway}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType20;
+        const $$createField5_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("points" in $$parsedSource) {
             $$parsedSource["points"] = $$createField5_0($$parsedSource["points"]);
@@ -2223,11 +2388,11 @@ export class InterfaceMonitorDetail {
      * @returns {InterfaceMonitorDetail}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType21;
-        const $$createField2_0 = $$createType22;
-        const $$createField3_0 = $$createType23;
+        const $$createField1_0 = $$createType24;
+        const $$createField2_0 = $$createType25;
+        const $$createField3_0 = $$createType26;
         const $$createField4_0 = $$createType11;
-        const $$createField7_0 = $$createType25;
+        const $$createField7_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("interface" in $$parsedSource) {
             $$parsedSource["interface"] = $$createField1_0($$parsedSource["interface"]);
@@ -2326,8 +2491,8 @@ export class InterfacePing {
      * @returns {InterfacePing}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType26;
-        const $$createField4_0 = $$createType27;
+        const $$createField1_0 = $$createType29;
+        const $$createField4_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("stats" in $$parsedSource) {
             $$parsedSource["stats"] = $$createField1_0($$parsedSource["stats"]);
@@ -2698,7 +2863,7 @@ export class LegQuality {
      * @returns {LegQuality}
      */
     static createFrom($$source = {}) {
-        const $$createField10_0 = $$createType28;
+        const $$createField10_0 = $$createType31;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("probe" in $$parsedSource) {
             $$parsedSource["probe"] = $$createField10_0($$parsedSource["probe"]);
@@ -2792,8 +2957,8 @@ export class LinkQuality {
      * @returns {LinkQuality}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType28;
-        const $$createField7_0 = $$createType30;
+        const $$createField6_0 = $$createType31;
+        const $$createField7_0 = $$createType33;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ping" in $$parsedSource) {
             $$parsedSource["ping"] = $$createField6_0($$parsedSource["ping"]);
@@ -2841,7 +3006,7 @@ export class LiveStats {
      * @returns {LiveStats}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType32;
+        const $$createField1_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sessions" in $$parsedSource) {
             $$parsedSource["sessions"] = $$createField1_0($$parsedSource["sessions"]);
@@ -2883,8 +3048,8 @@ export class LiveStatsSession {
      * @returns {LiveStatsSession}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType34;
-        const $$createField1_0 = $$createType36;
+        const $$createField0_0 = $$createType37;
+        const $$createField1_0 = $$createType39;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("session" in $$parsedSource) {
             $$parsedSource["session"] = $$createField0_0($$parsedSource["session"]);
@@ -3040,9 +3205,9 @@ export class LocationMonitor {
      * @returns {LocationMonitor}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType38;
+        const $$createField2_0 = $$createType41;
         const $$createField5_0 = $$createType8;
-        const $$createField6_0 = $$createType23;
+        const $$createField6_0 = $$createType26;
         const $$createField7_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("details" in $$parsedSource) {
@@ -3125,7 +3290,7 @@ export class NameResult {
      * @returns {NameResult}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType40;
+        const $$createField1_0 = $$createType43;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("error" in $$parsedSource) {
             $$parsedSource["error"] = $$createField1_0($$parsedSource["error"]);
@@ -3236,10 +3401,10 @@ export class NetworkInterfaceMonitor {
      * @returns {NetworkInterfaceMonitor}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType41;
-        const $$createField8_0 = $$createType42;
-        const $$createField9_0 = $$createType44;
-        const $$createField10_0 = $$createType45;
+        const $$createField7_0 = $$createType44;
+        const $$createField8_0 = $$createType45;
+        const $$createField9_0 = $$createType47;
+        const $$createField10_0 = $$createType48;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ping" in $$parsedSource) {
             $$parsedSource["ping"] = $$createField7_0($$parsedSource["ping"]);
@@ -3298,8 +3463,8 @@ export class NetworkMonitor {
      * @returns {NetworkMonitor}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType46;
-        const $$createField2_0 = $$createType47;
+        const $$createField1_0 = $$createType49;
+        const $$createField2_0 = $$createType50;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("summary" in $$parsedSource) {
             $$parsedSource["summary"] = $$createField1_0($$parsedSource["summary"]);
@@ -3462,8 +3627,8 @@ export class OverviewChart {
      * @returns {OverviewChart}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType48;
-        const $$createField2_0 = $$createType23;
+        const $$createField1_0 = $$createType51;
+        const $$createField2_0 = $$createType26;
         const $$createField3_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("quality" in $$parsedSource) {
@@ -3539,8 +3704,8 @@ export class OverviewLatencyChart {
      * @returns {OverviewLatencyChart}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType26;
-        const $$createField4_0 = $$createType50;
+        const $$createField3_0 = $$createType29;
+        const $$createField4_0 = $$createType53;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("stats" in $$parsedSource) {
             $$parsedSource["stats"] = $$createField3_0($$parsedSource["stats"]);
@@ -3589,8 +3754,8 @@ export class OverviewLatencySeries {
      * @returns {OverviewLatencySeries}
      */
     static createFrom($$source = {}) {
-        const $$createField1_0 = $$createType27;
-        const $$createField2_0 = $$createType26;
+        const $$createField1_0 = $$createType30;
+        const $$createField2_0 = $$createType29;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("points" in $$parsedSource) {
             $$parsedSource["points"] = $$createField1_0($$parsedSource["points"]);
@@ -3779,8 +3944,8 @@ export class OverviewTrafficChart {
      * @returns {OverviewTrafficChart}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType51;
-        const $$createField4_0 = $$createType53;
+        const $$createField3_0 = $$createType54;
+        const $$createField4_0 = $$createType56;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("stats" in $$parsedSource) {
             $$parsedSource["stats"] = $$createField3_0($$parsedSource["stats"]);
@@ -4272,11 +4437,11 @@ export class PlanAccess {
      */
     static createFrom($$source = {}) {
         const $$createField5_0 = $$createType8;
-        const $$createField10_0 = $$createType54;
-        const $$createField11_0 = $$createType55;
-        const $$createField12_0 = $$createType55;
-        const $$createField13_0 = $$createType55;
-        const $$createField14_0 = $$createType56;
+        const $$createField10_0 = $$createType57;
+        const $$createField11_0 = $$createType58;
+        const $$createField12_0 = $$createType58;
+        const $$createField13_0 = $$createType58;
+        const $$createField14_0 = $$createType59;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("features" in $$parsedSource) {
             $$parsedSource["features"] = $$createField5_0($$parsedSource["features"]);
@@ -4578,8 +4743,8 @@ export class PricingOption {
      * @returns {PricingOption}
      */
     static createFrom($$source = {}) {
-        const $$createField7_0 = $$createType58;
-        const $$createField8_0 = $$createType60;
+        const $$createField7_0 = $$createType61;
+        const $$createField8_0 = $$createType63;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("choices" in $$parsedSource) {
             $$parsedSource["choices"] = $$createField7_0($$parsedSource["choices"]);
@@ -4748,8 +4913,8 @@ export class PricingPlan {
      * @returns {PricingPlan}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType62;
-        const $$createField7_0 = $$createType64;
+        const $$createField6_0 = $$createType65;
+        const $$createField7_0 = $$createType67;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("periods" in $$parsedSource) {
             $$parsedSource["periods"] = $$createField6_0($$parsedSource["periods"]);
@@ -4808,8 +4973,8 @@ export class PricingPlans {
      * @returns {PricingPlans}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType66;
-        const $$createField3_0 = $$createType68;
+        const $$createField2_0 = $$createType69;
+        const $$createField3_0 = $$createType71;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("currencies" in $$parsedSource) {
             $$parsedSource["currencies"] = $$createField2_0($$parsedSource["currencies"]);
@@ -4851,8 +5016,8 @@ export class PricingPlansResult {
      * @returns {PricingPlansResult}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType70;
-        const $$createField1_0 = $$createType72;
+        const $$createField0_0 = $$createType73;
+        const $$createField1_0 = $$createType75;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("pricing" in $$parsedSource) {
             $$parsedSource["pricing"] = $$createField0_0($$parsedSource["pricing"]);
@@ -4991,8 +5156,8 @@ export class ProfileChart {
         const $$createField3_0 = $$createType8;
         const $$createField4_0 = $$createType9;
         const $$createField5_0 = $$createType11;
-        const $$createField6_0 = $$createType73;
-        const $$createField8_0 = $$createType75;
+        const $$createField6_0 = $$createType76;
+        const $$createField8_0 = $$createType78;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("interfaces" in $$parsedSource) {
             $$parsedSource["interfaces"] = $$createField3_0($$parsedSource["interfaces"]);
@@ -5116,12 +5281,12 @@ export class ProfileDiagram {
      * @returns {ProfileDiagram}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType77;
-        const $$createField6_0 = $$createType79;
-        const $$createField7_0 = $$createType81;
+        const $$createField5_0 = $$createType80;
+        const $$createField6_0 = $$createType82;
+        const $$createField7_0 = $$createType84;
         const $$createField8_0 = $$createType15;
-        const $$createField9_0 = $$createType83;
-        const $$createField10_0 = $$createType84;
+        const $$createField9_0 = $$createType86;
+        const $$createField10_0 = $$createType87;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("session" in $$parsedSource) {
             $$parsedSource["session"] = $$createField5_0($$parsedSource["session"]);
@@ -5239,12 +5404,12 @@ export class ProfileLatencyChart {
      * @returns {ProfileLatencyChart}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType26;
-        const $$createField4_0 = $$createType86;
-        const $$createField5_0 = $$createType88;
-        const $$createField7_0 = $$createType90;
-        const $$createField8_0 = $$createType27;
-        const $$createField9_0 = $$createType91;
+        const $$createField3_0 = $$createType29;
+        const $$createField4_0 = $$createType89;
+        const $$createField5_0 = $$createType91;
+        const $$createField7_0 = $$createType93;
+        const $$createField8_0 = $$createType30;
+        const $$createField9_0 = $$createType94;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("stats" in $$parsedSource) {
             $$parsedSource["stats"] = $$createField3_0($$parsedSource["stats"]);
@@ -5346,9 +5511,9 @@ export class ProfileLatencySeries {
      * @returns {ProfileLatencySeries}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType27;
-        const $$createField6_0 = $$createType26;
-        const $$createField7_0 = $$createType93;
+        const $$createField5_0 = $$createType30;
+        const $$createField6_0 = $$createType29;
+        const $$createField7_0 = $$createType96;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("points" in $$parsedSource) {
             $$parsedSource["points"] = $$createField5_0($$parsedSource["points"]);
@@ -5360,6 +5525,79 @@ export class ProfileLatencySeries {
             $$parsedSource["paths"] = $$createField7_0($$parsedSource["paths"]);
         }
         return new ProfileLatencySeries(/** @type {Partial<ProfileLatencySeries>} */($$parsedSource));
+    }
+}
+
+/**
+ * ProfileOverride is a live edit of a published profile, tried on this PC
+ * only (Admin Tools' Profile Drafter).
+ */
+export class ProfileOverride {
+    /**
+     * Creates a new ProfileOverride instance.
+     * @param {Partial<ProfileOverride>} [$$source = {}] - The source object to create the ProfileOverride.
+     */
+    constructor($$source = {}) {
+        if (!("profile_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["profile_id"] = "";
+        }
+        if (!("rule" in $$source)) {
+            /**
+             * rule-set JSON (version 1)
+             * @member
+             * @type {string}
+             */
+            this["rule"] = "";
+        }
+        if (!("flags" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["flags"] = 0;
+        }
+        if (!("route_action" in $$source)) {
+            /**
+             * "route", "direct" or "block"
+             * @member
+             * @type {string}
+             */
+            this["route_action"] = "";
+        }
+        if (!("node_group_ids" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["node_group_ids"] = [];
+        }
+        if (!("order" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["order"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProfileOverride instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ProfileOverride}
+     */
+    static createFrom($$source = {}) {
+        const $$createField4_0 = $$createType8;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("node_group_ids" in $$parsedSource) {
+            $$parsedSource["node_group_ids"] = $$createField4_0($$parsedSource["node_group_ids"]);
+        }
+        return new ProfileOverride(/** @type {Partial<ProfileOverride>} */($$parsedSource));
     }
 }
 
@@ -5405,7 +5643,7 @@ export class ProfileWireGuard {
      * @returns {ProfileWireGuard}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType95;
+        const $$createField2_0 = $$createType98;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("configs" in $$parsedSource) {
             $$parsedSource["configs"] = $$createField2_0($$parsedSource["configs"]);
@@ -5491,8 +5729,8 @@ export class Quote {
      * @returns {Quote}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType97;
-        const $$createField4_0 = $$createType98;
+        const $$createField0_0 = $$createType100;
+        const $$createField4_0 = $$createType101;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("lines" in $$parsedSource) {
             $$parsedSource["lines"] = $$createField0_0($$parsedSource["lines"]);
@@ -5619,7 +5857,7 @@ export class QuoteRequest {
      * @returns {QuoteRequest}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType98;
+        const $$createField3_0 = $$createType101;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField3_0($$parsedSource["options"]);
@@ -5658,8 +5896,8 @@ export class QuoteResult {
      * @returns {QuoteResult}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType100;
-        const $$createField1_0 = $$createType72;
+        const $$createField0_0 = $$createType103;
+        const $$createField1_0 = $$createType75;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("quote" in $$parsedSource) {
             $$parsedSource["quote"] = $$createField0_0($$parsedSource["quote"]);
@@ -5947,9 +6185,9 @@ export class ServerCityDetails {
      * @returns {ServerCityDetails}
      */
     static createFrom($$source = {}) {
-        const $$createField5_0 = $$createType102;
-        const $$createField6_0 = $$createType104;
-        const $$createField7_0 = $$createType106;
+        const $$createField5_0 = $$createType105;
+        const $$createField6_0 = $$createType107;
+        const $$createField7_0 = $$createType109;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("connections" in $$parsedSource) {
             $$parsedSource["connections"] = $$createField5_0($$parsedSource["connections"]);
@@ -6009,7 +6247,7 @@ export class ServerDirectory {
      */
     static createFrom($$source = {}) {
         const $$createField1_0 = $$createType8;
-        const $$createField2_0 = $$createType108;
+        const $$createField2_0 = $$createType111;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("interfaces" in $$parsedSource) {
             $$parsedSource["interfaces"] = $$createField1_0($$parsedSource["interfaces"]);
@@ -6081,7 +6319,7 @@ export class ServerRegion {
      * @returns {ServerRegion}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType110;
+        const $$createField4_0 = $$createType113;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("cities" in $$parsedSource) {
             $$parsedSource["cities"] = $$createField4_0($$parsedSource["cities"]);
@@ -6241,11 +6479,11 @@ export class Team {
      * @returns {Team}
      */
     static createFrom($$source = {}) {
-        const $$createField4_0 = $$createType111;
-        const $$createField5_0 = $$createType112;
-        const $$createField11_0 = $$createType113;
-        const $$createField12_0 = $$createType115;
-        const $$createField13_0 = $$createType117;
+        const $$createField4_0 = $$createType114;
+        const $$createField5_0 = $$createType115;
+        const $$createField11_0 = $$createType116;
+        const $$createField12_0 = $$createType118;
+        const $$createField13_0 = $$createType120;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("plan" in $$parsedSource) {
             $$parsedSource["plan"] = $$createField4_0($$parsedSource["plan"]);
@@ -6605,9 +6843,9 @@ export class TeamResult {
      * @returns {TeamResult}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType119;
-        const $$createField1_0 = $$createType121;
-        const $$createField3_0 = $$createType40;
+        const $$createField0_0 = $$createType122;
+        const $$createField1_0 = $$createType124;
+        const $$createField3_0 = $$createType43;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("team" in $$parsedSource) {
             $$parsedSource["team"] = $$createField0_0($$parsedSource["team"]);
@@ -6619,6 +6857,162 @@ export class TeamResult {
             $$parsedSource["error"] = $$createField3_0($$parsedSource["error"]);
         }
         return new TeamResult(/** @type {Partial<TeamResult>} */($$parsedSource));
+    }
+}
+
+/**
+ * TrafficConnection is one connection of a program on this PC, routed by
+ * LagZap or not, for Admin Tools' All Traffic page. It is one local port;
+ * the remote is the far end last seen on it.
+ */
+export class TrafficConnection {
+    /**
+     * Creates a new TrafficConnection instance.
+     * @param {Partial<TrafficConnection>} [$$source = {}] - The source object to create the TrafficConnection.
+     */
+    constructor($$source = {}) {
+        if (!("network" in $$source)) {
+            /**
+             * "tcp" or "udp"
+             * @member
+             * @type {string}
+             */
+            this["network"] = "";
+        }
+        if (!("local_port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["local_port"] = 0;
+        }
+        if (!("remote_ip" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["remote_ip"] = "";
+        }
+        if (!("remote_port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["remote_port"] = 0;
+        }
+        if (!("country_code" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["country_code"] = "";
+        }
+        if (!("host" in $$source)) {
+            /**
+             * sniffed, or from a DNS answer LagZap saw; "" unknown
+             * @member
+             * @type {string}
+             */
+            this["host"] = "";
+        }
+        if (!("process" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["process"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("download" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["download"] = 0;
+        }
+        if (!("upload" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["upload"] = 0;
+        }
+        if (!("download_speed" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["download_speed"] = 0;
+        }
+        if (!("upload_speed" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["upload_speed"] = 0;
+        }
+        if (!("routed" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["routed"] = false;
+        }
+        if (!("start" in $$source)) {
+            /**
+             * first seen, Unix ms
+             * @member
+             * @type {number}
+             */
+            this["start"] = 0;
+        }
+        if (!("profile_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["profile_id"] = "";
+        }
+        if (!("title_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["title_id"] = "";
+        }
+        if (!("rule" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["rule"] = "";
+        }
+        if (!("node_id" in $$source)) {
+            /**
+             * the relay a routed connection goes through; "" none
+             * @member
+             * @type {string}
+             */
+            this["node_id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TrafficConnection instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TrafficConnection}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TrafficConnection(/** @type {Partial<TrafficConnection>} */($$parsedSource));
     }
 }
 
@@ -6929,105 +7323,108 @@ const $$createType16 = DiagramHop.createFrom;
 const $$createType17 = $Create.Array($$createType16);
 const $$createType18 = $Create.Array($$createType14);
 const $$createType19 = DiagramEstimate.createFrom;
-const $$createType20 = $Create.Array($Create.Any);
-const $$createType21 = NetworkInterfaceMonitor.createFrom;
-const $$createType22 = InterfaceInfo.createFrom;
-const $$createType23 = OverviewLatencyChart.createFrom;
-const $$createType24 = InterfaceGameRoute.createFrom;
-const $$createType25 = $Create.Array($$createType24);
-const $$createType26 = OverviewLatencyStats.createFrom;
-const $$createType27 = $Create.Array($Create.Any);
-const $$createType28 = PingBatch.createFrom;
-const $$createType29 = LegQuality.createFrom;
-const $$createType30 = $Create.Array($$createType29);
-const $$createType31 = LiveStatsSession.createFrom;
-const $$createType32 = $Create.Array($$createType31);
-const $$createType33 = data$0.StatsGameSession.createFrom;
-const $$createType34 = $Create.Nullable($$createType33);
-const $$createType35 = data$0.StatsSessionInterval.createFrom;
-const $$createType36 = $Create.Nullable($$createType35);
-const $$createType37 = ServerCityDetails.createFrom;
-const $$createType38 = $Create.Nullable($$createType37);
-const $$createType39 = TeamError.createFrom;
-const $$createType40 = $Create.Nullable($$createType39);
-const $$createType41 = InterfacePing.createFrom;
-const $$createType42 = InterfaceTraffic.createFrom;
-const $$createType43 = InterfaceServer.createFrom;
-const $$createType44 = $Create.Array($$createType43);
-const $$createType45 = InterfaceGateway.createFrom;
-const $$createType46 = NetworkMonitorSummary.createFrom;
-const $$createType47 = $Create.Array($$createType21);
-const $$createType48 = OverviewQuality.createFrom;
-const $$createType49 = OverviewLatencySeries.createFrom;
-const $$createType50 = $Create.Array($$createType49);
-const $$createType51 = OverviewTrafficStats.createFrom;
-const $$createType52 = OverviewTrafficSeries.createFrom;
+const $$createType20 = DraftPreviewRow.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = TrafficConnection.createFrom;
+const $$createType23 = $Create.Array($Create.Any);
+const $$createType24 = NetworkInterfaceMonitor.createFrom;
+const $$createType25 = InterfaceInfo.createFrom;
+const $$createType26 = OverviewLatencyChart.createFrom;
+const $$createType27 = InterfaceGameRoute.createFrom;
+const $$createType28 = $Create.Array($$createType27);
+const $$createType29 = OverviewLatencyStats.createFrom;
+const $$createType30 = $Create.Array($Create.Any);
+const $$createType31 = PingBatch.createFrom;
+const $$createType32 = LegQuality.createFrom;
+const $$createType33 = $Create.Array($$createType32);
+const $$createType34 = LiveStatsSession.createFrom;
+const $$createType35 = $Create.Array($$createType34);
+const $$createType36 = data$0.StatsGameSession.createFrom;
+const $$createType37 = $Create.Nullable($$createType36);
+const $$createType38 = data$0.StatsSessionInterval.createFrom;
+const $$createType39 = $Create.Nullable($$createType38);
+const $$createType40 = ServerCityDetails.createFrom;
+const $$createType41 = $Create.Nullable($$createType40);
+const $$createType42 = TeamError.createFrom;
+const $$createType43 = $Create.Nullable($$createType42);
+const $$createType44 = InterfacePing.createFrom;
+const $$createType45 = InterfaceTraffic.createFrom;
+const $$createType46 = InterfaceServer.createFrom;
+const $$createType47 = $Create.Array($$createType46);
+const $$createType48 = InterfaceGateway.createFrom;
+const $$createType49 = NetworkMonitorSummary.createFrom;
+const $$createType50 = $Create.Array($$createType24);
+const $$createType51 = OverviewQuality.createFrom;
+const $$createType52 = OverviewLatencySeries.createFrom;
 const $$createType53 = $Create.Array($$createType52);
-const $$createType54 = PlanLimits.createFrom;
-const $$createType55 = $Create.Map($Create.Any, $Create.Any);
-const $$createType56 = $Create.Map($Create.Any, $$createType8);
-const $$createType57 = PricingChoice.createFrom;
-const $$createType58 = $Create.Array($$createType57);
-const $$createType59 = PricingTier.createFrom;
-const $$createType60 = $Create.Array($$createType59);
-const $$createType61 = PricingPeriod.createFrom;
-const $$createType62 = $Create.Array($$createType61);
-const $$createType63 = PricingOption.createFrom;
-const $$createType64 = $Create.Array($$createType63);
-const $$createType65 = PricingCurrency.createFrom;
-const $$createType66 = $Create.Array($$createType65);
-const $$createType67 = PricingPlan.createFrom;
-const $$createType68 = $Create.Array($$createType67);
-const $$createType69 = PricingPlans.createFrom;
-const $$createType70 = $Create.Nullable($$createType69);
-const $$createType71 = PricingError.createFrom;
-const $$createType72 = $Create.Nullable($$createType71);
-const $$createType73 = ProfileDiagram.createFrom;
-const $$createType74 = LinkQuality.createFrom;
+const $$createType54 = OverviewTrafficStats.createFrom;
+const $$createType55 = OverviewTrafficSeries.createFrom;
+const $$createType56 = $Create.Array($$createType55);
+const $$createType57 = PlanLimits.createFrom;
+const $$createType58 = $Create.Map($Create.Any, $Create.Any);
+const $$createType59 = $Create.Map($Create.Any, $$createType8);
+const $$createType60 = PricingChoice.createFrom;
+const $$createType61 = $Create.Array($$createType60);
+const $$createType62 = PricingTier.createFrom;
+const $$createType63 = $Create.Array($$createType62);
+const $$createType64 = PricingPeriod.createFrom;
+const $$createType65 = $Create.Array($$createType64);
+const $$createType66 = PricingOption.createFrom;
+const $$createType67 = $Create.Array($$createType66);
+const $$createType68 = PricingCurrency.createFrom;
+const $$createType69 = $Create.Array($$createType68);
+const $$createType70 = PricingPlan.createFrom;
+const $$createType71 = $Create.Array($$createType70);
+const $$createType72 = PricingPlans.createFrom;
+const $$createType73 = $Create.Nullable($$createType72);
+const $$createType74 = PricingError.createFrom;
 const $$createType75 = $Create.Nullable($$createType74);
-const $$createType76 = DiagramSession.createFrom;
-const $$createType77 = $Create.Nullable($$createType76);
-const $$createType78 = RouteLevel.createFrom;
-const $$createType79 = $Create.Nullable($$createType78);
-const $$createType80 = DiagramInterface.createFrom;
-const $$createType81 = $Create.Array($$createType80);
-const $$createType82 = DiagramPreview.createFrom;
-const $$createType83 = $Create.Nullable($$createType82);
-const $$createType84 = DiagramBackups.createFrom;
-const $$createType85 = ProfileLatencySeries.createFrom;
-const $$createType86 = $Create.Array($$createType85);
-const $$createType87 = LossWarning.createFrom;
-const $$createType88 = $Create.Nullable($$createType87);
-const $$createType89 = TransportWarning.createFrom;
-const $$createType90 = $Create.Nullable($$createType89);
-const $$createType91 = $Create.Nullable($$createType85);
-const $$createType92 = SeriesPath.createFrom;
-const $$createType93 = $Create.Array($$createType92);
-const $$createType94 = WireGuardConfigSummary.createFrom;
-const $$createType95 = $Create.Array($$createType94);
-const $$createType96 = QuoteLine.createFrom;
-const $$createType97 = $Create.Array($$createType96);
-const $$createType98 = $Create.Map($Create.Any, $Create.Any);
-const $$createType99 = Quote.createFrom;
-const $$createType100 = $Create.Nullable($$createType99);
-const $$createType101 = CityConnection.createFrom;
-const $$createType102 = $Create.Array($$createType101);
-const $$createType103 = CityRoute.createFrom;
-const $$createType104 = $Create.Array($$createType103);
-const $$createType105 = CityServer.createFrom;
-const $$createType106 = $Create.Array($$createType105);
-const $$createType107 = ServerRegion.createFrom;
-const $$createType108 = $Create.Array($$createType107);
-const $$createType109 = ServerCity.createFrom;
-const $$createType110 = $Create.Array($$createType109);
-const $$createType111 = TeamPlan.createFrom;
-const $$createType112 = TeamPerson.createFrom;
+const $$createType76 = ProfileDiagram.createFrom;
+const $$createType77 = LinkQuality.createFrom;
+const $$createType78 = $Create.Nullable($$createType77);
+const $$createType79 = DiagramSession.createFrom;
+const $$createType80 = $Create.Nullable($$createType79);
+const $$createType81 = RouteLevel.createFrom;
+const $$createType82 = $Create.Nullable($$createType81);
+const $$createType83 = DiagramInterface.createFrom;
+const $$createType84 = $Create.Array($$createType83);
+const $$createType85 = DiagramPreview.createFrom;
+const $$createType86 = $Create.Nullable($$createType85);
+const $$createType87 = DiagramBackups.createFrom;
+const $$createType88 = ProfileLatencySeries.createFrom;
+const $$createType89 = $Create.Array($$createType88);
+const $$createType90 = LossWarning.createFrom;
+const $$createType91 = $Create.Nullable($$createType90);
+const $$createType92 = TransportWarning.createFrom;
+const $$createType93 = $Create.Nullable($$createType92);
+const $$createType94 = $Create.Nullable($$createType88);
+const $$createType95 = SeriesPath.createFrom;
+const $$createType96 = $Create.Array($$createType95);
+const $$createType97 = WireGuardConfigSummary.createFrom;
+const $$createType98 = $Create.Array($$createType97);
+const $$createType99 = QuoteLine.createFrom;
+const $$createType100 = $Create.Array($$createType99);
+const $$createType101 = $Create.Map($Create.Any, $Create.Any);
+const $$createType102 = Quote.createFrom;
+const $$createType103 = $Create.Nullable($$createType102);
+const $$createType104 = CityConnection.createFrom;
+const $$createType105 = $Create.Array($$createType104);
+const $$createType106 = CityRoute.createFrom;
+const $$createType107 = $Create.Array($$createType106);
+const $$createType108 = CityServer.createFrom;
+const $$createType109 = $Create.Array($$createType108);
+const $$createType110 = ServerRegion.createFrom;
+const $$createType111 = $Create.Array($$createType110);
+const $$createType112 = ServerCity.createFrom;
 const $$createType113 = $Create.Array($$createType112);
-const $$createType114 = TeamLockedSeat.createFrom;
-const $$createType115 = $Create.Array($$createType114);
-const $$createType116 = TeamPendingInvite.createFrom;
-const $$createType117 = $Create.Array($$createType116);
-const $$createType118 = Team.createFrom;
-const $$createType119 = $Create.Nullable($$createType118);
-const $$createType120 = TeamInvite.createFrom;
-const $$createType121 = $Create.Array($$createType120);
+const $$createType114 = TeamPlan.createFrom;
+const $$createType115 = TeamPerson.createFrom;
+const $$createType116 = $Create.Array($$createType115);
+const $$createType117 = TeamLockedSeat.createFrom;
+const $$createType118 = $Create.Array($$createType117);
+const $$createType119 = TeamPendingInvite.createFrom;
+const $$createType120 = $Create.Array($$createType119);
+const $$createType121 = Team.createFrom;
+const $$createType122 = $Create.Nullable($$createType121);
+const $$createType123 = TeamInvite.createFrom;
+const $$createType124 = $Create.Array($$createType123);

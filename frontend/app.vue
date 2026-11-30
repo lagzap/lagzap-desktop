@@ -53,6 +53,16 @@ const isOverlayWindow = computed(
     route.path.startsWith("/latency-overlay") ||
     route.path.startsWith("/admin")
 );
+/** Admin Tools is always English, left to right, whatever the app language
+ * (settings set locale.current in every window; this puts it back). */
+const isAdminWindow = computed(() => route.meta.layout === "admin" || route.path.startsWith("/admin"));
+watch(
+  [isAdminWindow, () => locale.current.value],
+  ([admin, current]) => {
+    if (admin && current !== "en") locale.current.value = "en";
+  },
+  { immediate: true },
+);
 
 onMounted(async () => {
   if (!isOverlayWindow.value) listenConnectionRejected();

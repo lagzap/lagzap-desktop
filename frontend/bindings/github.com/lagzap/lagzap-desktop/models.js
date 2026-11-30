@@ -409,6 +409,216 @@ export class MyTicketsResult {
     }
 }
 
+/**
+ * NodeGroupInfo is a relay group as the drafter lists it.
+ */
+export class NodeGroupInfo {
+    /**
+     * Creates a new NodeGroupInfo instance.
+     * @param {Partial<NodeGroupInfo>} [$$source = {}] - The source object to create the NodeGroupInfo.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("nodes" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["nodes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new NodeGroupInfo instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {NodeGroupInfo}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new NodeGroupInfo(/** @type {Partial<NodeGroupInfo>} */($$parsedSource));
+    }
+}
+
+/**
+ * ProfileDraft is one Profile Drafter draft, kept on this PC only.
+ */
+export class ProfileDraft {
+    /**
+     * Creates a new ProfileDraft instance.
+     * @param {Partial<ProfileDraft>} [$$source = {}] - The source object to create the ProfileDraft.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("label" in $$source)) {
+            /**
+             * the draft's name in the list
+             * @member
+             * @type {string}
+             */
+            this["label"] = "";
+        }
+        if (!("paths" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["paths"] = [];
+        }
+        if (!("carry" in $$source)) {
+            /**
+             * "direct", "group" or "relay"
+             * @member
+             * @type {string}
+             */
+            this["carry"] = "";
+        }
+        if (!("node_group_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["node_group_id"] = "";
+        }
+        if (!("node_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["node_id"] = "";
+        }
+        if (!("title_id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["title_id"] = "";
+        }
+        if (!("route_action" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["route_action"] = "";
+        }
+        if (!("node_group_ids" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["node_group_ids"] = [];
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: string }}
+             */
+            this["name"] = {};
+        }
+        if (!("description" in $$source)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: string }}
+             */
+            this["description"] = {};
+        }
+        if (!("flags" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["flags"] = 0;
+        }
+        if (!("order" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["order"] = 0;
+        }
+        if (!("rule" in $$source)) {
+            /**
+             * rule-set JSON
+             * @member
+             * @type {string}
+             */
+            this["rule"] = "";
+        }
+        if (!("builder" in $$source)) {
+            /**
+             * the rule builder's state (JSON); "" when written by hand
+             * @member
+             * @type {string}
+             */
+            this["builder"] = "";
+        }
+        if (!("source_profile_id" in $$source)) {
+            /**
+             * SourceProfileID: the published profile this draft edits live ("" for a
+             * new profile).
+             * @member
+             * @type {string}
+             */
+            this["source_profile_id"] = "";
+        }
+        if (!("updated_at" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["updated_at"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new ProfileDraft instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {ProfileDraft}
+     */
+    static createFrom($$source = {}) {
+        const $$createField2_0 = $$createType6;
+        const $$createField8_0 = $$createType6;
+        const $$createField9_0 = $$createType7;
+        const $$createField10_0 = $$createType7;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("paths" in $$parsedSource) {
+            $$parsedSource["paths"] = $$createField2_0($$parsedSource["paths"]);
+        }
+        if ("node_group_ids" in $$parsedSource) {
+            $$parsedSource["node_group_ids"] = $$createField8_0($$parsedSource["node_group_ids"]);
+        }
+        if ("name" in $$parsedSource) {
+            $$parsedSource["name"] = $$createField9_0($$parsedSource["name"]);
+        }
+        if ("description" in $$parsedSource) {
+            $$parsedSource["description"] = $$createField10_0($$parsedSource["description"]);
+        }
+        return new ProfileDraft(/** @type {Partial<ProfileDraft>} */($$parsedSource));
+    }
+}
+
 // Private type creation functions
 const $$createType0 = JumpListLabels.createFrom;
 const $$createType1 = JumpListTitle.createFrom;
@@ -416,3 +626,5 @@ const $$createType2 = $Create.Array($$createType1);
 const $$createType3 = data$0.Ticket.createFrom;
 const $$createType4 = $Create.Nullable($$createType3);
 const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = $Create.Array($Create.Any);
+const $$createType7 = $Create.Map($Create.Any, $Create.Any);

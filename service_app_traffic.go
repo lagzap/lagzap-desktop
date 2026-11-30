@@ -41,6 +41,18 @@ func (s *Service) SetAppTrafficWatch(watcher string, watch bool) *adapter.AppTra
 	return s.coordinator.SetAppTrafficWatch(watcher, watch)
 }
 
+// SetAllTrafficWatch starts (watch) or stops the "all-traffic" stream for
+// Admin Tools' All Traffic page; starting returns the current list.
+func (s *Service) SetAllTrafficWatch(watcher string, watch bool) []adapter.TrafficConnection {
+	if s.coordinator == nil || !s.AdminToolsEnabled() {
+		return []adapter.TrafficConnection{}
+	}
+	if rows := s.coordinator.SetAllTrafficWatch(watcher, watch); rows != nil {
+		return rows
+	}
+	return []adapter.TrafficConnection{}
+}
+
 // SetAppLimits replaces the per-app speed caps. The client keeps them in
 // IndexedDB and sends them again whenever the service starts.
 func (s *Service) SetAppLimits(rules []adapter.AppLimitRule) {

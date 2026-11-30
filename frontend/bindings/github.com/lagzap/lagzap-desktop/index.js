@@ -14,5 +14,7 @@ export {
     JumpListLabels,
     JumpListTitle,
     Log,
-    MyTicketsResult
+    MyTicketsResult,
+    NodeGroupInfo,
+    ProfileDraft
 } from "./models.js";
