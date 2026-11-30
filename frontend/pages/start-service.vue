@@ -1,18 +1,14 @@
 <script lang="ts" setup>
 import { onMounted } from "vue";
 import { useLocale } from "vuetify";
-import { Connect, GetVersion, InstallDriver, IsDriverInstalled, IsLocalProxyRunning, ReloadService, UninstallDriver, CheckForUpdates } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
-import { getHttpStatus, isAuthError, isForceUpdateError, getNetworkFailureKind } from "~/utils/httpError";
-import { getToken } from "~/utils/indexedDB";
-import { handleAuthFailure } from "~/composables/useAuthSession";
-import { getErrorMessage } from "~/composables/alert";
+import { GetVersion } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+import { useStartup } from "~/composables/useStartup";
 
 const router = useRouter();
 const route = useRoute();
 const store = useStore();
 const locale = useLocale();
 const { t } = locale;
-const { settings } = useSettings();
 /** Open splash without ReloadService — use ?preview=1 from the app menu. */
 const isPreview = computed(
   () => route.query.preview === "1" || route.query.preview === "true"
@@ -76,21 +72,22 @@ onMounted(async () => {
   }
 });
 
-const errorName = ref<string | null>(null);
-const errorStatusCode = ref<number | null>(null);
-const errorStatusText = ref<string | null>(null);
-
-const { init, refreshIdentity, isAuthenticated, logout } = useSanctumAuth();
-
-/** Server rejected this build — open the updater window (startup check lives in Go). */
-async function openUpdaterForForceUpdate() {
-  store.statusMessage = t("$vuetify.startService.updateRequired");
-  try {
-    await CheckForUpdates();
-  } catch {
-    // Dev builds / missing updater config no-op.
-  }
-}
+const { isAuthenticated, logout } = useSanctumAuth();
+const {
+  errorStatusCode,
+  errorStatusText,
+  driverDialog,
+  installDisclaimerDialog,
+  installingDriver,
+  installingDriverErrorDialog,
+  retryingInstallDriver,
+  redirecting,
+  launch,
+  start,
+  retryStartup,
+  installDriver,
+  retryInstallDriver,
+} = useStartup();
 
 onMounted(async () => {
   await nextTick();
@@ -98,7 +95,8 @@ onMounted(async () => {
     store.loading = false;
     return;
   }
-  await start();
+  // A fresh snapshot opens the app at once; the startup goes on behind it.
+  await launch();
 });
 
 async function leavePreview() {
@@ -109,44 +107,6 @@ async function runStartupFromPreview() {
   await router.replace({ name: "start-service" });
   await start();
 }
-
-const driverDialog = ref(false);
-const installDisclaimerDialog = ref(false);
-const installingDriver = ref(false);
-const installingDriverErrorDialog = ref(false);
-
-async function installDriver() {
-  installDisclaimerDialog.value = false;
-  installingDriver.value = true;
-  try {
-    await InstallDriver();
-    driverDialog.value = false;
-    installDisclaimerDialog.value = false;
-    installingDriver.value = false;
-    await start();
-  } catch (e) {
-    console.error(e);
-    installingDriver.value = false;
-    installingDriverErrorDialog.value = true;
-  }
-}
-
-const retryingInstallDriver = ref(false);
-async function retryInstallDriver() {
-  installingDriverErrorDialog.value = false;
-  retryingInstallDriver.value = true;
-  try {
-    await UninstallDriver();
-    retryingInstallDriver.value = false;
-    installingDriverErrorDialog.value = false;
-    installDriver();
-  } catch (e) {
-    console.error(e);
-    retryingInstallDriver.value = false;
-  }
-}
-
-const redirecting = ref(false);
 
 const showCancelStartup = computed(
   () =>
@@ -160,191 +120,6 @@ const showCancelStartup = computed(
 async function handleCancelStartup() {
   await store.cancelStartup();
 }
-
-async function retryStartup() {
-  const wasCanceled = store.startupCanceled;
-  store.resetStartupCancel();
-  store.error = false;
-  errorName.value = null;
-  errorStatusCode.value = null;
-  errorStatusText.value = null;
-  if (wasCanceled || !isAuthenticated.value) {
-    await start();
-  } else {
-    await initApp();
-  }
-}
-
-async function waitForLocalProxy(timeoutMs = 8000) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    if (await IsLocalProxyRunning()) {
-      return;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  throw new Error("local auth proxy not ready");
-}
-
-async function start() {
-  const isDriverInstalled = await IsDriverInstalled();
-  if (!isDriverInstalled) {
-    driverDialog.value = true;
-    return;
-  }
-
-  store.resetStartupCancel();
-
-  try {
-    store.error = false;
-    store.loading = true;
-    store.statusMessage = t("$vuetify.startService.connecting");
-    await ReloadService();
-    if (store.startupCanceled) {
-      return;
-    }
-    await waitForLocalProxy();
-    store.statusMessage = t("$vuetify.startService.loggingIntoOnlineService");
-
-    const token = await getToken("lz.access_token");
-    if (!token) {
-      redirecting.value = true;
-      await handleAuthFailure();
-      return;
-    }
-
-    if (!isAuthenticated.value) {
-      await refreshIdentity();
-    }
-    if (store.startupCanceled) {
-      return;
-    }
-  } catch (e) {
-    if (store.startupCanceled) {
-      return;
-    }
-    if (isForceUpdateError(e)) {
-      store.loading = false;
-      await openUpdaterForForceUpdate();
-      return;
-    }
-    if (isAuthError(e)) {
-      redirecting.value = true;
-      store.error = false;
-      await handleAuthFailure();
-      return;
-    }
-    console.error(e);
-    console.dir(e);
-    errorName.value = (e as Error).name || "Error";
-    const status = getHttpStatus(e);
-    const networkKind = getNetworkFailureKind(e);
-    errorStatusCode.value = status;
-    // A timeout, or the local proxy's 504 (no server answered in time):
-    // the servers are reached but slow.
-    if (networkKind === "timeout" || status === 504) {
-      errorStatusText.value = t("$vuetify.startService.serverUnreachableTimeout");
-    } else if (networkKind === "proxy") {
-      errorStatusText.value = t("$vuetify.startService.localProxyNotReady");
-    } else if (networkKind) {
-      errorStatusText.value = t("$vuetify.startService.serverUnreachable");
-    } else {
-      errorStatusText.value = getErrorMessage(e, locale);
-    }
-    store.statusMessage = errorStatusText.value;
-    try {
-      await store.resetToPreStartup();
-    } catch {
-      // ignore cleanup errors
-    }
-    store.error = true;
-    return;
-  } finally {
-    if (store.startupCanceled || redirecting.value || store.error) {
-      store.loading = false;
-      return;
-    }
-    if (isAuthenticated.value) {
-      await initApp();
-      return;
-    }
-    // Token present but identity never landed (e.g. raced clear) — don't freeze the splash.
-    store.loading = false;
-    redirecting.value = true;
-    await handleAuthFailure();
-  }
-}
-
-async function initApp() {
-  if (store.startupCanceled) {
-    store.loading = false;
-    return;
-  }
-  try {
-    await init();
-  } catch (e) {
-    if (store.startupCanceled) {
-      return;
-    }
-    if (isForceUpdateError(e)) {
-      store.loading = false;
-      await openUpdaterForForceUpdate();
-      return;
-    }
-    if (isAuthError(e)) {
-      redirecting.value = true;
-      store.error = false;
-      await handleAuthFailure();
-      return;
-    }
-    errorName.value = (e as Error).name || "Error";
-    const status = getHttpStatus(e);
-    const networkKind = getNetworkFailureKind(e);
-    errorStatusCode.value = status;
-    // A timeout, or the local proxy's 504 (no server answered in time):
-    // the servers are reached but slow.
-    if (networkKind === "timeout" || status === 504) {
-      errorStatusText.value = t("$vuetify.startService.serverUnreachableTimeout");
-    } else if (networkKind === "proxy") {
-      errorStatusText.value = t("$vuetify.startService.localProxyNotReady");
-    } else if (networkKind) {
-      errorStatusText.value = t("$vuetify.startService.serverUnreachable");
-    } else {
-      errorStatusText.value = getErrorMessage(e, locale);
-    }
-    store.error = true;
-    store.statusMessage = errorStatusText.value;
-    return;
-  } finally {
-    if (store.startupCanceled || redirecting.value) {
-      store.loading = false;
-      return;
-    }
-  }
-
-  if (store.startupCanceled) {
-    store.loading = false;
-    return;
-  }
-
-  try {
-    // Always connect + sync; activeOnStart only controls NDIS proxy auto-start.
-    await store.initialize(undefined, {
-      startProxy: settings.value.activeOnStart !== false,
-    });
-  } catch (e) {
-    return;
-  }
-  if (store.startupCanceled) {
-    store.loading = false;
-    return;
-  }
-  if (store.isReady && isAuthenticated.value) {
-    router.replace({ name: "index" });
-  } else {
-    store.loading = false;
-  }
-}
 </script>
 
 <template>
@@ -357,14 +132,14 @@ async function initApp() {
 
       <!-- Optimizing state content -->
       <template v-if="showStartupOptimize">
-        <v-card-subtitle class="text-subtitle-1 text-accent text-center">
-          {{ t("$vuetify.startService.advancedRoutingAnalysisInProgress") }}
+        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+          {{ t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>
-        <v-progress-linear color="primary" :model-value="optimizeDisplayPct" rounded height="4" class="mt-2" />
+        <v-progress-linear color="on-surface" :model-value="optimizeDisplayPct" rounded height="4" class="mt-2" />
       </template>
       <template v-else-if="showStartupReady">
-        <v-card-subtitle class="text-subtitle-1 text-success text-center">
-          {{ t("$vuetify.service.ready") }}
+        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+          {{ t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>
       </template>
       <!-- Non-optimizing state content -->
@@ -396,12 +171,13 @@ async function initApp() {
         >
           {{ t("$vuetify.status.coordinationFailed") }}
         </v-card-subtitle>
+        <!-- One general line while it works; the details stay in the log. -->
         <v-card-subtitle v-else class="text-subtitle-1 text-center" :class="{
           'text-error': store.error,
           'text-warning': store.startupCanceled,
-          'text-success': !store.error && !store.startupCanceled && store.serviceReady,
+          'text-medium-emphasis': !store.error && !store.startupCanceled,
         }">
-          {{ store.statusMessage }}
+          {{ store.error || store.startupCanceled ? store.statusMessage : t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>
 
         <div v-if="showCancelStartup" class="d-flex justify-center mt-3">

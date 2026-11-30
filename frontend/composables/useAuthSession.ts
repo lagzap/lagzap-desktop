@@ -1,4 +1,12 @@
+import { ClearOfflineData } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+
 export async function clearAuthSession(): Promise<void> {
+  // Signed out: the next start must not open from this account's data.
+  try {
+    await ClearOfflineData();
+  } catch {
+    // service not built with it yet
+  }
   const nuxtApp = useNuxtApp();
   const user = useSanctumUser();
   const appConfig = useSanctumAppConfig();

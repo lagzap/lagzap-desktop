@@ -190,14 +190,13 @@ function expandOptimize() {
       <v-btn
         v-if="showOptimizePanel && store.optimizeMinimized"
         class="optimize-fab"
-        color="primary"
+        color="surface"
         rounded="lg"
         elevation="10"
         @click="expandOptimize"
       >
         <v-progress-circular
           class="me-2"
-          color="white"
           size="18"
           width="2"
           :model-value="findingBestPaths ? undefined : globalProgress"

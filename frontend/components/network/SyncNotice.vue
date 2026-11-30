@@ -7,7 +7,10 @@ import { useLocale } from "vuetify";
 const { t } = useLocale();
 const store = useStore();
 
-const shown = computed(() => store.appReady && !!store.syncProblem);
+const route = useRoute();
+const shown = computed(
+  () => store.appReady && !!store.syncProblem && !route.path.startsWith("/start-service"),
+);
 const text = computed(() =>
   store.syncProblem?.failed
     ? t("$vuetify.service.syncFailed")

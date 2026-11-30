@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	_ "embed"
-	"fmt"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -18,46 +18,51 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/github"
 )
 
-const (
-	updaterWindowName   = "updater"
-	updaterWindowWidth  = 460
-	updaterWindowHeight = 580
-	eventUpdaterRetry   = "lagzap:updater:retry"
-)
+// Updates run in the background and show in the main window only: no
+// window of their own, and the app starts and works as usual meanwhile. At
+// start and on a timer the updater checks; a found update downloads,
+// verifies and is staged at once, and the main window offers Restart &
+// apply (with the release notes). The app follows the updater's own events
+// ("wails:updater:*") and reads GetUpdateStatus for where it is.
 
 //go:embed updater.key.pub
 var updaterPublicKey []byte
 
-//go:embed assets/updater/window.html
-var updaterWindowHTML string
-
 var (
-	updaterMu      sync.Mutex
-	updaterWin     *application.WebviewWindow
-	updaterReady   bool
+	// updaterReady: Init succeeded (release builds with a releases repo).
+	updaterReady   atomic.Bool
 	startMinimized bool
-	// startupGatePending: main starts hidden while the first check runs; clear
-	// once so we Show+Focus main without reloading it or touching the service.
-	startupGatePending bool
-	// updaterUIRequested: true for startup/manual/retry flows that intentionally
-	// show the updater. Silent background polls leave this false so errors
-	// do not pop the window.
-	updaterUIRequested bool
+	// updateFlow: one check-and-download at a time.
+	updateFlow sync.Mutex
+	// The release found and the last error, for GetUpdateStatus.
+	updateInfoMu  sync.Mutex
+	updateRelease *updater.Release
+	updateErr     string
 )
 
-// initUpdater sets up the frameless update window as the startup gate.
-// Returns true when the updater is active (main window should stay hidden).
-// Main still loads and the service keeps running under that gate; dismissing
-// the updater only reveals the already-running main window.
-func initUpdater(app *application.App) bool {
+// UpdateStatus is where the updater is, for the main window.
+type UpdateStatus struct {
+	// State: idle, checking, up-to-date, available, downloading, verifying,
+	// installing, ready (Restart & apply), error, or disabled (dev builds).
+	State   string `json:"state"`
+	Current string `json:"current"`
+	Version string `json:"version"`
+	Notes   string `json:"notes"`
+	Error   string `json:"error"`
+}
+
+// errUpdatesDisabled: dev builds, or no releases repo configured.
+var errUpdatesDisabled = errors.New("updates are not available in this build")
+
+func initUpdater(app *application.App) {
 	if !constant.UpdaterEnabled() {
 		slog.Info("updater: skipped in dev build")
-		return false
+		return
 	}
 	repo := strings.TrimSpace(constant.ReleasesRepo)
 	if repo == "" {
 		slog.Warn("updater: ReleasesRepo empty; skipping init")
-		return false
+		return
 	}
 	gh, err := github.New(github.Config{
 		Repository:    repo,
@@ -69,114 +74,31 @@ func initUpdater(app *application.App) bool {
 	})
 	if err != nil {
 		slog.Error("updater: github provider", "error", err)
-		return false
+		return
 	}
-
-	updateWin := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:                       updaterWindowName,
-		Title:                      "LagZap Update",
-		Width:                      updaterWindowWidth,
-		Height:                     updaterWindowHeight,
-		MinWidth:                   updaterWindowWidth,
-		MaxWidth:                   updaterWindowWidth,
-		MinHeight:                  updaterWindowHeight,
-		MaxHeight:                  updaterWindowHeight,
-		DisableResize:              true,
-		Frameless:                  true,
-		DefaultContextMenuDisabled: true,
-		ZoomControlEnabled:         false,
-		HTML:                       updaterWindowHTML,
-		AllowSimpleEventEmit:       true,
-		BackgroundColour:           application.NewRGBA(18, 18, 18, 255),
-		Windows: application.WindowsWindow{
-			DisableIcon:             true,
-			BackdropType:            application.Mica,
-			Theme:                   application.SystemDefault,
-			GeneralAutofillEnabled:  false,
-			PasswordAutosaveEnabled: false,
-		},
-	})
-	trackWindowReady(updateWin)
-	updaterMu.Lock()
-	updaterWin = updateWin
-	updaterReady = true
-	updaterMu.Unlock()
-
-	updateWin.OnWindowEvent(events.Common.WindowClosing, func(e *application.WindowEvent) {
-		e.Cancel()
-		dismissUpdater(app)
-	})
-
-	// Startup auto-applies (CheckAndInstall). Manual CheckForUpdates only
-	// checks. Background polls use Check() only and never steal focus when
-	// already up to date.
-	app.Event.On(updater.EventUpdateAvailable, func(*application.CustomEvent) {
-		showUpdaterWindow()
-	})
-	app.Event.On(updater.EventDownloadStarted, func(*application.CustomEvent) {
-		showUpdaterWindow()
-	})
-	app.Event.On(updater.EventError, func(*application.CustomEvent) {
-		updaterMu.Lock()
-		show := startupGatePending || updaterUIRequested
-		updaterMu.Unlock()
-		if show {
-			showUpdaterWindow()
-		}
-	})
-	app.Event.On(updater.EventNoUpdate, func(*application.CustomEvent) {
-		dismissUpdater(app)
-	})
-	app.Event.On(updater.EventUserCancel, func(*application.CustomEvent) {
-		dismissUpdater(app)
-	})
-	app.Event.On(updater.EventUserSkip, func(*application.CustomEvent) {
-		dismissUpdater(app)
-	})
-	app.Event.On(updater.EventUserRemind, func(*application.CustomEvent) {
-		dismissUpdater(app)
-	})
-	app.Event.On(eventUpdaterRetry, func(*application.CustomEvent) {
-		_ = checkForUpdates(app)
-	})
-	// Manual Check() leaves the window on "available"; Install / Restart are
-	// user actions. Wire them here so Check-only flows work without
-	// CheckAndInstall's session (which would auto-download).
-	app.Event.On(updater.EventUserInstall, func(*application.CustomEvent) {
-		go func() {
-			if err := app.Updater.DownloadAndInstall(context.Background()); err != nil {
-				slog.Error("updater: install", "error", err)
-			}
-		}()
-	})
-	app.Event.On(updater.EventUserRestart, func(*application.CustomEvent) {
-		go restartForUpdate(app)
-	})
-
 	if err := app.Updater.Init(updater.Config{
 		CurrentVersion: constant.SemVer(),
 		Providers:      append(mirrorProviders(), gh),
 		PublicKey:      updaterPublicKey,
 		Channel:        constant.Channel(),
-		// fixedSizeUpdaterHandle omits WindowSizer so Wails cannot shrink this
-		// window to the compact ~348×161 checking card.
-		Window: updater.BYOWindow(&fixedSizeUpdaterHandle{win: updateWin}),
-		// Disable Wails' built-in CheckAndInstall ticker — it opens the window
-		// and would Focus main on every up-to-date poll via EventNoUpdate.
+		// Headless: the main window shows everything.
+		Window: updater.WindowNone,
+		// Our own timer (startUpdatePoll) checks and downloads.
 		CheckInterval: 0,
 	}); err != nil {
 		slog.Error("updater: init", "error", err)
-		updaterMu.Lock()
-		updaterReady = false
-		updaterMu.Unlock()
-		return false
+		return
 	}
-
-	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
-		_ = checkAndApplyUpdates(app)
-		startSilentUpdatePoll(app)
+	updaterReady.Store(true)
+	app.Event.On(updater.EventError, func(e *application.CustomEvent) {
+		updateInfoMu.Lock()
+		updateErr = updateErrorMessage(e.Data)
+		updateInfoMu.Unlock()
 	})
-
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		go func() { _ = checkAndDownloadUpdate(app) }()
+		startUpdatePoll(app)
+	})
 	slog.Info("updater: ready",
 		"version", constant.SemVer(),
 		"repo", repo,
@@ -184,68 +106,64 @@ func initUpdater(app *application.App) bool {
 		"channel", constant.Channel(),
 		"check_interval", constant.UpdateCheckInterval(),
 	)
-	return true
 }
 
-func showUpdaterWindow() {
-	updaterMu.Lock()
-	win := updaterWin
-	updaterMu.Unlock()
-	if win == nil {
-		return
+func updateErrorMessage(data any) string {
+	if list, ok := data.([]any); ok && len(list) > 0 {
+		data = list[0]
 	}
-	win.Show()
+	switch v := data.(type) {
+	case updater.ErrorInfo:
+		return v.Message
+	case *updater.ErrorInfo:
+		return v.Message
+	case map[string]any:
+		if m, ok := v["message"].(string); ok {
+			return m
+		}
+	}
+	return "update failed"
 }
 
-func hideUpdaterWindow() {
-	updaterMu.Lock()
-	win := updaterWin
-	updaterMu.Unlock()
-	if win != nil {
-		win.Hide()
+// checkAndDownloadUpdate checks, and when there is an update downloads,
+// verifies and stages it, so the main window offers Restart & apply. A
+// check already running, or an update already staged, is left alone.
+func checkAndDownloadUpdate(app *application.App) error {
+	if !updaterReady.Load() || app == nil || app.Updater == nil {
+		return errUpdatesDisabled
 	}
+	if !updateFlow.TryLock() {
+		return nil
+	}
+	defer updateFlow.Unlock()
+	if app.Updater.State() == updater.StateReady {
+		return nil
+	}
+	updateInfoMu.Lock()
+	updateErr = ""
+	updateInfoMu.Unlock()
+	ctx := context.Background()
+	rel, err := app.Updater.Check(ctx)
+	if err != nil {
+		slog.Warn("updater: check", "error", err)
+		return err
+	}
+	if rel == nil {
+		return nil
+	}
+	updateInfoMu.Lock()
+	updateRelease = rel
+	updateInfoMu.Unlock()
+	if err := app.Updater.DownloadAndInstall(ctx); err != nil && !errors.Is(err, updater.ErrDownloadInProgress) {
+		slog.Error("updater: download", "error", err)
+		return err
+	}
+	return nil
 }
 
-// dismissUpdater hides the updater and, if the startup gate is still pending,
-// reveals the already-running main window. Does not stop the service or reload
-// the main webview. After the gate has cleared, an up-to-date result only hides
-// the updater (no focus steal).
-func dismissUpdater(app *application.App) {
-	hideUpdaterWindow()
-
-	updaterMu.Lock()
-	gate := startupGatePending
-	startupGatePending = false
-	updaterUIRequested = false
-	updaterMu.Unlock()
-
-	if startMinimized {
-		return
-	}
-	mainWin, ok := app.Window.GetByName("main")
-	if !ok || mainWin == nil {
-		return
-	}
-	if gate {
-		// First dismiss after startup: main has been working hidden — show it.
-		mainWin.Show()
-		focusWindow(mainWin)
-		return
-	}
-	// Later dismissals (manual up-to-date / skip): never interrupt a visible main.
-	if !mainWin.IsVisible() {
-		mainWin.Show()
-	}
-}
-
-// revealMainApp is kept as an alias for callers that mean "updater done".
-func revealMainApp(app *application.App) {
-	dismissUpdater(app)
-}
-
-// startSilentUpdatePoll runs Check() on an interval. Up-to-date polls are
-// silent; EventUpdateAvailable still opens the updater for user install.
-func startSilentUpdatePoll(app *application.App) {
+// startUpdatePoll checks again on an interval (silent unless an update is
+// found, which then downloads and shows in the main window).
+func startUpdatePoll(app *application.App) {
 	interval := constant.UpdateCheckInterval()
 	if interval <= 0 || app == nil || app.Updater == nil {
 		return
@@ -254,37 +172,26 @@ func startSilentUpdatePoll(app *application.App) {
 		t := time.NewTicker(interval)
 		defer t.Stop()
 		for range t.C {
-			updaterMu.Lock()
-			ready := updaterReady
-			updaterMu.Unlock()
-			if !ready {
-				continue
-			}
-			switch app.Updater.State() {
-			case updater.StateChecking, updater.StateDownloading,
-				updater.StateVerifying, updater.StateInstalling:
-				continue
-			}
-			if _, err := app.Updater.Check(context.Background()); err != nil {
-				slog.Debug("updater: background check", "error", err)
-			}
+			_ = checkAndDownloadUpdate(app)
 		}
 	}()
 }
 
-// fixedSizeUpdaterHandle satisfies updater.WindowHandle without implementing
-// updater.WindowSizer, so state transitions cannot resize our fixed chrome.
-type fixedSizeUpdaterHandle struct {
-	win *application.WebviewWindow
-}
-
-func (h *fixedSizeUpdaterHandle) Show() { h.win.Show() }
-
-// Close hides instead of destroying so later checks can reuse the window and
-// the main app/service keep running.
-func (h *fixedSizeUpdaterHandle) Close() { h.win.Hide() }
-func (h *fixedSizeUpdaterHandle) EmitEvent(name string, data ...any) bool {
-	return h.win.EmitEvent(name, data...)
+// updateStatus is GetUpdateStatus.
+func updateStatus(app *application.App) UpdateStatus {
+	status := UpdateStatus{State: "disabled", Current: constant.SemVer()}
+	if !updaterReady.Load() || app == nil || app.Updater == nil {
+		return status
+	}
+	status.State = string(app.Updater.State())
+	updateInfoMu.Lock()
+	if updateRelease != nil {
+		status.Version = updateRelease.Version
+		status.Notes = updateRelease.Notes
+	}
+	status.Error = updateErr
+	updateInfoMu.Unlock()
+	return status
 }
 
 // preferUpdateZip picks the auto-update zip and ignores NSIS setup installers.
@@ -320,52 +227,6 @@ func preferUpdateZip(req updater.CheckRequest, assets []github.ReleaseAsset) int
 	return best
 }
 
-func checkForUpdates(app *application.App) error {
-	return runUpdateCheck(app, false)
-}
-
-func checkAndApplyUpdates(app *application.App) error {
-	return runUpdateCheck(app, true)
-}
-
-func runUpdateCheck(app *application.App, autoInstall bool) error {
-	if !constant.UpdaterEnabled() {
-		return fmt.Errorf("updates are not available in development builds")
-	}
-	if app == nil || app.Updater == nil {
-		return fmt.Errorf("updater unavailable")
-	}
-	updaterMu.Lock()
-	ready := updaterReady
-	updaterMu.Unlock()
-	if !ready {
-		return fmt.Errorf("updater unavailable")
-	}
-	go func() {
-		updaterMu.Lock()
-		updaterUIRequested = true
-		if autoInstall {
-			startupGatePending = true
-		}
-		updaterMu.Unlock()
-
-		showUpdaterWindow()
-		ctx := context.Background()
-		if autoInstall {
-			// Startup gate: download + install as soon as an update is found.
-			if err := app.Updater.CheckAndInstall(ctx); err != nil {
-				slog.Error("updater: check-and-install", "error", err)
-			}
-			return
-		}
-		// Manual check: surface available/up-to-date UI; user must click Install.
-		if _, err := app.Updater.Check(ctx); err != nil {
-			slog.Error("updater: check", "error", err)
-		}
-	}()
-	return nil
-}
-
 // mirrorProviders are the update mirrors (constant.UpdateMirrors), tried in
 // order before GitHub. Each serves the signed update.manifest.json with the
 // update zip next to it; the pinned updaterPublicKey verifies whatever they
@@ -395,22 +256,11 @@ func updateStaged(app *application.App) bool {
 	return app != nil && app.Updater != nil && app.Updater.DownloadedPath() != ""
 }
 
-// restartHandoff: Wails' own window session (the startup check) answers
-// Restart & apply itself; ours waits this long so only one helper starts.
-const restartHandoff = 1500 * time.Millisecond
-
-// restartForUpdate applies a downloaded update when nothing else did: after
-// a manual check there is no Wails session to answer the button.
-func restartForUpdate(app *application.App) {
-	time.Sleep(restartHandoff)
-	if quitting.Load() {
-		return // already exiting: the update applies then
-	}
+// restartForUpdate is Restart & apply: the staged update is swapped in and
+// LagZap starts again.
+func restartForUpdate(app *application.App) error {
 	if !updateStaged(app) {
-		slog.Error("updater: restart with no update downloaded")
-		return
+		return updater.ErrNotReady
 	}
-	if err := app.Updater.Restart(context.Background()); err != nil {
-		slog.Error("updater: restart", "error", err)
-	}
+	return app.Updater.Restart(context.Background())
 }

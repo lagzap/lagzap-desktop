@@ -162,6 +162,17 @@
             letterOrDigit: 'At least one letter or digit',
         },
     },
+    updater: {
+        ready: 'LagZap {0} is ready to install',
+        readyHint: 'Restart LagZap to apply it. It takes a few seconds.',
+        downloading: 'Downloading LagZap {0}…',
+        whatsNew: "What's new",
+        later: 'Later',
+        restart: 'Restart & apply',
+        notesTitle: "What's new in {0}",
+        noNotes: 'Improvements and bug fixes.',
+        close: 'Close',
+    },
     recruit: {
         title: 'Recruit a Friend',
         intro: 'Invite friends to LagZap. You earn LZ points worth {0}% of what they pay {1}.',
@@ -941,6 +952,10 @@
         connetionFailed: 'Service has failed to stop!'
     },
     startService: {
+        loadingData: 'Loading data…',
+        backgroundStarting: 'Starting LagZap in the background…',
+        backgroundSyncing: 'Syncing with LagZap servers…',
+        backgroundFailed: "Couldn't reach LagZap servers. Using your saved data.",
         connecting: 'Connecting',
         loggingIntoOnlineService: 'Logging into online service',
         updateRequired: 'An update is required before you can continue.',
@@ -1758,6 +1773,7 @@
         ifaceProbing: 'Testing servers {0} / {1}',
         ifaceReady: 'Ready · best {0} · {1} servers',
         ifaceNoInternet: 'No internet on this connection',
+        ifaceRetry: 'Retry',
         ifaceNoServers: 'No LagZap server reachable over this connection',
     },
     adminStats: {

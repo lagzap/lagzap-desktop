@@ -619,6 +619,67 @@ export class ProfileDraft {
     }
 }
 
+/**
+ * UpdateStatus is where the updater is, for the main window.
+ */
+export class UpdateStatus {
+    /**
+     * Creates a new UpdateStatus instance.
+     * @param {Partial<UpdateStatus>} [$$source = {}] - The source object to create the UpdateStatus.
+     */
+    constructor($$source = {}) {
+        if (!("state" in $$source)) {
+            /**
+             * State: idle, checking, up-to-date, available, downloading, verifying,
+             * installing, ready (Restart & apply), error, or disabled (dev builds).
+             * @member
+             * @type {string}
+             */
+            this["state"] = "";
+        }
+        if (!("current" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["current"] = "";
+        }
+        if (!("version" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["version"] = "";
+        }
+        if (!("notes" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["notes"] = "";
+        }
+        if (!("error" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["error"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateStatus instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {UpdateStatus}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateStatus(/** @type {Partial<UpdateStatus>} */($$parsedSource));
+    }
+}
+
 // Private type creation functions
 const $$createType0 = JumpListLabels.createFrom;
 const $$createType1 = JumpListTitle.createFrom;

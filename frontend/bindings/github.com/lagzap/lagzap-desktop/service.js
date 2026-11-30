@@ -75,6 +75,9 @@ export function CheckAccessOffer() {
 }
 
 /**
+ * CheckForUpdates checks now, in the background; a found update downloads
+ * and the main window offers Restart & apply. The app follows the
+ * "wails:updater:*" events and GetUpdateStatus.
  * @returns {$CancellablePromise<void>}
  */
 export function CheckForUpdates() {
@@ -123,6 +126,14 @@ export function ClearDNSCache() {
  */
 export function ClearDeadServer(kind, key) {
     return $Call.ByID(863090339, kind, key);
+}
+
+/**
+ * ClearOfflineData deletes the saved data (signed out).
+ * @returns {$CancellablePromise<void>}
+ */
+export function ClearOfflineData() {
+    return $Call.ByID(1635326637);
 }
 
 /**
@@ -791,6 +802,17 @@ export function GetTrafficTakeover() {
 }
 
 /**
+ * GetUpdateStatus is where the updater is: checking, downloading, ready for
+ * Restart & apply (with the release's version and notes), or an error.
+ * @returns {$CancellablePromise<$models.UpdateStatus>}
+ */
+export function GetUpdateStatus() {
+    return $Call.ByID(3409829336).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType76($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<string>}
  */
 export function GetVersion() {
@@ -803,7 +825,7 @@ export function GetVersion() {
  */
 export function GetWireGuardStatus(profileID) {
     return $Call.ByID(1422171317, profileID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType76($result);
+        return $$createType77($result);
     }));
 }
 
@@ -933,7 +955,7 @@ export function LeaveTeam() {
  */
 export function ListMyTickets() {
     return $Call.ByID(1689100492).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType78($result);
+        return $$createType79($result);
     }));
 }
 
@@ -943,8 +965,17 @@ export function ListMyTickets() {
  */
 export function ListPathPings(refresh) {
     return $Call.ByID(1141368899, refresh).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType80($result);
+        return $$createType81($result);
     }));
+}
+
+/**
+ * LoadOfflineData puts the saved data in place in the running service and
+ * returns the app's saved account copy (JSON).
+ * @returns {$CancellablePromise<string>}
+ */
+export function LoadOfflineData() {
+    return $Call.ByID(1092773084);
 }
 
 /**
@@ -967,6 +998,25 @@ export function NeedWIFIState() {
  */
 export function New(app) {
     return $Call.ByID(1736568865, app);
+}
+
+/**
+ * OfflineDataMaxAgeMs is how old saved data may be and still be used.
+ * @returns {$CancellablePromise<number>}
+ */
+export function OfflineDataMaxAgeMs() {
+    return $Call.ByID(3579636485);
+}
+
+/**
+ * OfflineDataSavedAt is when the servers last confirmed the saved data for
+ * this sign-in (Unix ms; 0 when there is none). Works before the service
+ * starts, so the app can skip its start screen at once.
+ * @param {string} token
+ * @returns {$CancellablePromise<number>}
+ */
+export function OfflineDataSavedAt(token) {
+    return $Call.ByID(3843697774, token);
 }
 
 /**
@@ -1001,7 +1051,7 @@ export function OpenLatencyOverlay() {
  */
 export function PingWireGuardConfigs() {
     return $Call.ByID(2440168896).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType81($result);
+        return $$createType82($result);
     }));
 }
 
@@ -1011,7 +1061,7 @@ export function PingWireGuardConfigs() {
  */
 export function PlanLimits() {
     return $Call.ByID(3723209718).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType82($result);
+        return $$createType83($result);
     }));
 }
 
@@ -1022,7 +1072,7 @@ export function PlanLimits() {
  */
 export function PreviewDraftRule(rule) {
     return $Call.ByID(909737028, rule).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType83($result);
+        return $$createType84($result);
     }));
 }
 
@@ -1034,7 +1084,7 @@ export function PreviewDraftRule(rule) {
  */
 export function PricingPlans(currency) {
     return $Call.ByID(2672787099, currency).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType84($result);
+        return $$createType85($result);
     }));
 }
 
@@ -1048,7 +1098,7 @@ export function PricingPlans(currency) {
  */
 export function ProbeNodeRoutes(routes, iface) {
     return $Call.ByID(980278603, routes, iface).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType87($result);
+        return $$createType88($result);
     }));
 }
 
@@ -1060,7 +1110,7 @@ export function ProbeNodeRoutes(routes, iface) {
  */
 export function ProbePath(kind, fromID, toID) {
     return $Call.ByID(838015066, kind, fromID, toID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType79($result);
+        return $$createType80($result);
     }));
 }
 
@@ -1089,7 +1139,7 @@ export function QuitApp() {
  */
 export function Quote(req) {
     return $Call.ByID(3940694183, req).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType88($result);
+        return $$createType89($result);
     }));
 }
 
@@ -1183,6 +1233,26 @@ export function RestartApp() {
 }
 
 /**
+ * RestartToUpdate is Restart & apply: LagZap closes, the staged update is
+ * swapped in and LagZap starts again.
+ * @returns {$CancellablePromise<void>}
+ */
+export function RestartToUpdate() {
+    return $Call.ByID(2008645732);
+}
+
+/**
+ * RetryInterfaceCheck checks a network connection again now: its internet,
+ * then every LagZap server over it (the "New internet connection" popup's
+ * Retry). False when it can't run now (the full analysis covers it).
+ * @param {string} name
+ * @returns {$CancellablePromise<boolean>}
+ */
+export function RetryInterfaceCheck(name) {
+    return $Call.ByID(3433534732, name);
+}
+
+/**
  * RetryPlan loads the account (plan and access) again now: the banner's
  * Retry when the plan could not be loaded.
  * @returns {$CancellablePromise<void>}
@@ -1199,6 +1269,16 @@ export function RevokeTeamInvite(id) {
     return $Call.ByID(1164768171, id).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType0($result);
     }));
+}
+
+/**
+ * SaveOfflineIdentity keeps the app's account copy (its /data answer) in the
+ * sealed cache instead of the app's own storage.
+ * @param {string} identity
+ * @returns {$CancellablePromise<void>}
+ */
+export function SaveOfflineIdentity(identity) {
+    return $Call.ByID(1680038241, identity);
 }
 
 /**
@@ -1264,7 +1344,7 @@ export function SetAdapterOrder(names) {
  */
 export function SetAllTrafficWatch(watcher, watch) {
     return $Call.ByID(1246307634, watcher, watch).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType90($result);
+        return $$createType91($result);
     }));
 }
 
@@ -1298,7 +1378,7 @@ export function SetAppRoutes(rules) {
  */
 export function SetAppTrafficWatch(watcher, watch) {
     return $Call.ByID(2230539954, watcher, watch).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType92($result);
+        return $$createType93($result);
     }));
 }
 
@@ -1337,7 +1417,7 @@ export function SetDiscordPresence(p) {
  */
 export function SetGamerTag(name) {
     return $Call.ByID(442699695, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType93($result);
+        return $$createType94($result);
     }));
 }
 
@@ -1380,7 +1460,7 @@ export function SetHelpCenterView(view) {
  */
 export function SetInterfaceMonitorRange(watcher, iface, key, lang) {
     return $Call.ByID(3480031081, watcher, iface, key, lang).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType95($result);
+        return $$createType96($result);
     }));
 }
 
@@ -1442,7 +1522,7 @@ export function SetLoadBalanceWeights(weights) {
  */
 export function SetLocationMonitor(watcher, key, rangeKey, lang, manual) {
     return $Call.ByID(1266297978, watcher, key, rangeKey, lang, manual).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType97($result);
+        return $$createType98($result);
     }));
 }
 
@@ -1474,7 +1554,7 @@ export function SetMeteredInterfaces(names) {
  */
 export function SetNetworkMonitorRange(watcher, key) {
     return $Call.ByID(1699016496, watcher, key).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType99($result);
+        return $$createType100($result);
     }));
 }
 
@@ -1487,7 +1567,7 @@ export function SetNetworkMonitorRange(watcher, key) {
  */
 export function SetOverviewRange(watcher, key) {
     return $Call.ByID(1243669937, watcher, key).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType101($result);
+        return $$createType102($result);
     }));
 }
 
@@ -1590,7 +1670,7 @@ export function StartBootstrapLocalProxy() {
  */
 export function StartDiscordTrial() {
     return $Call.ByID(3750442219).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType102($result);
+        return $$createType103($result);
     }));
 }
 
@@ -1705,7 +1785,7 @@ export function VisitTitle(titleId) {
  */
 export function WatchProfileChart(profileID, rangeKey, iface, connectionID) {
     return $Call.ByID(969705923, profileID, rangeKey, iface, connectionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType104($result);
+        return $$createType105($result);
     }));
 }
 
@@ -1786,32 +1866,33 @@ const $$createType72 = data$0.Title.createFrom;
 const $$createType73 = $Create.Nullable($$createType72);
 const $$createType74 = $Create.Map($Create.Any, $$createType73);
 const $$createType75 = adapter$0.TrafficTakeover.createFrom;
-const $$createType76 = adapter$0.WireGuardStatus.createFrom;
-const $$createType77 = $models.MyTicketsResult.createFrom;
-const $$createType78 = $Create.Nullable($$createType77);
-const $$createType79 = adapter$0.PathPingRow.createFrom;
-const $$createType80 = $Create.Array($$createType79);
-const $$createType81 = $Create.Map($Create.Any, $Create.Any);
-const $$createType82 = adapter$0.PlanLimits.createFrom;
-const $$createType83 = adapter$0.DraftPreview.createFrom;
-const $$createType84 = adapter$0.PricingPlansResult.createFrom;
-const $$createType85 = data$0.NodeRoute.createFrom;
-const $$createType86 = $Create.Nullable($$createType85);
-const $$createType87 = $Create.Array($$createType86);
-const $$createType88 = adapter$0.QuoteResult.createFrom;
-const $$createType89 = adapter$0.TrafficConnection.createFrom;
-const $$createType90 = $Create.Array($$createType89);
-const $$createType91 = adapter$0.AppTrafficSnapshot.createFrom;
-const $$createType92 = $Create.Nullable($$createType91);
-const $$createType93 = adapter$0.NameResult.createFrom;
-const $$createType94 = adapter$0.InterfaceMonitorDetail.createFrom;
-const $$createType95 = $Create.Nullable($$createType94);
-const $$createType96 = adapter$0.LocationMonitor.createFrom;
-const $$createType97 = $Create.Nullable($$createType96);
-const $$createType98 = adapter$0.NetworkMonitor.createFrom;
-const $$createType99 = $Create.Nullable($$createType98);
-const $$createType100 = adapter$0.OverviewChart.createFrom;
-const $$createType101 = $Create.Nullable($$createType100);
-const $$createType102 = adapter$0.DiscordTrialStart.createFrom;
-const $$createType103 = adapter$0.ProfileChart.createFrom;
-const $$createType104 = $Create.Nullable($$createType103);
+const $$createType76 = $models.UpdateStatus.createFrom;
+const $$createType77 = adapter$0.WireGuardStatus.createFrom;
+const $$createType78 = $models.MyTicketsResult.createFrom;
+const $$createType79 = $Create.Nullable($$createType78);
+const $$createType80 = adapter$0.PathPingRow.createFrom;
+const $$createType81 = $Create.Array($$createType80);
+const $$createType82 = $Create.Map($Create.Any, $Create.Any);
+const $$createType83 = adapter$0.PlanLimits.createFrom;
+const $$createType84 = adapter$0.DraftPreview.createFrom;
+const $$createType85 = adapter$0.PricingPlansResult.createFrom;
+const $$createType86 = data$0.NodeRoute.createFrom;
+const $$createType87 = $Create.Nullable($$createType86);
+const $$createType88 = $Create.Array($$createType87);
+const $$createType89 = adapter$0.QuoteResult.createFrom;
+const $$createType90 = adapter$0.TrafficConnection.createFrom;
+const $$createType91 = $Create.Array($$createType90);
+const $$createType92 = adapter$0.AppTrafficSnapshot.createFrom;
+const $$createType93 = $Create.Nullable($$createType92);
+const $$createType94 = adapter$0.NameResult.createFrom;
+const $$createType95 = adapter$0.InterfaceMonitorDetail.createFrom;
+const $$createType96 = $Create.Nullable($$createType95);
+const $$createType97 = adapter$0.LocationMonitor.createFrom;
+const $$createType98 = $Create.Nullable($$createType97);
+const $$createType99 = adapter$0.NetworkMonitor.createFrom;
+const $$createType100 = $Create.Nullable($$createType99);
+const $$createType101 = adapter$0.OverviewChart.createFrom;
+const $$createType102 = $Create.Nullable($$createType101);
+const $$createType103 = adapter$0.DiscordTrialStart.createFrom;
+const $$createType104 = adapter$0.ProfileChart.createFrom;
+const $$createType105 = $Create.Nullable($$createType104);

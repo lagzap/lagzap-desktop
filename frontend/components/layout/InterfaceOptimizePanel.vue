@@ -2,6 +2,7 @@
 import { Events } from "@wailsio/runtime";
 import { useLocale } from "vuetify";
 import { useStore } from "@/stores";
+import { RetryInterfaceCheck } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 
 /** Progress popup for a network interface that connected mid-session: the
  * backend checks its internet, then tests every LagZap server over it alone
@@ -116,6 +117,22 @@ function statusText(row: IfaceStatus): string {
   }
 }
 
+/** Retry on a connection with no internet or no server: checked again now. */
+const retrying = ref<Record<string, boolean>>({});
+async function retry(row: IfaceStatus) {
+  clearTimeout(hideTimers.get(row.name));
+  retrying.value = { ...retrying.value, [row.name]: true };
+  try {
+    await RetryInterfaceCheck(row.name);
+  } catch {
+    // service without it yet
+  } finally {
+    retrying.value = { ...retrying.value, [row.name]: false };
+    // Still unavailable when nothing new arrives: hide later as before.
+    if (rows.value[row.name]?.state === "unavailable") scheduleHide(row.name, UNAVAILABLE_HIDE_MS);
+  }
+}
+
 function barColor(row: IfaceStatus): string {
   if (row.state === "unavailable") return "warning";
   if (row.state === "done") return "success";
@@ -199,6 +216,17 @@ function barColor(row: IfaceStatus): string {
               :class="row.state === 'unavailable' ? 'text-warning' : 'text-medium-emphasis'"
               >{{ statusText(row) }}</span
             >
+          </div>
+          <div v-if="row.state === 'unavailable'" class="d-flex justify-end mb-1">
+            <v-btn
+              size="x-small"
+              variant="tonal"
+              prepend-icon="mdi-refresh"
+              :loading="retrying[row.name]"
+              @click="retry(row)"
+            >
+              {{ t("$vuetify.routeAnalysis.ifaceRetry") }}
+            </v-btn>
           </div>
           <v-progress-linear
             :color="barColor(row)"

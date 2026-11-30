@@ -191,7 +191,8 @@ export const useStore = defineStore("index", () => {
   const statusMessage = ref<string>(locale.t("$vuetify.service.initializing"));
   const error = ref<boolean>(false);
   const optimizeProgress = ref<Optimize | null>(null);
-  const optimizeMinimized = ref(false);
+  /** Route analysis shows as its small button unless opened. */
+  const optimizeMinimized = ref(true);
   /** Bumped on each optimize start/event so a stale "clear after complete" timer
    * cannot wipe a newly started run. */
   let optimizeClearGeneration = 0;
@@ -517,6 +518,12 @@ export const useStore = defineStore("index", () => {
     }
   };
 
+  /** The app opened from the core's saved data and routes already; the
+   * sync with the servers still runs behind it (StartupNotice shows it). */
+  const backgroundStart = ref(false);
+  /** Why that background sync failed ("" while fine); Retry runs it again. */
+  const backgroundError = ref("");
+
   // Setup event listeners once at store creation. Do NOT tie these to a
   // component onMounted/onUnmounted — Pinia binds those to the first consumer,
   // and Events.OffAll() on unmount wiped live profile/title updates after
@@ -742,10 +749,9 @@ export const useStore = defineStore("index", () => {
     const wasRunning =
       optimizeProgress.value != null && !optimizeProgress.value.is_complete;
     optimizeProgress.value = normalized;
-    // Only force-expand on a fresh run — every progress tick used to reset
-    // minimize and immediately reopen the panel.
+    // A fresh run starts collapsed (its small button); the user opens it.
     if (!wasRunning && !normalized.is_complete) {
-      optimizeMinimized.value = false;
+      optimizeMinimized.value = true;
       // New run clears prior NIC entry samples until fresh probes arrive.
       ifaceEntryRtt.value = {};
     }
@@ -1180,7 +1186,7 @@ export const useStore = defineStore("index", () => {
     error.value = false;
     appReady.value = false;
     optimizeProgress.value = null;
-    optimizeMinimized.value = false;
+    optimizeMinimized.value = true;
     initializingApp.value = false;
     startupOptimizeDone.value = false;
 
@@ -1519,6 +1525,9 @@ export const useStore = defineStore("index", () => {
   return {
     resumeSession,
     titleName,
+    hydrateRuntimeData,
+    backgroundStart,
+    backgroundError,
     // State
     connected,
     online,

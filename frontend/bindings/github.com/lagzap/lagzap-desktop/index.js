@@ -16,5 +16,6 @@ export {
     Log,
     MyTicketsResult,
     NodeGroupInfo,
-    ProfileDraft
+    ProfileDraft,
+    UpdateStatus
 } from "./models.js";

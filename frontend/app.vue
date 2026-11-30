@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useDisplay, useTheme, useLocale } from "vuetify";
 import { useMessagesStore } from "~/stores/messages";
-import OptimizeParticles from "~/components/effects/OptimizeParticles.vue";
 import PlanUpgradeCelebration from "~/components/effects/PlanUpgradeCelebration.vue";
 import InterfaceReconnectOverlay from "~/components/network/InterfaceReconnectOverlay.vue";
 import DefaultFallbackNotice from "~/components/network/DefaultFallbackNotice.vue";
 import TrafficTakeoverNotice from "~/components/network/TrafficTakeoverNotice.vue";
 import SyncNotice from "~/components/network/SyncNotice.vue";
+import StartupNotice from "~/components/network/StartupNotice.vue";
+import UpdateBanner from "~/components/dialog/UpdateBanner.vue";
 import RouteProtectedNotice from "~/components/network/RouteProtectedNotice.vue";
 import SessionIntervalRecorder from "~/components/network/SessionIntervalRecorder.vue";
 import DialogUpdateCheck from "~/components/dialog/UpdateCheck.vue";
@@ -221,6 +222,8 @@ async function close() {
 
   <TrafficTakeoverNotice v-if="!isOverlayWindow" />
   <SyncNotice v-if="!isOverlayWindow" />
+  <StartupNotice v-if="!isOverlayWindow" />
+  <UpdateBanner v-if="!isOverlayWindow" />
 
   <DialogSessionRating v-if="!isOverlayWindow" />
 
@@ -233,7 +236,6 @@ async function close() {
 
   <TitleContextMenu v-if="!isOverlayWindow" />
 
-  <OptimizeParticles v-if="!isOverlayWindow" />
 
   <PlanUpgradeCelebration v-if="!isOverlayWindow" />
 </template>

@@ -162,6 +162,17 @@ export default {
             letterOrDigit: 'دست‌کم یک حرف یا عدد',
         },
     },
+    updater: {
+        ready: 'لگ‌زپ {0} آماده نصب است',
+        readyHint: 'برای اعمال، لگ‌زپ را دوباره راه‌اندازی کن. چند ثانیه طول می‌کشد.',
+        downloading: 'در حال دانلود لگ‌زپ {0}…',
+        whatsNew: 'تغییرات',
+        later: 'بعداً',
+        restart: 'راه‌اندازی مجدد و اعمال',
+        notesTitle: 'تغییرات نسخه {0}',
+        noNotes: 'بهبودها و رفع اشکال‌ها.',
+        close: 'بستن',
+    },
     recruit: {
         title: 'دعوت از دوستان',
         intro: 'دوستانت را به لگ‌زپ دعوت کن. معادل {0}٪ از مبلغی که {1} می‌پردازند، امتیاز LZ می‌گیری.',
@@ -955,6 +966,10 @@ export default {
         connectionFailed: 'اتصال و راه اندازی سرویس ناموفق بود!'
     },
     startService: {
+        loadingData: 'در حال بارگذاری داده‌ها…',
+        backgroundStarting: 'لگ‌زپ در پس‌زمینه در حال راه‌اندازی است…',
+        backgroundSyncing: 'در حال همگام‌سازی با سرورهای لگ‌زپ…',
+        backgroundFailed: 'به سرورهای لگ‌زپ دسترسی نیست. از داده‌های ذخیره‌شده استفاده می‌شود.',
         previewMode: 'پیش‌نمایش شروع',
         backToApp: 'بازگشت به برنامه',
         runStartup: 'اجرای شروع',
@@ -1772,6 +1787,7 @@ export default {
         ifaceProbing: 'آزمایش سرورها {0} / {1}',
         ifaceReady: 'آماده · بهترین {0} · {1} سرور',
         ifaceNoInternet: 'این اتصال اینترنت ندارد',
+        ifaceRetry: 'تلاش دوباره',
         ifaceNoServers: 'هیچ سرور LagZap از طریق این اتصال در دسترس نیست',
     },
     adminStats: {

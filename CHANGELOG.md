@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 
 ## [Unreleased]
 
+## [0.1.3-beta.13] - 2026-11-30
+
 ### Added
 - Windows release pipeline with auto-updater and GitHub Releases publishing.
 - Crash reports: if LagZap crashes, the report is sent on the next start so we can fix it. Only when usage statistics are allowed.
@@ -15,11 +17,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Connections shows your apps as cards, and blocked connections in the table.
 - It's clear everywhere when LagZap is paused.
 - Recruit a Friend: invite friends and earn LZ points when they buy a plan.
+- Opens straight into the app, ready to use, when it ran in the last day.
+- Updates download in the background and install with Restart & apply, right in the app.
+- If LagZap crashes, it offers to reopen itself.
+- Retry on a new internet connection that has no internet.
 
 ### Changed
 - The syncing notice now just says syncing has problems and is retrying.
 - Fixes and improvements while the beta is still in development.
 - The main on/off switch is next to the logo.
+- The start screen just says it's loading, and route analysis stays out of the way.
 
 ### Fixed
 - LagZap could crash while installing an update and reopening its windows.
@@ -30,6 +37,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - If your plan briefly failed to load, LagZap no longer stops your games' routing. It checks again first, and keeps checking until the plan is back.
 - Your plan loads more reliably when LagZap starts.
 - Some launchers, like the EA app, could stay unrouted. Fixed.
+- What's new now shows the real changelog.
 
 ---
 

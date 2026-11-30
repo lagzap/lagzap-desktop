@@ -331,8 +331,27 @@ func (s *Service) GetChannel() string {
 	return constant.Channel()
 }
 
+// CheckForUpdates checks now, in the background; a found update downloads
+// and the main window offers Restart & apply. The app follows the
+// "wails:updater:*" events and GetUpdateStatus.
 func (s *Service) CheckForUpdates() error {
-	return checkForUpdates(s.app)
+	if !updaterReady.Load() {
+		return errUpdatesDisabled
+	}
+	go func() { _ = checkAndDownloadUpdate(s.app) }()
+	return nil
+}
+
+// GetUpdateStatus is where the updater is: checking, downloading, ready for
+// Restart & apply (with the release's version and notes), or an error.
+func (s *Service) GetUpdateStatus() UpdateStatus {
+	return updateStatus(s.app)
+}
+
+// RestartToUpdate is Restart & apply: LagZap closes, the staged update is
+// swapped in and LagZap starts again.
+func (s *Service) RestartToUpdate() error {
+	return restartForUpdate(s.app)
 }
 
 func (s *Service) IsReady() bool {

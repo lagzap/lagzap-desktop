@@ -27,6 +27,10 @@ type PanicDetails struct {
 }
 
 func main() {
+	// A crash watcher only waits for LagZap and offers to reopen it.
+	if runCrashWatcher(os.Args[1:]) {
+		return
+	}
 	// Restarted from the app: let the old LagZap finish exiting first.
 	waitForOldInstance(os.Args[1:])
 	// Crashes of this run (caught panics and the runtime's fatal output) are
@@ -34,6 +38,8 @@ func main() {
 	if err := crashlog.Start(C.Version, constant.Version); err != nil {
 		fmt.Printf("crashlog: %v\n", err)
 	}
+	// A crash shows a box that reopens LagZap (release builds).
+	startCrashWatcher()
 	setRealTimePriority()
 	startDebugPprof()
 	ctx := context.Background()
@@ -95,10 +101,6 @@ func main() {
 			fmt.Printf("Error: %s\n", panicDetails.Error)
 			fmt.Printf("Stacktrace: %s\n", panicDetails.StackTrace)
 
-			app.Dialog.Info().
-				SetTitle("LagZap crashed!").
-				SetMessage("A crash has been occurred, please restart the application!").
-				Show()
 			// Sent to the server on a later run (coordinator crash reports).
 			errText := ""
 			if panicDetails.Error != nil {
@@ -118,7 +120,7 @@ func main() {
 			break
 		}
 	}
-	updaterActive := initUpdater(app)
+	initUpdater(app)
 	disableAutostartIfDev(app)
 
 	// PrtScn is swallowed by WebView2 while focused; bridge opens Snipping Tool.
@@ -149,7 +151,7 @@ func main() {
 		MinHeight:          800,
 		ZoomControlEnabled: false,
 		Frameless:          true,
-		Hidden:             updaterActive || startMinimized,
+		Hidden:             startMinimized,
 		BackgroundColour:   application.NewRGBA(10, 10, 10, 255),
 		Windows: application.WindowsWindow{
 			DisableIcon:             true,
