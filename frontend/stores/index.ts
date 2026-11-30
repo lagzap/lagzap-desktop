@@ -727,6 +727,29 @@ export const useStore = defineStore("index", () => {
       });
     }, 1000);
   });
+  /** When the last optimize run completed (late events of it are ignored). */
+  let optimizeCompletedAt = 0;
+  const OPTIMIZE_LATE_EVENT_MS = 10_000;
+  let optimizeSettleTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleOptimizeSettleCheck = (p: { probe_total: number; probe_completed: number; verify_total: number; verify_completed: number }) => {
+    const countsDone =
+      p.probe_total > 0 && p.probe_completed >= p.probe_total &&
+      p.verify_total > 0 && p.verify_completed >= p.verify_total;
+    if (!countsDone) return;
+    if (optimizeSettleTimer) clearTimeout(optimizeSettleTimer);
+    optimizeSettleTimer = setTimeout(async () => {
+      optimizeSettleTimer = null;
+      try {
+        const current = await GetOptimizeProgress();
+        if (!current || current.is_complete) {
+          optimizeCompletedAt = Date.now();
+          optimizeProgress.value = null;
+        }
+      } catch {
+        // service gone: the next run's events take over
+      }
+    }, 3000);
+  };
   Events.On("optimize", ({ data }) => {
     const raw = asObjectPayload(data);
     if (!raw) {
@@ -746,6 +769,16 @@ export const useStore = defineStore("index", () => {
       interfaces: raw.interfaces ?? [],
     };
 
+    // Events are sent from separate goroutines, so they can arrive out of
+    // order: a run's last progress event may land after its "complete" one
+    // and left "Finding Best Paths" up for good. After a complete, progress
+    // of that same run is ignored; only a fresh run (nothing measured yet)
+    // counts.
+    if (!normalized.is_complete) {
+      const sinceComplete = Date.now() - optimizeCompletedAt;
+      if (sinceComplete < OPTIMIZE_LATE_EVENT_MS && normalized.probe_completed > 0) return;
+    }
+
     const wasRunning =
       optimizeProgress.value != null && !optimizeProgress.value.is_complete;
     optimizeProgress.value = normalized;
@@ -756,7 +789,13 @@ export const useStore = defineStore("index", () => {
       ifaceEntryRtt.value = {};
     }
 
+    // Every count done but no complete yet: ask the service in a moment and
+    // take its answer (a missed or out-of-order complete would otherwise
+    // keep "Finding Best Paths" up).
+    if (!normalized.is_complete) scheduleOptimizeSettleCheck(normalized);
+
     if (normalized.is_complete) {
+      optimizeCompletedAt = Date.now();
       const clearGen = ++optimizeClearGeneration;
       if (!initializingApp.value) {
         statusMessage.value = `${normalized.progress ?? 0}%`;

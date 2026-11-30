@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 
 ## [Unreleased]
 
+## [0.1.3-beta.14] - 2026-11-30
+
+### Fixed
+- "Finding Best Paths" could stay on screen after the route analysis had finished.
+
 ## [0.1.3-beta.13] - 2026-11-30
 
 ### Added
