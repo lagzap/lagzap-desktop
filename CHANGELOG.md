@@ -14,6 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Apps & Games has a search and groups apps by category.
 - Connections shows your apps as cards, and blocked connections in the table.
 - It's clear everywhere when LagZap is paused.
+- Recruit a Friend: invite friends and earn LZ points when they buy a plan.
 
 ### Changed
 - The syncing notice now just says syncing has problems and is retrying.

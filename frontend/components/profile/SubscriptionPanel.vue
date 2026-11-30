@@ -91,6 +91,9 @@ const upgradeLabel = computed(() =>
       <v-btn variant="tonal" color="on-surface" rounded="lg" prepend-icon="mdi-account-group-outline" :to="{ name: 'team' }">
         {{ t("$vuetify.team.title") }}
       </v-btn>
+      <v-btn variant="tonal" color="on-surface" rounded="lg" prepend-icon="mdi-account-plus-outline" :to="{ name: 'recruit' }">
+        {{ t("$vuetify.recruit.title") }}
+      </v-btn>
     </div>
   </section>
 </template>
