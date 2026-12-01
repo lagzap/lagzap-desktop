@@ -163,6 +163,9 @@ export default {
         },
     },
     updater: {
+        readyShort: 'به‌روزرسانی آماده است',
+        downloadingShort: 'به‌روزرسانی {0}٪',
+        minimize: 'کوچک کردن',
         ready: 'لگ‌زپ {0} آماده نصب است',
         readyHint: 'برای اعمال، لگ‌زپ را دوباره راه‌اندازی کن. چند ثانیه طول می‌کشد.',
         downloading: 'در حال دانلود لگ‌زپ {0}…',
@@ -500,6 +503,10 @@ export default {
             restart: 'راه‌اندازی مجدد',
             cancel: 'انصراف',
         },
+        closing: {
+            title: 'LagZap در حال بسته شدن است',
+            text: 'لطفاً تا بسته شدن آن صبر کنید.',
+        },
         plans: 'تعرفه‌ها',
         settings: 'تنظیمات',
         logout: 'خروج از حساب',
@@ -751,7 +758,7 @@ export default {
                 udp: 'UDP',
             },
             ip: {
-                dualstack: 'دو پشته',
+                dualstack: 'دوال استک',
                 ipv4: 'فقط IPv4',
                 ipv6: 'فقط IPv6',
             },
@@ -807,12 +814,7 @@ export default {
         routingSystemDescription: 'سیستم مسیریابی LagZap به طور مؤثر داده‌های شما را از طریق پایدارترین اتصال به بهترین سرور ممکن بر اساس موقعیت شما و کمترین پینگ هدایت می‌کند.'
     },
     connectionRejected: {
-        noServerIn: 'در حال حاضر هیچ سرور LagZap در {0} نمی‌تواند این اتصال را برساند.',
-        noServer: 'در حال حاضر هیچ سرور LagZap در موقعیت انتخابی شما نمی‌تواند این اتصال را برساند.',
-        noRouteIn: 'در حال حاضر هیچ مسیر سالمی به سرور LagZap در {0} نمی‌رسد.',
-        noRoute: 'در حال حاضر هیچ مسیر سالمی به سرور LagZap انتخابی شما نمی‌رسد.',
-        changeLocation: 'تغییر موقعیت',
-        close: 'بستن'
+        changeLocation: 'تغییر موقعیت'
     },
     sessionRating: {
         title: 'جلسه‌تان چطور بود؟',
@@ -1324,9 +1326,6 @@ export default {
             availableHint: 'یک سرور در اینجا پاسخ داد و می‌تواند وصل کند',
             unavailable: 'در دسترس نیست',
             unavailableHint: 'در حال حاضر هیچ سروری در اینجا نمی‌تواند وصل کند. سرور دیگری را امتحان کنید.',
-            rejected: 'هیچ سرور LagZap نتوانست {0} را وصل کند.',
-            rejectedAny: 'هیچ سرور LagZap نتوانست این بازی را وصل کند.',
-            rejectedTryLocation: ' سرور دیگری را امتحان کنید.',
             offAware: 'متوجه‌ام',
             offTurnOn: 'روشن کردن',
             locationSettings: 'مکان و تنظیمات',

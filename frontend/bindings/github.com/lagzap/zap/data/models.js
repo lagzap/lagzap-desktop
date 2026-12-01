@@ -1313,6 +1313,13 @@ export class Profile {
              */
             this["updates"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["rule_priority"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }

@@ -4,7 +4,6 @@ import { useLocale } from "vuetify";
 import Container from "~/components/layout/Container.vue";
 import LiveChart from "~/components/network/LiveChart.vue";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
-import SensitiveText from "~/components/common/SensitiveText.vue";
 import RangeTabs from "~/components/network/RangeTabs.vue";
 import { gatewayCeiling, qualityColor, useInterfaceMonitor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import { useHumanSpeed } from "~/composables/helper";
@@ -245,7 +244,7 @@ function routeLabel(via?: string[] | null): string {
           <div v-if="gateway?.address" class="iface-page__card">
             <div class="d-flex align-center ga-2 mb-2">
               <div class="iface-page__title mb-0">{{ t("$vuetify.networkLatency.monitor.gatewayPing") }}</div>
-              <SensitiveText :text="gateway.address" class="text-caption text-medium-emphasis" />
+              <span class="text-caption text-medium-emphasis lz-num">{{ gateway.address }}</span>
               <v-spacer />
               <span class="text-caption text-medium-emphasis lz-num">{{ routerCursorText || t("$vuetify.networkLatency.monitor.lastMinute") }}</span>
             </div>

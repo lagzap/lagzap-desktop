@@ -31,6 +31,18 @@ export async function redirectToAuth(): Promise<void> {
   });
 }
 
+/** Signs out on the user's request: tells the servers when they answer in
+ * time, and signs out here either way (also offline). */
+export async function signOut(): Promise<void> {
+  const { logout } = useSanctumAuth();
+  try {
+    await Promise.race([logout(), new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), 5000))]);
+  } catch {
+    // offline or no answer: the sign-out here still happens
+  }
+  await handleAuthFailure();
+}
+
 export async function handleAuthFailure(): Promise<void> {
   const store = useStore();
   await store.resetToPreStartup();

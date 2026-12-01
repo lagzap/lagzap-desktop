@@ -402,7 +402,8 @@ func (s *Service) openJumpTarget(target string) {
 
 // internetPing is the Network Status page's best internet ping.
 func (s *Service) internetPing() (int32, bool) {
-	if reporter, ok := s.coordinator.(adapter.InternetPingReporter); ok && reporter != nil {
+	coord := s.coord()
+	if reporter, ok := coord.(adapter.InternetPingReporter); ok && reporter != nil {
 		return reporter.BestInternetPing()
 	}
 	return 0, false

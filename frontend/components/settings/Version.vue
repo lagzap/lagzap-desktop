@@ -26,7 +26,7 @@ onMounted(async () => {
   >
     <v-card-text class="pb-0">
       <v-card-subtitle class="px-0 my-3 text-wrap">
-        {{ t('$vuetify.settings.versionDescription', version) }}
+        {{ t('$vuetify.settings.versionDescription', `\u2066${version}\u2069`) }}
       </v-card-subtitle>
 
       <v-btn

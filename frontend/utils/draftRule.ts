@@ -1,20 +1,5 @@
-/** The Profile Drafter's rule builder: what was picked from the seen
- * connections, turned into a rule set (version 1, as the core accepts). */
-export interface PortRef {
-  network: "tcp" | "udp";
-  port: number;
-}
-
-/** Nothing picked means everything the paths send. */
-export interface RuleBuilder {
-  /** Domain suffixes caught. */
-  include: string[];
-  /** Domain suffixes or hosts kept out (an invert part). */
-  exclude: string[];
-  ports: PortRef[];
-}
-
-export const emptyBuilder = (): RuleBuilder => ({ include: [], exclude: [], ports: [] });
+/** The Profile Drafter's rule helpers: programs and domains picked from the
+ * seen connections, written into the draft's rule. */
 
 /** Only a file name ("curl.exe"), no folder: matched as process_name. */
 export function isFileName(path: string): boolean {
@@ -47,7 +32,7 @@ function escapeRe(text: string): string {
 
 const SECOND_LEVEL = new Set(["co", "com", "net", "org", "gov", "ac", "edu"]);
 
-/** The part of a host a rule usually catches: "api3.origin.ea.com" → "ea.com". */
+/** The part of a host a rule usually catches: "api.cdn.example.com" → "example.com". */
 export function suffixOf(host: string): string {
   const labels = host.toLowerCase().replace(/\.$/, "").split(".");
   if (labels.length <= 2) return labels.join(".");
@@ -57,33 +42,69 @@ export function suffixOf(host: string): string {
   return labels.slice(-take).join(".");
 }
 
-export function buildRuleSet(b: RuleBuilder, paths: string[]): { version: 1; rules: object[] } {
+/** A new draft's rule: empty, or taking everything the paths send. */
+export function newRuleText(paths: string[] = []): string {
   const who = processMatch(paths);
-  if (!Object.keys(who).length) return { version: 1, rules: [] };
-  const includes: object[] = [];
-  if (b.include.length) includes.push({ domain_suffix: [...b.include], ...who });
-  for (const network of ["udp", "tcp"] as const) {
-    const ports = b.ports
-      .filter((ref) => ref.network === network)
-      .map((ref) => ref.port)
-      .sort((x, y) => x - y);
-    if (ports.length) includes.push({ network: [network], port: ports, ...who });
+  const entries = Object.keys(who).length ? [{ apps: { windows: who }, apps_traffic: "all" }] : [];
+  return JSON.stringify({ version: 2, entries }, null, 2);
+}
+
+const APP_FIELDS = ["process_name", "process_path", "process_path_regex"] as const;
+
+/** The programs a rule names, for a draft's line. */
+export function ruleApps(text: string): string[] {
+  let set: any;
+  try {
+    set = JSON.parse(text);
+  } catch {
+    return [];
   }
-  // Nothing picked: everything the paths send.
-  if (!includes.length) includes.push({ ...who });
-  const anyOf = includes.length === 1 ? includes[0] : { type: "logical", mode: "or", rules: includes };
-  if (!b.exclude.length) return { version: 1, rules: [anyOf] };
-  return {
-    version: 1,
-    rules: [{ type: "logical", mode: "and", rules: [anyOf, { domain_suffix: [...b.exclude], invert: true }] }],
+  const found: string[] = [];
+  for (const entry of Array.isArray(set?.entries) ? set.entries : []) {
+    const windows = entry?.apps?.windows;
+    if (windows && typeof windows === "object") {
+      for (const key of APP_FIELDS) if (Array.isArray(windows[key])) found.push(...windows[key]);
+    }
+    if (Array.isArray(entry?.apps?.android?.package_name)) found.push(...entry.apps.android.package_name);
+  }
+  return found;
+}
+
+export type AddField = "process_name" | "process_path_regex" | "domain_suffix";
+
+/** Adds a value to a rule: to its first entry's apps or domains, or a new
+ * entry (an app alone takes all of its traffic). Throws when the rule's JSON
+ * does not parse or is in another format. */
+export function addToRuleText(text: string, field: AddField, value: string): string {
+  const set = JSON.parse(text);
+  if (set?.version !== 2) throw new Error("not this rule format");
+  if (!Array.isArray(set.entries)) set.entries = [];
+  let entry = set.entries.find((item: any) => item && typeof item === "object");
+  if (!entry) {
+    entry = field === "domain_suffix" ? {} : { apps_traffic: "all" };
+    set.entries.push(entry);
+  }
+  // A block naming a shared list becomes the entry's own copy of it, so the
+  // list other entries share stays as it is.
+  const own = (key: string) => {
+    const current = entry[key];
+    if (typeof current === "string") {
+      const shared = set.shared?.[current];
+      entry[key] = shared && typeof shared === "object" ? JSON.parse(JSON.stringify(shared)) : {};
+    } else if (!current || typeof current !== "object") {
+      entry[key] = {};
+    }
+    return entry[key];
   };
-}
-
-export function toggle(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
-}
-
-export function togglePort(list: PortRef[], ref: PortRef): PortRef[] {
-  const has = list.some((item) => item.network === ref.network && item.port === ref.port);
-  return has ? list.filter((item) => !(item.network === ref.network && item.port === ref.port)) : [...list, ref];
+  let target: any;
+  if (field === "domain_suffix") {
+    target = own("domains");
+  } else {
+    own("apps");
+    if (!entry.apps.windows || typeof entry.apps.windows !== "object") entry.apps.windows = {};
+    target = entry.apps.windows;
+  }
+  const list: string[] = Array.isArray(target[field]) ? target[field] : [];
+  if (!list.includes(value)) target[field] = [...list, value];
+  return JSON.stringify(set, null, 2);
 }

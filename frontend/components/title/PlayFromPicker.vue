@@ -26,7 +26,6 @@ import { useStore } from "@/stores";
 import { useNodeLocationLabel } from "~/composables/useNodeLocationLabel";
 import { recentMinPingMsForRelay } from "~/composables/relayPingDisplay";
 import { usePlanAccess } from "~/composables/usePlanAccess";
-import { useConnectionRejected } from "~/composables/useConnectionRejected";
 import UnavailableInternetAlert from "~/components/title/UnavailableInternetAlert.vue";
 
 /* The title's page: a bar with the Server button (where the game connects
@@ -1020,35 +1019,6 @@ async function turnOffProfilesOn() {
 function beAware() {
   offAware.value = [...new Set([...offAware.value, ...offShown.value.map((p) => p.id)])];
 }
-/** This game's connections refused: no server could carry them. Said here,
- * on its own page (the page banner stays out of it), with Change Location
- * when one is set. */
-const { rejection, dismiss: dismissRejection } = useConnectionRejected();
-const rejectedHere = computed(() => {
-  const r = rejection.value;
-  if (!r) return null;
-  return r.title_id === titleId || listedProfiles.value.some((p) => p.id === r.profile_id) ? r : null;
-});
-const rejectedProfile = computed(() => listedProfiles.value.find((p) => p.id === rejectedHere.value?.profile_id) ?? null);
-const rejectedTitle = computed(() =>
-  rejectedProfile.value
-    ? t("$vuetify.title.playFrom.rejected", [profileName(rejectedProfile.value)])
-    : t("$vuetify.title.playFrom.rejectedAny"),
-);
-const rejectedReason = computed(() => {
-  const r = rejectedHere.value;
-  if (!r) return "";
-  if (r.code === "no_route") {
-    return r.selection ? t("$vuetify.connectionRejected.noRouteIn", [r.selection]) : t("$vuetify.connectionRejected.noRoute");
-  }
-  return r.selection ? t("$vuetify.connectionRejected.noServerIn", [r.selection]) : t("$vuetify.connectionRejected.noServer");
-});
-function changeRejectedLocation() {
-  const p = rejectedProfile.value;
-  dismissRejection();
-  if (p) openLocationFor(p);
-  else quickOpen.value = true;
-}
 /** A profile's options (the Advanced row's ⋮), from its card's chevron or a
  * right-click on it. */
 const optionsFor = ref<Profile | null>(null);
@@ -1612,40 +1582,6 @@ watch(
               @click="turnOffProfilesOn"
             >
               {{ t("$vuetify.title.playFrom.offTurnOn") }}
-            </v-btn>
-          </div>
-        </v-alert>
-      </v-expand-transition>
-      <!-- Its connections refused: no server could carry them. -->
-      <v-expand-transition>
-        <v-alert
-          v-if="rejectedHere"
-          type="error"
-          variant="tonal"
-          density="compact"
-          rounded="lg"
-          class="play-from__off"
-        >
-          <div class="d-flex align-center flex-wrap ga-2">
-            <div class="flex-grow-1">
-              <div class="font-weight-medium">{{ rejectedTitle }}</div>
-              <div class="text-body-2">
-                {{ rejectedReason }}
-                <template v-if="rejectedHere.selection">{{ t("$vuetify.title.playFrom.rejectedTryLocation") }}</template>
-              </div>
-            </div>
-            <v-btn variant="text" color="on-surface" size="small" class="text-none" @click="dismissRejection">
-              {{ t("$vuetify.connectionRejected.close") }}
-            </v-btn>
-            <v-btn
-              v-if="rejectedHere.selection"
-              variant="tonal"
-              color="on-surface"
-              size="small"
-              class="text-none"
-              @click="changeRejectedLocation"
-            >
-              {{ t("$vuetify.title.playFrom.changeLocation") }}
             </v-btn>
           </div>
         </v-alert>

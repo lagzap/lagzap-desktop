@@ -29,9 +29,10 @@ func (s *Service) setLatencyOverlayOpen(open bool) {
 }
 
 func (s *Service) applyUIBackground() {
+	coord := s.coord()
 	background := mainWindowUnfocused.Load() && !latencyOverlayOpen.Load()
 	uiBackground.Store(background)
-	if s.coordinator != nil {
-		s.coordinator.SetUIBackground(background)
+	if coord != nil {
+		coord.SetUIBackground(background)
 	}
 }

@@ -18,7 +18,7 @@ import {
   StopDraftCapture,
 } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { NodeGroupInfo, ProfileDraft } from "~/bindings/github.com/lagzap/lagzap-desktop/models";
-import { processMatch, suffixOf } from "~/utils/draftRule";
+import { addToRuleText, newRuleText, ruleApps, suffixOf, type AddField } from "~/utils/draftRule";
 
 definePageMeta({ layout: "admin", sanctum: { excluded: true } });
 
@@ -101,10 +101,9 @@ const live = ref(false);
 const liveNote = ref("");
 const openProfileId = ref<string | null>(null);
 
-const EMPTY_RULE = JSON.stringify({ version: 1, rules: [] }, null, 2);
+const EMPTY_RULE = newRuleText();
 
 function newDraft(path = ""): ProfileDraft {
-  const who = path ? processMatch([path]) : {};
   return {
     id: crypto.randomUUID(),
     label: path ? (path.split(/[\\/]/).filter(Boolean).pop() ?? "New draft") : "New draft",
@@ -119,7 +118,7 @@ function newDraft(path = ""): ProfileDraft {
     description: { en: "", fa: "" },
     flags: 16 | 256 | 8192,
     order: 100,
-    rule: path ? JSON.stringify({ version: 1, rules: [who] }, null, 2) : EMPTY_RULE,
+    rule: newRuleText(path ? [path] : []),
     builder: "",
     source_profile_id: "",
     updated_at: 0,
@@ -294,43 +293,18 @@ async function select(id: string) {
 
 /** A draft's line in the list: the programs its rule names. */
 function draftSummary(item: ProfileDraft): string {
-  try {
-    const found: string[] = [];
-    const walk = (rule: any) => {
-      if (!rule || typeof rule !== "object") return;
-      for (const key of ["process_name", "process_path", "process_path_regex"]) {
-        if (Array.isArray(rule[key])) found.push(...rule[key]);
-      }
-      if (Array.isArray(rule.rules)) rule.rules.forEach(walk);
-    };
-    walk(JSON.parse(item.rule));
-    return found.join(", ");
-  } catch {
-    return "";
-  }
+  return ruleApps(item.rule).join(", ");
 }
 
-/** Adds a value to the rule: to its first plain rule, or a new one. */
-function addToRule(field: "process_name" | "process_path_regex" | "domain_suffix", value: string) {
+/** Adds a value to the rule: to its first entry, or a new one. */
+function addToRule(field: AddField, value: string) {
   if (!draft.value || !value) return;
-  let set: any;
   try {
-    set = JSON.parse(draft.value.rule || EMPTY_RULE);
+    update({ rule: addToRuleText(draft.value.rule || EMPTY_RULE, field, value) });
+    ruleNote.value = "";
   } catch {
     ruleNote.value = "Fix the rule set's JSON first.";
-    return;
   }
-  if (!Array.isArray(set.rules)) set.rules = [];
-  let target = set.rules.find((rule: any) => rule && typeof rule === "object" && rule.type !== "logical");
-  if (!target) {
-    target = {};
-    set.rules.push(target);
-  }
-  const list: string[] = Array.isArray(target[field]) ? target[field] : [];
-  if (!list.includes(value)) target[field] = [...list, value];
-  set.version = 1;
-  ruleNote.value = "";
-  update({ rule: JSON.stringify(set, null, 2) });
 }
 
 async function startCapture() {

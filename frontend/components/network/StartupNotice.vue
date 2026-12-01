@@ -2,10 +2,12 @@
 import { computed } from "vue";
 import { useLocale } from "vuetify";
 import { useStartup } from "~/composables/useStartup";
+import { signOut } from "~/composables/useAuthSession";
 
 /** The app opened and routes from the core's saved data while the sign-in
  * and sync with the servers run behind it: a small notice says so, and when
- * that fails, why, with Retry (the app keeps working on the saved data). */
+ * that fails, why. It tries again on its own; Retry and Log out are there
+ * too (the app keeps working on the saved data). */
 const { t } = useLocale();
 const store = useStore();
 const { backgroundSync } = useStartup();
@@ -45,9 +47,14 @@ const progress = computed(() => {
         <div class="text-body-2">{{ text }}</div>
         <v-progress-linear v-if="!failed && progress !== null" :model-value="progress" color="on-surface" height="3" rounded class="mt-1" />
       </div>
-      <v-btn v-if="failed" size="small" variant="tonal" @click="backgroundSync">
-        {{ t("$vuetify.startService.retry") }}
-      </v-btn>
+      <template v-if="failed">
+        <v-btn size="small" variant="text" @click="signOut">
+          {{ t("$vuetify.startService.logout") }}
+        </v-btn>
+        <v-btn size="small" variant="tonal" @click="backgroundSync()">
+          {{ t("$vuetify.startService.retry") }}
+        </v-btn>
+      </template>
     </div>
   </v-snackbar>
 </template>

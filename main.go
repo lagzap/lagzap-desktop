@@ -74,6 +74,7 @@ func main() {
 			// apply): let it exit, the service shut down cleanly first.
 			if updateStaged(app) {
 				quitting.Store(true)
+				app.Event.Emit("app-closing")
 				_ = service.StopLocalProxy()
 				service.StopService()
 				return true
@@ -233,9 +234,14 @@ func main() {
 			service.OpenAdminTools()
 		})
 	}
-	// Tray Quit and the app's Exit (QuitApp) quit the same way.
+	// Tray Quit and the app's Exit (QuitApp) quit the same way. The window
+	// shows a closing dialog meanwhile, and takes no other input.
 	quitApp := func() {
-		quitting.Store(true)
+		if quitting.Swap(true) {
+			return
+		}
+		window.Show()
+		app.Event.Emit("app-closing")
 		_ = service.StopLocalProxy()
 		service.StopService()
 		window.Close()

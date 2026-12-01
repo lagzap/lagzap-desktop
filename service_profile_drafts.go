@@ -133,38 +133,43 @@ func (s *Service) DeleteProfileDraft(id string) []ProfileDraft {
 
 // StartDraftCapture sends what a draft's rule names through LagZap (sniffed).
 func (s *Service) StartDraftCapture(c adapter.DraftCapture) error {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return os.ErrPermission
 	}
-	return s.coordinator.StartDraftCapture(c)
+	return coord.StartDraftCapture(c)
 }
 
 // StopDraftCapture ends the drafter's capture.
 func (s *Service) StopDraftCapture() {
-	if s.coordinator != nil {
-		s.coordinator.StopDraftCapture()
+	coord := s.coord()
+	if coord != nil {
+		coord.StopDraftCapture()
 	}
 }
 
 // PreviewDraftRule dry-runs a draft's rule on all traffic of this PC.
 func (s *Service) PreviewDraftRule(rule string) adapter.DraftPreview {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return adapter.DraftPreview{Rows: []adapter.DraftPreviewRow{}}
 	}
-	return s.coordinator.PreviewDraftRule(rule)
+	return coord.PreviewDraftRule(rule)
 }
 
 // GetNodeGroups lists the relay groups, by name.
 func (s *Service) GetNodeGroups() []NodeGroupInfo {
+	coord := s.coord()
 	out := []NodeGroupInfo{}
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	if coord == nil || !s.AdminToolsEnabled() {
 		return out
 	}
-	for id, group := range s.coordinator.GetNodeGroups() {
+	for id, group := range coord.GetNodeGroups() {
+		coord := s.coord()
 		if group == nil {
 			continue
 		}
-		out = append(out, NodeGroupInfo{ID: id, Name: group.Name, Nodes: s.coordinator.NodeGroupNodeCount(id)})
+		out = append(out, NodeGroupInfo{ID: id, Name: group.Name, Nodes: coord.NodeGroupNodeCount(id)})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
@@ -172,32 +177,36 @@ func (s *Service) GetNodeGroups() []NodeGroupInfo {
 
 // SetProfileOverride tries a live edit of a published profile on this PC.
 func (s *Service) SetProfileOverride(o adapter.ProfileOverride) error {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return os.ErrPermission
 	}
-	return s.coordinator.SetProfileOverride(o)
+	return coord.SetProfileOverride(o)
 }
 
 // ClearProfileOverride puts the published profile back.
 func (s *Service) ClearProfileOverride(profileID string) {
-	if s.coordinator != nil {
-		s.coordinator.ClearProfileOverride(profileID)
+	coord := s.coord()
+	if coord != nil {
+		coord.ClearProfileOverride(profileID)
 	}
 }
 
 // endDrafting ends what the drafter applied: the capture and every live
 // edit. Admin Tools closed.
 func (s *Service) endDrafting() {
+	coord := s.coord()
 	s.StopDraftCapture()
-	if s.coordinator != nil {
-		s.coordinator.ClearProfileOverrides()
+	if coord != nil {
+		coord.ClearProfileOverrides()
 	}
 }
 
 // GetRouterRules lists the router's rules ("order tag"), in order.
 func (s *Service) GetRouterRules() []string {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return []string{}
 	}
-	return s.coordinator.RouterRules()
+	return coord.RouterRules()
 }

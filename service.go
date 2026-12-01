@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/lagzap/lagzap"
@@ -30,7 +31,7 @@ type Service struct {
 	window           *application.WebviewWindow
 	systray          *application.SystemTray
 	lagzap           *lagzap.LagZap
-	coordinator      adapter.Coordinator
+	coordinatorRef   atomic.Pointer[adapter.Coordinator]
 	dnsRouter        adapter.DNSRouter
 	logFactory       log.ObservableFactory
 	localProxy       *localproxy.Proxy
@@ -107,8 +108,9 @@ func (s *Service) ReloadService() error {
 	device.WarmDeviceHash()
 	s.runtimeCtx = ctx
 	s.dnsRouter = service.FromContext[adapter.DNSRouter](ctx)
-	s.coordinator = service.FromContext[adapter.Coordinator](ctx)
-	s.coordinator.Listen(func(event string, data any) {
+	coordinator := service.FromContext[adapter.Coordinator](ctx)
+	s.setCoord(coordinator)
+	coordinator.Listen(func(event string, data any) {
 		// Never jsonClone here. Cloning every coordinator event under connection
 		// storms (Telegram etc.) stalls the dial path — connections appear but
 		// are not proxied. Snapshot cloning belongs only in startMonitoring /
@@ -116,11 +118,11 @@ func (s *Service) ReloadService() error {
 		s.app.Event.Emit(event, data)
 	})
 	s.applyUIBackground()
-	s.coordinator.SetGamingPriority(s.gamingPriority)
-	s.coordinator.SetLoadBalanceWeights(s.loadBalanceWeights)
-	s.coordinator.SetLoadBalancePool(s.loadBalancePool)
-	s.coordinator.SetMeteredInterfaces(s.meteredInterfaces)
-	if settings := s.coordinator.GetClientSettings(); settings != nil && settings.ProxyDnsRequests != nil {
+	coordinator.SetGamingPriority(s.gamingPriority)
+	coordinator.SetLoadBalanceWeights(s.loadBalanceWeights)
+	coordinator.SetLoadBalancePool(s.loadBalancePool)
+	coordinator.SetMeteredInterfaces(s.meteredInterfaces)
+	if settings := coordinator.GetClientSettings(); settings != nil && settings.ProxyDnsRequests != nil {
 		s.proxyDNSRequests = settings.GetProxyDnsRequests()
 	}
 	s.lagzap = instance
@@ -145,6 +147,22 @@ func (s *Service) ReloadService() error {
 	return nil
 }
 
+// coord: the running coordinator, or nil while the service is stopped.
+func (s *Service) coord() adapter.Coordinator {
+	if p := s.coordinatorRef.Load(); p != nil {
+		return *p
+	}
+	return nil
+}
+
+func (s *Service) setCoord(c adapter.Coordinator) {
+	if c == nil {
+		s.coordinatorRef.Store(nil)
+		return
+	}
+	s.coordinatorRef.Store(&c)
+}
+
 func (s *Service) StopService() error {
 	// One stop at a time: tray Quit, the UI and a failed start can stop at
 	// once, and the slower call used the coordinator the other had just
@@ -152,7 +170,7 @@ func (s *Service) StopService() error {
 	// then finds nothing running.
 	s.stopMu.Lock()
 	defer s.stopMu.Unlock()
-	instance, coordinator, runtimeCtx := s.lagzap, s.coordinator, s.runtimeCtx
+	instance, coordinator, runtimeCtx := s.lagzap, s.coord(), s.runtimeCtx
 	if instance == nil {
 		return nil
 	}
@@ -175,7 +193,7 @@ func (s *Service) StopService() error {
 	}
 	err := instance.Close()
 	s.lagzap = nil
-	s.coordinator = nil
+	s.setCoord(nil)
 	s.dnsRouter = nil
 	s.runtimeCtx = nil
 	s.app.Event.Emit("service-stopped")
@@ -186,133 +204,148 @@ func (s *Service) StopService() error {
 }
 
 func (s *Service) FindAvailableInterfaces() {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.FindAvailableInterfaces()
+	coord.FindAvailableInterfaces()
 }
 
 func (s *Service) GetInterfaces() (*control.Interface, []*control.Interface) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil, nil
 	}
-	return s.coordinator.GetDefaultInterface(), s.coordinator.GetAvailableInterfaces()
+	return coord.GetDefaultInterface(), coord.GetAvailableInterfaces()
 }
 
 // GetDefaultInterfaceFallback says whether LagZap left the main adapter
 // because it has no internet, and which one it uses meanwhile.
 func (s *Service) GetDefaultInterfaceFallback() adapter.DefaultInterfaceFallback {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return adapter.DefaultInterfaceFallback{}
 	}
-	return s.coordinator.DefaultInterfaceFallback()
+	return coord.DefaultInterfaceFallback()
 }
 
 // GetTrafficTakeover says whether another VPN app holds the PC's internet
 // route and DNS, which keeps LagZap from proxying DNS requests.
 func (s *Service) GetTrafficTakeover() adapter.TrafficTakeover {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return adapter.TrafficTakeover{}
 	}
-	return s.coordinator.TrafficTakeover()
+	return coord.TrafficTakeover()
 }
 
 // SetAdapterOrder sets the adapter order of the Multi Internet page: the
 // order backups take over in, the Default first.
 func (s *Service) SetAdapterOrder(names []string) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.SetAdapterOrder(names)
+	coord.SetAdapterOrder(names)
 }
 
 // RateSession sends the user's rating of a session the
 // "stats-rate-session" event asked about.
 func (s *Service) RateSession(sessionID string, stars uint32, reasons []string, comment string) error {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.RateSession(sessionID, stars, reasons, comment)
+	return coord.RateSession(sessionID, stars, reasons, comment)
 }
 
 // HasRateableSession reports whether the profile card's rate button has a
 // session to rate (running, or ended in the last two hours).
 func (s *Service) HasRateableSession(profileID string) bool {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return false
 	}
-	return s.coordinator.HasRateableSession(profileID)
+	return coord.HasRateableSession(profileID)
 }
 
 // RateProfileSession sends a rating the user gave from a profile card.
 func (s *Service) RateProfileSession(profileID string, stars uint32, reasons []string, comment string) error {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.RateProfileSession(profileID, stars, reasons, comment)
+	return coord.RateProfileSession(profileID, stars, reasons, comment)
 }
 
 // GetConnectionDetails explains one Connections page row: how its profile
 // carries it and the legs it uses now.
 func (s *Service) GetConnectionDetails(id string) *adapter.ConnectionDetails {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.GetConnectionDetails(id)
+	return coord.GetConnectionDetails(id)
 }
 
 // GetConnectionChart is one Connections page row's latency and speed over
 // a range ("1m", "5m", "15m", "60m").
 func (s *Service) GetConnectionChart(id, rangeKey string) *adapter.ConnectionChart {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.GetConnectionChart(id, rangeKey)
+	return coord.GetConnectionChart(id, rangeKey)
 }
 
 // GetConnectionLog is one Connections page row's console lines (admins
 // only), oldest first.
 func (s *Service) GetConnectionLog(id string) ([]adapter.ConnectionLogLine, error) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil, nil
 	}
-	return s.coordinator.GetConnectionLog(id)
+	return coord.GetConnectionLog(id)
 }
 
 // GetProfileLog is every connection's console lines of a profile, merged
 // by time (admins only).
 func (s *Service) GetProfileLog(profileID string) ([]adapter.ConnectionLogLine, error) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil, nil
 	}
-	return s.coordinator.GetProfileLog(profileID)
+	return coord.GetProfileLog(profileID)
 }
 
 // GetTitleLog is every connection's console lines of a title, merged by
 // time (admins only).
 func (s *Service) GetTitleLog(titleID string) ([]adapter.ConnectionLogLine, error) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil, nil
 	}
-	return s.coordinator.GetTitleLog(titleID)
+	return coord.GetTitleLog(titleID)
 }
 
 // GetProfileStats is a profile's statistics as collected right now (admins
 // only).
 func (s *Service) GetProfileStats(profileID string) (adapter.LiveStats, error) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return adapter.LiveStats{}, nil
 	}
-	return s.coordinator.GetProfileStats(profileID)
+	return coord.GetProfileStats(profileID)
 }
 
 // GetTitleStats is a title's statistics as collected right now (admins
 // only).
 func (s *Service) GetTitleStats(titleID string) (adapter.LiveStats, error) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return adapter.LiveStats{}, nil
 	}
-	return s.coordinator.GetTitleStats(titleID)
+	return coord.GetTitleStats(titleID)
 }
 
 func (s *Service) NeedWIFIState() bool {
@@ -355,25 +388,29 @@ func (s *Service) RestartToUpdate() error {
 }
 
 func (s *Service) IsReady() bool {
-	return s.coordinator != nil
+	coord := s.coord()
+	return coord != nil
 }
 
 func (s *Service) IsConnected() bool {
-	return s.coordinator != nil && s.coordinator.Status() == adapter.StatusConnected
+	coord := s.coord()
+	return coord != nil && coord.Status() == adapter.StatusConnected
 }
 
 func (s *Service) IsConnecting() bool {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return false
 	}
-	return s.coordinator.IsConnecting()
+	return coord.IsConnecting()
 }
 
 func (s *Service) CancelConnect() {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.CancelConnect()
+	coord.CancelConnect()
 }
 
 func (s *Service) SetWindow(window *application.WebviewWindow) {
@@ -402,12 +439,13 @@ func (s *Service) IsLocalProxyRunning() bool {
 }
 
 func (s *Service) discoverAndStartLocalProxy() error {
-	if s.coordinator != nil {
+	coord := s.coord()
+	if coord != nil {
 		hostsStarted := time.Now()
 		hostnames, hostErr := localproxy.DiscoverCoordinatorHosts(s.ctx, s.dnsRouter, constant.Version)
 		fmt.Printf("startup: coordinator hosts (DNS) %dms\n", time.Since(hostsStarted).Milliseconds())
 		if len(hostnames) > 0 {
-			s.coordinator.AppendDiscoveredEndpoints(hostnames)
+			coord.AppendDiscoveredEndpoints(hostnames)
 			if hostErr != nil {
 				fmt.Printf("coordinator: using channel fallbacks %v (TXT: %v)\n", hostnames, hostErr)
 			} else {
@@ -421,9 +459,10 @@ func (s *Service) discoverAndStartLocalProxy() error {
 }
 
 func (s *Service) rediscoverLocalProxyUpstream() error {
+	coord := s.coord()
 	coordEndpoints := []string(nil)
-	if s.coordinator != nil {
-		coordEndpoints = s.coordinator.Endpoints()
+	if coord != nil {
+		coordEndpoints = coord.Endpoints()
 	}
 	targets, err := localproxy.DiscoverUpstream(s.ctx, s.dnsRouter, constant.Version, coordEndpoints)
 	if err != nil {
@@ -444,7 +483,7 @@ func (s *Service) startLocalProxy(targets []string) error {
 		Targets:   targets,
 		Context:   s.ctx,
 		DNS:       s.dnsRouter,
-		BindIface: func() string { return localproxy.BindInterface(s.coordinator) },
+		BindIface: func() string { return localproxy.BindInterface(s.coord()) },
 	})
 }
 

@@ -40,21 +40,23 @@ func (s *Service) startLogging() {
 }
 
 func (s *Service) startMonitoring() {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
 	emitSnapshot := func() {
-		if s.coordinator == nil || s.app == nil {
+		coord := s.coord()
+		if coord == nil || s.app == nil {
 			return
 		}
-		connections := s.coordinator.Connections()
+		connections := coord.Connections()
 		if connections == nil {
 			connections = []*D.ConnectionStats{}
 		}
 		// Round-trip through encoding/json so the webview always gets plain
 		// objects (protobuf message state can confuse Wails serializers).
 		s.app.Event.Emit("connections", s.withRelayIssues(jsonClone(connections)))
-		s.app.Event.Emit("routes", jsonClone(s.coordinator.GetRouteMonitoringData()))
+		s.app.Event.Emit("routes", jsonClone(coord.GetRouteMonitoringData()))
 	}
 
 	emitSnapshot()
@@ -63,11 +65,12 @@ func (s *Service) startMonitoring() {
 	defer tick.Stop()
 	var last time.Time
 	for {
+		coord := s.coord()
 		select {
 		case <-s.ctx.Done():
 			return
 		case now := <-tick.C:
-			if s.lagzap == nil || s.coordinator == nil {
+			if s.lagzap == nil || coord == nil {
 				continue
 			}
 			// Cloning every connection each second is the heaviest stream.
@@ -82,10 +85,11 @@ func (s *Service) startMonitoring() {
 
 // GetConnections returns the live tracked connection snapshot for UI polling.
 func (s *Service) GetConnections() any {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return []any{}
 	}
-	connections := s.coordinator.Connections()
+	connections := coord.Connections()
 	if connections == nil {
 		return []any{}
 	}
@@ -101,13 +105,14 @@ func (s *Service) GetConnections() any {
 // "relay_issue" ({code, detail}) to cloned connection
 // rows that LagZap could not relay as configured, so the UI can warn why.
 func (s *Service) withRelayIssues(cloned any) any {
+	coord := s.coord()
 	list, ok := cloned.([]any)
-	if !ok || s.coordinator == nil {
+	if !ok || coord == nil {
 		return cloned
 	}
-	issues := s.coordinator.ConnectionRelayIssues()
-	protocols := s.coordinator.ConnectionProtocols()
-	ifaces := s.coordinator.ConnectionInterfaces()
+	issues := coord.ConnectionRelayIssues()
+	protocols := coord.ConnectionProtocols()
+	ifaces := coord.ConnectionInterfaces()
 	if len(issues) == 0 && len(protocols) == 0 && len(ifaces) == 0 {
 		return cloned
 	}
@@ -132,10 +137,11 @@ func (s *Service) withRelayIssues(cloned any) any {
 
 // GetLatestRouteProbes returns the newest live-probe snapshot per watched relay.
 func (s *Service) GetLatestRouteProbes() any {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return []any{}
 	}
-	probes := s.coordinator.GetLatestRouteProbes()
+	probes := coord.GetLatestRouteProbes()
 	if len(probes) == 0 {
 		return []any{}
 	}
@@ -149,82 +155,91 @@ func (s *Service) GetLatestRouteProbes() any {
 // WatchProfileChart streams "profile-chart" snapshots for one profile and
 // returns the current one; an empty range stops the stream.
 func (s *Service) WatchProfileChart(profileID, rangeKey, iface, connectionID string) *adapter.ProfileChart {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.WatchProfileChart(profileID, rangeKey, iface, connectionID)
+	return coord.WatchProfileChart(profileID, rangeKey, iface, connectionID)
 }
 
 // FixProfileLag looks for fresh routes now and moves the profile's live
 // sessions onto the best ones.
 func (s *Service) FixProfileLag(profileID string) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.FixProfileLag(profileID)
+	coord.FixProfileLag(profileID)
 }
 
 // ProbeProfileRoutes probes the diagram routes on screen for a profile/NIC now.
 func (s *Service) ProbeProfileRoutes(profileID, iface string) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.ProbeProfileRoutes(profileID, iface)
+	coord.ProbeProfileRoutes(profileID, iface)
 }
 
 // SetOverviewRange selects the range streamed on the "overview" event and
 // returns the current snapshot; an empty range stops the stream.
 func (s *Service) SetOverviewRange(watcher, key string) *adapter.OverviewChart {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.SetOverviewRange(watcher, key)
+	return coord.SetOverviewRange(watcher, key)
 }
 
 // SetNetworkMonitorRange selects the range streamed on "network-monitor" for
 // the Monitoring page and returns the current snapshot; an empty range
 // stops the stream.
 func (s *Service) SetNetworkMonitorRange(watcher, key string) *adapter.NetworkMonitor {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.SetNetworkMonitorRange(watcher, key)
+	return coord.SetNetworkMonitorRange(watcher, key)
 }
 
 // SetInterfaceMonitorRange streams one connection's monitoring page on
 // "interface-monitor" and returns the current snapshot; an empty range stops it.
 func (s *Service) SetInterfaceMonitorRange(watcher, iface, key, lang string) *adapter.InterfaceMonitorDetail {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.SetInterfaceMonitorRange(watcher, iface, key, lang)
+	return coord.SetInterfaceMonitorRange(watcher, iface, key, lang)
 }
 
 // SetLocationMonitor streams one LagZap location's page on "location-monitor";
 // manual starts probing it by hand. An empty range stops the stream.
 func (s *Service) SetLocationMonitor(watcher, key, rangeKey, lang string, manual bool) *adapter.LocationMonitor {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.SetLocationMonitor(watcher, key, rangeKey, lang, manual)
+	return coord.SetLocationMonitor(watcher, key, rangeKey, lang, manual)
 }
 
 // GetServerDirectory lists LagZap regions and cities with the ping from the
 // chosen connection ("" = best connection), for the Monitoring page.
 func (s *Service) GetServerDirectory(iface, lang string) *adapter.ServerDirectory {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.GetServerDirectory(iface, lang)
+	return coord.GetServerDirectory(iface, lang)
 }
 
 // GetServerCityDetails explains one city: ping from each connection, routes
 // and servers.
 func (s *Service) GetServerCityDetails(key, lang string) *adapter.ServerCityDetails {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.GetServerCityDetails(key, lang)
+	return coord.GetServerCityDetails(key, lang)
 }
 
 func jsonClone(v any) any {

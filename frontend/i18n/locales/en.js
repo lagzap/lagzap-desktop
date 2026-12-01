@@ -163,6 +163,9 @@
         },
     },
     updater: {
+        readyShort: 'Update ready',
+        downloadingShort: 'Updating {0}%',
+        minimize: 'Minimize',
         ready: 'LagZap {0} is ready to install',
         readyHint: 'Restart LagZap to apply it. It takes a few seconds.',
         downloading: 'Downloading LagZap {0}…',
@@ -500,6 +503,10 @@
             restart: 'Restart',
             cancel: 'Cancel',
         },
+        closing: {
+            title: 'LagZap is closing',
+            text: 'Please wait until it closes.',
+        },
         plans: 'Plans',
         logout: 'Logout',
         exit: 'Exit',
@@ -794,12 +801,7 @@
         uninstallDriverCancel: 'Cancel'
     },
     connectionRejected: {
-        noServerIn: 'No LagZap server in {0} can carry it right now.',
-        noServer: 'No LagZap server in your chosen location can carry it right now.',
-        noRouteIn: 'No working route reaches the LagZap server in {0} right now.',
-        noRoute: 'No working route reaches your chosen LagZap server right now.',
-        changeLocation: 'Change location',
-        close: 'Close'
+        changeLocation: 'Change location'
     },
     sessionRating: {
         title: 'How was your session?',
@@ -1310,9 +1312,6 @@
             availableHint: 'A server here answered and can connect',
             unavailable: 'Unavailable',
             unavailableHint: 'No server here can connect right now. Try another location.',
-            rejected: 'No LagZap server could connect {0}.',
-            rejectedAny: 'No LagZap server could connect this game.',
-            rejectedTryLocation: ' Try another location.',
             offAware: "I'm aware",
             offTurnOn: 'Turn on',
             locationSettings: 'Location & Settings',

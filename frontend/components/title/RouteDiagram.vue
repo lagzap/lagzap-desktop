@@ -120,8 +120,16 @@ const previewRoutes = computed<DiagramRoute[]>(() => {
   });
 });
 
+// Drawn in a fixed order (internet, then path), not the order the service
+// ranks them in: that ranking moves with every ping and made two paths swap
+// places. Which one is used shows by its own marks, not by its position.
 const drawnRoutes = computed<DiagramRoute[]>(() =>
-  activeDiagramRoutes.value.length > 0 ? activeDiagramRoutes.value : previewRoutes.value
+  [...(activeDiagramRoutes.value.length > 0 ? activeDiagramRoutes.value : previewRoutes.value)].sort(
+    (a, b) =>
+      (a.iface_index ?? 0) - (b.iface_index ?? 0) ||
+      (a.iface || "").localeCompare(b.iface || "") ||
+      (a.path_key || "").localeCompare(b.path_key || "")
+  )
 );
 const activeDiagramEntries = computed(() =>
   drawnRoutes.value.map((route) => ({ route, iface: route.iface || "iface", ifaceIndex: route.iface_index }))

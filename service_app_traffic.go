@@ -35,19 +35,21 @@ func (s *Service) GetAppInfo(path string) AppInfo {
 // the Bandwidth Control page. Starting returns the snapshot with each
 // app's last minute of speed.
 func (s *Service) SetAppTrafficWatch(watcher string, watch bool) *adapter.AppTrafficSnapshot {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	return s.coordinator.SetAppTrafficWatch(watcher, watch)
+	return coord.SetAppTrafficWatch(watcher, watch)
 }
 
 // SetAllTrafficWatch starts (watch) or stops the "all-traffic" stream for
 // Admin Tools' All Traffic page; starting returns the current list.
 func (s *Service) SetAllTrafficWatch(watcher string, watch bool) []adapter.TrafficConnection {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return []adapter.TrafficConnection{}
 	}
-	if rows := s.coordinator.SetAllTrafficWatch(watcher, watch); rows != nil {
+	if rows := coord.SetAllTrafficWatch(watcher, watch); rows != nil {
 		return rows
 	}
 	return []adapter.TrafficConnection{}
@@ -56,36 +58,40 @@ func (s *Service) SetAllTrafficWatch(watcher string, watch bool) []adapter.Traff
 // SetAppLimits replaces the per-app speed caps. The client keeps them in
 // IndexedDB and sends them again whenever the service starts.
 func (s *Service) SetAppLimits(rules []adapter.AppLimitRule) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.SetAppLimits(rules)
+	coord.SetAppLimits(rules)
 }
 
 // SetAppRoutes replaces which apps go through another internet. The client
 // keeps them in IndexedDB and sends them again whenever the service starts.
 func (s *Service) SetAppRoutes(rules []adapter.AppRouteRule) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.SetAppRoutes(rules)
+	coord.SetAppRoutes(rules)
 }
 
 // SetAppTunnels replaces which apps (or the whole PC) go through a saved
 // Dedicated IP (WireGuard). The client keeps them in IndexedDB and sends
 // them again whenever the service starts.
 func (s *Service) SetAppTunnels(rules []adapter.AppTunnelRule) {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return
 	}
-	s.coordinator.SetAppTunnels(rules)
+	coord.SetAppTunnels(rules)
 }
 
 // Gaming: a game profile has an active connection, or had one in the last
 // minute ("only while gaming" caps apply). Changes come on "gaming-state".
 func (s *Service) Gaming() bool {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return false
 	}
-	return s.coordinator.Gaming()
+	return coord.Gaming()
 }

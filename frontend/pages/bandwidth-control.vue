@@ -252,8 +252,10 @@ const contextApp = ref<AppTraffic | null>(null);
 const contextAt = ref<[number, number]>([0, 0]);
 const contextOpen = ref(false);
 
+// A routed app can be capped too (its routed traffic is slowed by pausing,
+// the rest by dropping); LagZap still picks its internet and Dedicated IP.
 function openContext(event: MouseEvent, app: AppTraffic) {
-  if (app.routed || app.path.startsWith(":")) return;
+  if (app.path.startsWith(":")) return;
   contextApp.value = app;
   contextAt.value = [event.clientX, event.clientY];
   contextOpen.value = true;
@@ -954,7 +956,7 @@ function openRoutedProfile(app: AppTraffic) {
                     size="small"
                     variant="text"
                     color="medium-emphasis"
-                    :disabled="app.routed || app.path.startsWith(':')"
+                    :disabled="app.path.startsWith(':')"
                     :aria-label="app.rule_id ? bc('editCap') : bc('addCap')"
                     v-tooltip="app.rule_id ? bc('editCap') : bc('addCap')"
                     @click="openForApp(app)"
@@ -992,10 +994,12 @@ function openRoutedProfile(app: AppTraffic) {
           <v-list-item
             prepend-icon="mdi-swap-horizontal"
             :title="bc('useInternet')"
+            :disabled="contextApp.routed"
             @click="openRouteForApp(contextApp)"
           />
           <v-list-item
             prepend-icon="mdi-tunnel-outline"
+            :disabled="contextApp.routed"
             :title="bc('useDedicatedIp')"
             @click="openTunnelForApp(contextApp)"
           />

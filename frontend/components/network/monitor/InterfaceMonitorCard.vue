@@ -2,7 +2,6 @@
 import CountryFlag from "vue-country-flag-next";
 import { useLocale, useTheme } from "vuetify";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
-import SensitiveText from "~/components/common/SensitiveText.vue";
 import { qualityColor } from "~/composables/useNetworkMonitor";
 import { useHumanSpeed } from "~/composables/helper";
 import type { NetworkInterfaceMonitor } from "~/bindings/github.com/lagzap/lagzap/adapter";
@@ -164,7 +163,7 @@ const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(n
           <span class="text-medium-emphasis" v-tooltip:top="t('$vuetify.networkLatency.monitor.gatewayHint')">
             {{ t("$vuetify.networkLatency.monitor.gatewayPing") }}
           </span>
-          <SensitiveText :text="gateway.address" class="text-caption text-medium-emphasis" />
+          <span class="text-caption text-medium-emphasis lz-num">{{ gateway.address }}</span>
           <v-spacer />
           <span class="lz-num font-weight-medium" :class="gateway.quality ? `text-${qualityColor(gateway.quality)}` : ''">
             {{ shownGateway > 0 ? `${gatewayMs(shownGateway)} ${msUnit()}` : shownGateway === 0 && hoverAt != null ? t("$vuetify.networkLatency.monitor.timeout") : "—" }}

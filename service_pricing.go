@@ -30,10 +30,11 @@ func pricingNotReady() *adapter.PricingError {
 }
 
 func (s *Service) pricingClient() adapter.PricingClient {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	client, _ := s.coordinator.(adapter.PricingClient)
+	client, _ := coord.(adapter.PricingClient)
 	return client
 }
 

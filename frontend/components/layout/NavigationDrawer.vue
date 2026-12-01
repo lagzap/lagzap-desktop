@@ -14,6 +14,7 @@ import { useLocalStorage } from "@vueuse/core";
 import { useMonitoringStore } from "~/stores/monitoring";
 import { activeLimitCount, totalDownloadSpeed, watchBandwidth } from "~/composables/useBandwidthControl";
 import { openAdminTools } from "~/composables/useAdminToolsWindow";
+import { useAppClosing } from "~/composables/useAppClosing";
 
 const { t } = useLocale();
 const data = useSanctumUser<DataResponse>();
@@ -123,14 +124,18 @@ const exitCancelBtn = ref<{ $el?: HTMLElement } | null>(null);
 function exit() {
   exitDialog.value = true;
 }
+const { markClosing, clearClosing } = useAppClosing();
 async function confirmExit(restart: boolean) {
   quiting.value = true;
+  exitDialog.value = false;
+  markClosing();
   try {
     if (restart) await RestartApp();
     else await QuitApp();
   } catch (error) {
     console.warn("Exit failed:", error);
     quiting.value = false;
+    clearClosing();
   }
 }
 </script>

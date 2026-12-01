@@ -1,67 +1,107 @@
-import { expect, test } from "bun:test";
-import { buildRuleSet, emptyBuilder, pathRegex, suffixOf, toggle, togglePort } from "../utils/draftRule";
+import { describe, expect, test as it } from "bun:test";
+import { addToRuleText, newRuleText, pathRegex, ruleApps, suffixOf } from "../utils/draftRule";
 
-test("path regexes: an exe exactly, a folder and below, any case", () => {
-  expect(pathRegex(String.raw`C:\EA\EA Desktop.exe`)).toBe(String.raw`(?i)^C:\\EA\\EA Desktop\.exe$`);
+it("path regexes: an exe exactly, a folder and below, any case", () => {
+  expect(pathRegex(String.raw`C:\Vendor\App Desktop.exe`)).toBe(String.raw`(?i)^C:\\Vendor\\App Desktop\.exe$`);
   // A trailing backslash can't end a String.raw template (it escapes the backtick).
-  expect(pathRegex("D:\\Games\\EA\\")).toBe(String.raw`(?i)^D:\\Games\\EA[\\/]`);
-  expect(pathRegex(String.raw`D:\Games\EA`)).toBe(String.raw`(?i)^D:\\Games\\EA[\\/]`);
+  expect(pathRegex("D:\\Games\\Vendor\\")).toBe(String.raw`(?i)^D:\\Games\\Vendor[\\/]`);
+  expect(pathRegex(String.raw`D:\Games\Vendor`)).toBe(String.raw`(?i)^D:\\Games\\Vendor[\\/]`);
 });
 
-test("suffixes", () => {
-  expect(suffixOf("api3.origin.ea.com")).toBe("ea.com");
-  expect(suffixOf("ea.com")).toBe("ea.com");
+it("suffixes", () => {
+  expect(suffixOf("api3.origin.example.com")).toBe("example.com");
+  expect(suffixOf("example.com")).toBe("example.com");
   expect(suffixOf("x.y.co.uk")).toBe("y.co.uk");
-  expect(suffixOf("Cdn.EA.com.")).toBe("ea.com");
+  expect(suffixOf("Cdn.Example.com.")).toBe("example.com");
 });
 
-test("rule set: hosts and ports of the paths, an exclude around them", () => {
-  const paths = ["C:\\EA\\"];
-  const b = { ...emptyBuilder(), include: ["ea.com"], ports: [{ network: "udp" as const, port: 3074 }], exclude: ["cdn.ea.com"] };
-  const re = String.raw`(?i)^C:\\EA[\\/]`;
-  expect(buildRuleSet(b, paths)).toEqual({
-    version: 1,
-    rules: [
-      {
-        type: "logical",
-        mode: "and",
-        rules: [
-          {
-            type: "logical",
-            mode: "or",
-            rules: [
-              { domain_suffix: ["ea.com"], process_path_regex: [re] },
-              { network: ["udp"], port: [3074], process_path_regex: [re] },
-            ],
-          },
-          { domain_suffix: ["cdn.ea.com"], invert: true },
-        ],
-      },
-    ],
+describe("new draft rules", () => {
+  it("starts empty", () => {
+    expect(JSON.parse(newRuleText())).toEqual({ version: 2, entries: [] });
+  });
+
+  it("starts from an app: all of its traffic", () => {
+    expect(JSON.parse(newRuleText(["a.exe"]))).toEqual({
+      version: 2,
+      entries: [{ apps: { windows: { process_name: ["a.exe"] } }, apps_traffic: "all" }],
+    });
+  });
+
+  it("starts from a folder: a path regex, never a name", () => {
+    expect(JSON.parse(newRuleText([String.raw`C:\Vendor`]))).toEqual({
+      version: 2,
+      entries: [{ apps: { windows: { process_path_regex: [String.raw`(?i)^C:\\Vendor[\\/]`] } }, apps_traffic: "all" }],
+    });
   });
 });
 
-test("nothing picked: everything the paths send; no paths: no rules", () => {
-  const paths = [String.raw`C:\a.exe`];
-  expect(buildRuleSet(emptyBuilder(), paths)).toEqual({
-    version: 1,
-    rules: [{ process_path_regex: [String.raw`(?i)^C:\\a\.exe$`] }],
+describe("ruleApps", () => {
+  it("lists the apps of every entry", () => {
+    const text = JSON.stringify({
+      version: 2,
+      entries: [
+        { apps: { windows: { process_name: ["a.exe"], process_path_regex: ["x"] } } },
+        { domains: { domain: ["example.com"] } },
+        { apps: { android: { package_name: ["com.example.app"] } } },
+      ],
+    });
+    expect(ruleApps(text)).toEqual(["a.exe", "x", "com.example.app"]);
   });
-  expect(buildRuleSet(emptyBuilder(), [])).toEqual({ version: 1, rules: [] });
+
+  it("is empty for a rule that does not parse", () => {
+    expect(ruleApps("{")).toEqual([]);
+  });
 });
 
-test("a bare file name is a process_name, never an anchored path regex", () => {
-  expect(buildRuleSet(emptyBuilder(), ["curl.exe"])).toEqual({ version: 1, rules: [{ process_name: ["curl.exe"] }] });
-  const b = { ...emptyBuilder(), include: ["ea.com"] };
-  expect(buildRuleSet(b, ["EADesktop.exe", "C:\\EA\\"])).toEqual({
-    version: 1,
-    rules: [{ domain_suffix: ["ea.com"], process_name: ["EADesktop.exe"], process_path_regex: [String.raw`(?i)^C:\\EA[\\/]`] }],
+describe("addToRuleText", () => {
+  it("adds apps and domains to the first entry", () => {
+    let text = newRuleText();
+    text = addToRuleText(text, "process_name", "a.exe");
+    text = addToRuleText(text, "domain_suffix", "example.com");
+    text = addToRuleText(text, "process_name", "a.exe");
+    expect(JSON.parse(text)).toEqual({
+      version: 2,
+      entries: [
+        {
+          apps_traffic: "all",
+          apps: { windows: { process_name: ["a.exe"] } },
+          domains: { domain_suffix: ["example.com"] },
+        },
+      ],
+    });
   });
-});
 
-test("toggles", () => {
-  expect(toggle(["a"], "b")).toEqual(["a", "b"]);
-  expect(toggle(["a", "b"], "a")).toEqual(["b"]);
-  expect(togglePort([{ network: "udp", port: 1 }], { network: "udp", port: 1 })).toEqual([]);
-  expect(togglePort([], { network: "tcp", port: 2 })).toEqual([{ network: "tcp", port: 2 }]);
+  it("starts an entry from a domain without taking any app's traffic", () => {
+    const text = addToRuleText(newRuleText(), "domain_suffix", "example.com");
+    expect(JSON.parse(text)).toEqual({ version: 2, entries: [{ domains: { domain_suffix: ["example.com"] } }] });
+  });
+
+  it("adds to the first entry and leaves the rest alone", () => {
+    const start = JSON.stringify({
+      version: 2,
+      shared: { list: { domain: ["x.com"] } },
+      entries: [{ domains: "list", match_from: "listed_apps" }, { apps: { windows: { process_name: ["z.exe"] } } }],
+    });
+    const out = JSON.parse(addToRuleText(start, "process_path_regex", "re"));
+    expect(out.entries[0]).toEqual({ domains: "list", match_from: "listed_apps", apps: { windows: { process_path_regex: ["re"] } } });
+    expect(out.entries[1]).toEqual({ apps: { windows: { process_name: ["z.exe"] } } });
+    expect(out.shared).toEqual({ list: { domain: ["x.com"] } });
+  });
+
+  it("adds a domain to an entry naming a shared list: its own copy, the list untouched", () => {
+    const start = JSON.stringify({
+      version: 2,
+      shared: { list: { domain: ["x.com"] } },
+      entries: [{ domains: "list" }, { domains: "list", apps: { windows: { process_name: ["z.exe"] } } }],
+    });
+    const out = JSON.parse(addToRuleText(start, "domain_suffix", "y.com"));
+    expect(out.entries[0].domains).toEqual({ domain: ["x.com"], domain_suffix: ["y.com"] });
+    expect(out.entries[1].domains).toBe("list");
+    expect(out.shared.list).toEqual({ domain: ["x.com"] });
+  });
+
+  it("refuses JSON that does not parse, or another rule format", () => {
+    expect(() => addToRuleText("{", "process_name", "a.exe")).toThrow();
+    expect(() => addToRuleText(JSON.stringify({ version: 1, rules: [] }), "process_name", "a.exe")).toThrow();
+  });
 });

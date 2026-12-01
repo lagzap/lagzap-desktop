@@ -51,6 +51,7 @@ import { displayAlert, displayError } from "~/composables/alert";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import { getToken } from "~/utils/indexedDB";
 import { clearAuthSession, handleAuthFailure } from "~/composables/useAuthSession";
+import { isAuthError } from "~/utils/httpError";
 import { useMonitoringStore } from "~/stores/monitoring";
 import { useLocale } from "vuetify";
 import { ConnectionStatus } from "~/constants/status";
@@ -858,8 +859,9 @@ export const useStore = defineStore("index", () => {
       }
       try {
         await sanctumInit();
-      } catch {
-        await clearAuthSession();
+      } catch (e) {
+        // Signed out only when the servers refuse the sign-in.
+        if (isAuthError(e)) await clearAuthSession();
         return;
       }
     }

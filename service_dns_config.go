@@ -8,6 +8,7 @@ import (
 )
 
 func (s *Service) applyProxyDNSConfig() error {
+	coord := s.coord()
 	if s.lagzap == nil || s.runtimeCtx == nil || s.logFactory == nil {
 		return nil
 	}
@@ -42,8 +43,8 @@ func (s *Service) applyProxyDNSConfig() error {
 	s.proxyDNSApplied = true
 	s.proxyDNSAppliedValue = s.proxyDNSRequests
 
-	if s.coordinator != nil {
-		_ = s.coordinator.ApplyAllProfileStates()
+	if coord != nil {
+		_ = coord.ApplyAllProfileStates()
 	}
 	return nil
 }

@@ -7,10 +7,11 @@ import "github.com/lagzap/lagzap/adapter"
 // the "team" event carries the same to every open window.
 
 func (s *Service) teamClient() adapter.TeamClient {
-	if s.coordinator == nil {
+	coord := s.coord()
+	if coord == nil {
 		return nil
 	}
-	client, _ := s.coordinator.(adapter.TeamClient)
+	client, _ := coord.(adapter.TeamClient)
 	return client
 }
 

@@ -13,6 +13,9 @@ const status = ref<UpdateCheckStatus>("idle");
 const error = ref("");
 
 let listenersReady = false;
+/** The user closed the checking popup: the check goes on, its result stays quiet
+ * (an update shows in the update banner anyway). */
+let backgrounded = false;
 let timeout: ReturnType<typeof setTimeout> | undefined;
 let upToDateCloseTimer: ReturnType<typeof setTimeout> | undefined;
 let fallbackError = "Could not check for updates";
@@ -42,6 +45,13 @@ function finishCheck(next: UpdateCheckStatus, message = "") {
   status.value = next;
   error.value = message;
 
+  if (backgrounded) {
+    backgrounded = false;
+    dialogOpen.value = false;
+    if (next !== "error") status.value = "idle";
+    return;
+  }
+
   if (next === "idle") {
     dialogOpen.value = false;
     return;
@@ -57,6 +67,16 @@ function finishCheck(next: UpdateCheckStatus, message = "") {
 
   // error: keep dialog open until dismissed
   dialogOpen.value = true;
+}
+
+/** Closes the popup; a check still running goes on quietly. */
+function hideUpdateCheck() {
+  if (checking.value) {
+    backgrounded = true;
+    dialogOpen.value = false;
+    return;
+  }
+  dismissUpdateCheck();
 }
 
 function dismissUpdateCheck() {
@@ -98,6 +118,7 @@ export function useUpdateCheck(t: (key: string) => string) {
     checking.value = true;
     status.value = "checking";
     error.value = "";
+    backgrounded = false;
     dialogOpen.value = true;
 
     timeout = setTimeout(() => {
@@ -125,5 +146,6 @@ export function useUpdateCheck(t: (key: string) => string) {
     error,
     checkForUpdate,
     dismissUpdateCheck,
+    hideUpdateCheck,
   };
 }

@@ -22,13 +22,15 @@ import { handleAuthFailure } from "~/composables/useAuthSession";
 import { getErrorMessage } from "~/composables/alert";
 
 // App startup: driver check, ReloadService, sign-in, sync, route analysis
-// and capture. It used to live in the start screen and run only while it was
-// open. A start with saved data under a day old (sealed by the core after
-// each good sync: coordinator/offline_cache.go) now skips the start screen:
-// the service loads that data and routes at once, and the sign-in and sync
-// with the servers run behind the app (StartupNotice, Retry on errors).
-// Without saved data, or with data over a day old, the start screen runs as
-// before. State is module level so it outlives the start screen.
+// and capture. A start with saved data under a day old (sealed by the core
+// after each good sync: coordinator/offline_cache.go) shows the start
+// screen with one loading line while the service loads that data, then
+// opens the app; the sign-in and sync with the servers run behind it
+// (StartupNotice), retried on their own until they get through. Without
+// saved data, or with data over a day old, the start screen runs as
+// before. Only the servers refusing the sign-in (401/403) signs the user
+// out; a network failure never does. State is module level so it outlives
+// the start screen.
 
 const errorName = ref<string | null>(null);
 const errorStatusCode = ref<number | null>(null);
@@ -39,6 +41,9 @@ const installingDriver = ref(false);
 const installingDriverErrorDialog = ref(false);
 const retryingInstallDriver = ref(false);
 const redirecting = ref(false);
+const cachedLoading = ref(false);
+let syncRetry: ReturnType<typeof setTimeout> | null = null;
+let syncRetryDelay = 0;
 /** This run already started once (a later visit to the start screen, e.g.
  * after a plan starts, runs the full startup in view). */
 let launched = false;
@@ -140,12 +145,13 @@ export function useStartup() {
     await start();
   }
 
-  /** Opens the app at once and routes from the saved data; false (back on
-   * the start screen) when that fails, for the normal start to run. */
+  /** Loads the saved data behind one loading line, then opens the app and
+   * routes from it; false (still on the start screen) when that fails, for
+   * the normal start to run. */
   async function fastStart(token: string): Promise<boolean> {
     store.backgroundStart = true;
     store.backgroundError = "";
-    await router.replace({ name: "index" });
+    cachedLoading.value = true;
     try {
       store.loading = true;
       store.statusMessage = t("$vuetify.startService.backgroundStarting");
@@ -170,27 +176,48 @@ export function useStartup() {
       await store.check();
       store.appReady = true;
       store.loading = false;
+      await router.replace({ name: "index" });
     } catch (e) {
       console.warn("offline start failed, using the start screen:", e);
       store.backgroundStart = false;
       store.appReady = false;
       store.loading = false;
-      await router.replace({ name: "start-service" });
       return false;
+    } finally {
+      cachedLoading.value = false;
     }
     void backgroundSync();
     return true;
   }
 
+  function cancelSyncRetry() {
+    if (syncRetry) clearTimeout(syncRetry);
+    syncRetry = null;
+  }
+
+  /** Tries the sync again on its own: soon at first, then less often. */
+  function scheduleSyncRetry() {
+    cancelSyncRetry();
+    syncRetryDelay = Math.min(syncRetryDelay ? syncRetryDelay * 2 : 5000, 60000);
+    syncRetry = setTimeout(() => {
+      syncRetry = null;
+      void backgroundSync(true);
+    }, syncRetryDelay);
+  }
+
   /** Sign-in and sync with the servers behind an app already routing from
    * saved data. A failure keeps the app on the saved data and says why. */
-  async function backgroundSync() {
+  async function backgroundSync(automatic = false) {
+    cancelSyncRetry();
+    if (!automatic) syncRetryDelay = 0;
     store.backgroundStart = true;
-    store.backgroundError = "";
+    if (!automatic) store.backgroundError = "";
     try {
       await refreshIdentity();
       await store.connect();
       store.backgroundStart = false;
+      store.backgroundError = "";
+      syncRetryDelay = 0;
     } catch (e) {
       if (isForceUpdateError(e)) {
         store.backgroundStart = false;
@@ -206,6 +233,7 @@ export function useStartup() {
       describeError(e);
       store.backgroundError = errorStatusText.value || String(e);
       store.error = false;
+      scheduleSyncRetry();
     }
   }
 
@@ -396,6 +424,7 @@ export function useStartup() {
     installingDriverErrorDialog,
     retryingInstallDriver,
     redirecting,
+    cachedLoading,
     hasError: computed(() => store.error && !!errorStatusText.value),
     launch,
     backgroundSync,

@@ -2,26 +2,23 @@
 import { useLocale } from "vuetify";
 
 const { t } = useLocale();
-const { dialogOpen, status, error, checking, dismissUpdateCheck } =
+const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck } =
   useUpdateCheck(t);
-
-const persistent = computed(() => status.value === "checking");
 </script>
 
 <template>
   <v-dialog
     :model-value="dialogOpen"
-    :persistent="persistent"
     max-width="360"
     scrim="black"
     opacity="0.55"
+    @update:model-value="(open) => { if (!open) hideUpdateCheck(); }"
   >
     <v-card class="update-check-dialog" rounded="lg">
       <v-card-text class="update-check-dialog__body text-center">
         <template v-if="checking || status === 'checking'">
           <v-progress-circular
             indeterminate
-            color="primary"
             size="44"
             width="3"
             class="mb-4"
@@ -62,7 +59,6 @@ const persistent = computed(() => status.value === "checking");
           <v-btn
             class="mt-5"
             variant="tonal"
-            color="primary"
             @click="dismissUpdateCheck"
           >
             {{ t("$vuetify.close") }}

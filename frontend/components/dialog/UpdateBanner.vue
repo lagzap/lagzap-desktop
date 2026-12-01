@@ -5,48 +5,79 @@ import { useUpdater } from "~/composables/useUpdater";
 import { releaseNotesHtml } from "~/utils/releaseNotes";
 
 /** A new version downloading, then ready: Restart & apply and the release
- * notes, in the main window (there is no separate update window). */
+ * notes, in the main window (there is no separate update window). It can be
+ * minimized to a small button, or put off with Later for this version. */
 const { t } = useLocale();
 const { status, progress, working, ready, restarting, restartError, dismissedVersion, restart } = useUpdater();
 
 const version = computed(() => status.value?.version ?? "");
+const shownVersion = computed(() => `\u2066${version.value}\u2069`);
 const notesHtml = computed(() => releaseNotesHtml(status.value?.notes));
-const shown = computed(() => (working.value || ready.value) && dismissedVersion.value !== version.value);
+const active = computed(() => (working.value || ready.value) && dismissedVersion.value !== version.value);
+const minimized = ref(false);
 const notesOpen = ref(false);
+const percent = computed(() => Math.round(progress.value ?? 0));
 </script>
 
 <template>
-  <v-snackbar :model-value="shown" :timeout="-1" location="bottom start" variant="tonal" rounded="lg" class="update-banner">
-    <div class="d-flex align-center ga-3">
-      <v-icon :icon="ready ? 'mdi-update' : 'mdi-download-outline'" size="20" />
+  <Teleport to="body">
+    <v-btn
+      v-if="active && minimized"
+      class="update-fab"
+      rounded="lg"
+      elevation="8"
+      :prepend-icon="ready ? 'mdi-update' : 'mdi-download-outline'"
+      @click="minimized = false"
+    >
+      {{ ready ? t("$vuetify.updater.readyShort") : t("$vuetify.updater.downloadingShort", percent) }}
+    </v-btn>
+  </Teleport>
+
+  <v-snackbar
+    :model-value="active && !minimized"
+    :timeout="-1"
+    location="bottom start"
+    rounded="lg"
+    class="update-banner"
+    content-class="update-banner__content"
+  >
+    <div class="d-flex align-start ga-3">
+      <v-icon :icon="ready ? 'mdi-update' : 'mdi-download-outline'" size="20" class="mt-1" />
       <div class="update-banner__body">
         <template v-if="ready">
-          <div class="text-body-2 font-weight-medium">{{ t("$vuetify.updater.ready", version) }}</div>
+          <div class="text-body-2 font-weight-medium">{{ t("$vuetify.updater.ready", shownVersion) }}</div>
           <div class="text-caption text-medium-emphasis">{{ t("$vuetify.updater.readyHint") }}</div>
           <div v-if="restartError" class="text-caption">{{ restartError }}</div>
         </template>
         <template v-else>
-          <div class="text-body-2">{{ t("$vuetify.updater.downloading", version) }}</div>
+          <div class="text-body-2">{{ t("$vuetify.updater.downloading", shownVersion) }}</div>
           <v-progress-linear
             :model-value="progress ?? 0"
             :indeterminate="progress === null || status?.state !== 'downloading'"
             color="on-surface"
             height="3"
             rounded
-            class="mt-1"
+            class="mt-2"
           />
         </template>
       </div>
-      <template v-if="ready">
-        <v-btn size="small" variant="text" @click="notesOpen = true">{{ t("$vuetify.updater.whatsNew") }}</v-btn>
-        <v-btn size="small" variant="text" @click="dismissedVersion = version">{{ t("$vuetify.updater.later") }}</v-btn>
-        <v-btn size="small" variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
-      </template>
+      <v-btn
+        icon="mdi-window-minimize"
+        size="x-small"
+        variant="text"
+        :aria-label="t('$vuetify.updater.minimize')"
+        @click="minimized = true"
+      />
+    </div>
+    <div v-if="ready" class="d-flex justify-end flex-wrap ga-1 mt-2">
+      <v-btn size="small" variant="text" @click="notesOpen = true">{{ t("$vuetify.updater.whatsNew") }}</v-btn>
+      <v-btn size="small" variant="text" @click="dismissedVersion = version">{{ t("$vuetify.updater.later") }}</v-btn>
+      <v-btn size="small" variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
     </div>
   </v-snackbar>
 
   <v-dialog v-model="notesOpen" max-width="560" scrollable>
-    <v-card :title="t('$vuetify.updater.notesTitle', version)">
+    <v-card :title="t('$vuetify.updater.notesTitle', shownVersion)">
       <v-card-text>
         <!-- releaseNotesHtml escapes HTML before formatting -->
         <div v-if="notesHtml" class="release-notes text-body-2" v-html="notesHtml" />
@@ -62,13 +93,26 @@ const notesOpen = ref(false);
 </template>
 
 <style scoped>
+.update-banner :deep(.update-banner__content),
 .update-banner :deep(.v-snackbar__wrapper) {
-  backdrop-filter: blur(8px);
-  background: rgb(var(--v-theme-surface) / 0.92);
+  /* Dark glass in both themes: 70% black, blurred. */
+  background: rgba(0, 0, 0, 0.7) !important;
+  color: #fff !important;
+  backdrop-filter: blur(10px);
 }
 .update-banner__body {
-  min-width: 200px;
-  max-width: 320px;
+  flex: 1;
+  min-width: 220px;
+  max-width: 340px;
+}
+.update-fab {
+  position: fixed !important;
+  inset-inline-start: 16px;
+  bottom: 16px;
+  z-index: 2400;
+  background: rgba(0, 0, 0, 0.7) !important;
+  color: #fff !important;
+  backdrop-filter: blur(10px);
 }
 .release-notes :deep(h1),
 .release-notes :deep(h2),

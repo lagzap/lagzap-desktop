@@ -19,7 +19,8 @@ var (
 // AdminToolsEnabled reports whether Admin Tools are available: on dev and
 // alpha builds, and for admin accounts on any build (to debug production).
 func (s *Service) AdminToolsEnabled() bool {
-	return constant.AdminToolsEnabled() || (s.coordinator != nil && s.coordinator.IsAdmin())
+	coord := s.coord()
+	return constant.AdminToolsEnabled() || (coord != nil && coord.IsAdmin())
 }
 
 // GetDNSQueries returns the DNS lookups LagZap captured newer than after
@@ -35,19 +36,21 @@ func (s *Service) GetDNSQueries(after uint64) []adapter.DNSQueryRecord {
 // whose paths as an edge come last, dead entries), for the Admin Tools Dead
 // Servers page.
 func (s *Service) GetDeadServers() []adapter.DeadServerRecord {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return []adapter.DeadServerRecord{}
 	}
-	return s.coordinator.DeadServers()
+	return coord.DeadServers()
 }
 
 // ClearDeadServer ends one of them (Admin Tools, to test): its paths are used
 // again, a dropped relay is measured again.
 func (s *Service) ClearDeadServer(kind, key string) bool {
-	if s.coordinator == nil || !s.AdminToolsEnabled() {
+	coord := s.coord()
+	if coord == nil || !s.AdminToolsEnabled() {
 		return false
 	}
-	return s.coordinator.ClearDeadServer(kind, key)
+	return coord.ClearDeadServer(kind, key)
 }
 
 // OpenAdminTools opens (or focuses) the Admin Tools window. No-op unless

@@ -1,5 +1,6 @@
 import { getToken } from "~/utils/indexedDB";
 import { clearAuthSession } from "~/composables/useAuthSession";
+import { isAuthError } from "~/utils/httpError";
 
 const tokenStorageKey = "lz.access_token";
 
@@ -32,7 +33,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   try {
     await init();
-  } catch {
-    await clearAuthSession();
+  } catch (e) {
+    // Signed out only when the servers refuse the sign-in; offline, the
+    // token and the saved data stay.
+    if (isAuthError(e)) await clearAuthSession();
   }
 });

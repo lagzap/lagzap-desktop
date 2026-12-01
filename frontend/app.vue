@@ -8,10 +8,11 @@ import TrafficTakeoverNotice from "~/components/network/TrafficTakeoverNotice.vu
 import SyncNotice from "~/components/network/SyncNotice.vue";
 import StartupNotice from "~/components/network/StartupNotice.vue";
 import UpdateBanner from "~/components/dialog/UpdateBanner.vue";
+import AppClosing from "~/components/dialog/AppClosing.vue";
+import { listenAppClosing } from "~/composables/useAppClosing";
 import RouteProtectedNotice from "~/components/network/RouteProtectedNotice.vue";
 import SessionIntervalRecorder from "~/components/network/SessionIntervalRecorder.vue";
 import DialogUpdateCheck from "~/components/dialog/UpdateCheck.vue";
-import { listenConnectionRejected } from "~/composables/useConnectionRejected";
 import {
   syncThemeFromSetting,
   type AppThemeSetting,
@@ -66,7 +67,7 @@ watch(
 );
 
 onMounted(async () => {
-  if (!isOverlayWindow.value) listenConnectionRejected();
+  if (!isOverlayWindow.value) listenAppClosing();
   // Before any await: it reads Nuxt composables from this component.
   void store.resumeSession();
   const { Events, Window } = await import("@wailsio/runtime");
@@ -238,6 +239,7 @@ async function close() {
 
 
   <PlanUpgradeCelebration v-if="!isOverlayWindow" />
+  <AppClosing v-if="!isOverlayWindow" />
 </template>
 
 <style lang="scss">

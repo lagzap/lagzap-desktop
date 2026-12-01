@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 
 ## [Unreleased]
 
+### Changed
+- Apps that go through LagZap can now have a speed cap too.
+- The update notice can be minimized.
+- Without internet the app no longer signs you out; it keeps trying to connect in the background.
+- Improvements and bug fixes.
+
 ## [0.1.3-beta.15] - 2026-11-30
 
 ### Fixed

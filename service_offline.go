@@ -29,7 +29,8 @@ func (s *Service) OfflineDataMaxAgeMs() int64 {
 // LoadOfflineData puts the saved data in place in the running service and
 // returns the app's saved account copy (JSON).
 func (s *Service) LoadOfflineData() (string, error) {
-	provider, ok := s.coordinator.(adapter.OfflineCacheProvider)
+	coord := s.coord()
+	provider, ok := coord.(adapter.OfflineCacheProvider)
 	if !ok || !s.IsReady() {
 		return "", E.New("service not running")
 	}
@@ -39,7 +40,8 @@ func (s *Service) LoadOfflineData() (string, error) {
 // SaveOfflineIdentity keeps the app's account copy (its /data answer) in the
 // sealed cache instead of the app's own storage.
 func (s *Service) SaveOfflineIdentity(identity string) {
-	if provider, ok := s.coordinator.(adapter.OfflineCacheProvider); ok && s.IsReady() {
+	coord := s.coord()
+	if provider, ok := coord.(adapter.OfflineCacheProvider); ok && s.IsReady() {
 		provider.SetOfflineIdentity(identity)
 	}
 }
@@ -53,7 +55,8 @@ func (s *Service) ClearOfflineData() {
 // then every LagZap server over it (the "New internet connection" popup's
 // Retry). False when it can't run now (the full analysis covers it).
 func (s *Service) RetryInterfaceCheck(name string) bool {
-	if retrier, ok := s.coordinator.(adapter.InterfaceOptimizeRetrier); ok && s.IsReady() {
+	coord := s.coord()
+	if retrier, ok := coord.(adapter.InterfaceOptimizeRetrier); ok && s.IsReady() {
 		return retrier.RetryInterfaceOptimize(name)
 	}
 	return false

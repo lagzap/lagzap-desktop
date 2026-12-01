@@ -3,6 +3,7 @@ import { onMounted } from "vue";
 import { useLocale } from "vuetify";
 import { GetVersion } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import { useStartup } from "~/composables/useStartup";
+import { signOut } from "~/composables/useAuthSession";
 
 const router = useRouter();
 const route = useRoute();
@@ -72,7 +73,7 @@ onMounted(async () => {
   }
 });
 
-const { isAuthenticated, logout } = useSanctumAuth();
+const { isAuthenticated } = useSanctumAuth();
 const {
   errorStatusCode,
   errorStatusText,
@@ -82,6 +83,7 @@ const {
   installingDriverErrorDialog,
   retryingInstallDriver,
   redirecting,
+  cachedLoading,
   launch,
   start,
   retryStartup,
@@ -110,6 +112,7 @@ async function runStartupFromPreview() {
 
 const showCancelStartup = computed(
   () =>
+    !cachedLoading.value &&
     store.loading &&
     !store.error &&
     !showStartupOptimize.value &&
@@ -130,16 +133,22 @@ async function handleCancelStartup() {
         <LogoName />
       </v-card-title>
 
-      <!-- Optimizing state content -->
-      <template v-if="showStartupOptimize">
+      <!-- A start from saved data: one loading line, then the app. -->
+      <template v-if="cachedLoading">
         <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
           {{ t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>
-        <v-progress-linear color="on-surface" :model-value="optimizeDisplayPct" rounded height="4" class="mt-2" />
+      </template>
+      <!-- Optimizing state content -->
+      <template v-else-if="showStartupOptimize">
+        <v-card-subtitle class="text-subtitle-1 text-accent text-center">
+          {{ t("$vuetify.startService.advancedRoutingAnalysisInProgress") }}
+        </v-card-subtitle>
+        <v-progress-linear color="primary" :model-value="optimizeDisplayPct" rounded height="4" class="mt-2" />
       </template>
       <template v-else-if="showStartupReady">
-        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
-          {{ t("$vuetify.startService.loadingData") }}
+        <v-card-subtitle class="text-subtitle-1 text-success text-center">
+          {{ t("$vuetify.service.ready") }}
         </v-card-subtitle>
       </template>
       <!-- Non-optimizing state content -->
@@ -171,13 +180,12 @@ async function handleCancelStartup() {
         >
           {{ t("$vuetify.status.coordinationFailed") }}
         </v-card-subtitle>
-        <!-- One general line while it works; the details stay in the log. -->
         <v-card-subtitle v-else class="text-subtitle-1 text-center" :class="{
           'text-error': store.error,
           'text-warning': store.startupCanceled,
-          'text-medium-emphasis': !store.error && !store.startupCanceled,
+          'text-success': !store.error && !store.startupCanceled && store.serviceReady,
         }">
-          {{ store.error || store.startupCanceled ? store.statusMessage : t("$vuetify.startService.loadingData") }}
+          {{ store.statusMessage }}
         </v-card-subtitle>
 
         <div v-if="showCancelStartup" class="d-flex justify-center mt-3">
@@ -187,7 +195,7 @@ async function handleCancelStartup() {
         </div>
         <div v-else-if="store.error || store.startupCanceled" class="d-flex justify-center mt-3" style="gap: 1rem">
           <v-btn v-if="store.error && isAuthenticated" color="warning" density="comfortable" variant="tonal"
-            @click="logout">
+            @click="signOut">
             {{ t("$vuetify.startService.logout") }}
           </v-btn>
           <v-btn color="info" density="comfortable" variant="tonal" :loading="store.loading"

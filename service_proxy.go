@@ -12,12 +12,13 @@ import (
 )
 
 func (s *Service) StartProxy() error {
+	coord := s.coord()
 	if s.lagzap == nil {
 		return E.New("service is not running")
 	}
-	defer s.coordinator.ApplyAllTitleStates()
+	defer coord.ApplyAllTitleStates()
 	// The last step of the start: Dedicated IP tunnels start now.
-	defer s.coordinator.WireGuardReady()
+	defer coord.WireGuardReady()
 
 	return s.lagzap.Inbound().Create(
 		s.ctx,
