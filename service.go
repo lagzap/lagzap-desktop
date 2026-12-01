@@ -35,6 +35,8 @@ type Service struct {
 	dnsRouter        adapter.DNSRouter
 	logFactory       log.ObservableFactory
 	localProxy       *localproxy.Proxy
+	discovering      atomic.Bool
+	lastDiscovery    atomic.Int64
 	stopMu           sync.Mutex // one StopService at a time (see there)
 	proxyDNSRequests bool
 	// proxyDNSApplied: proxyDNSAppliedValue is what the running service uses.
@@ -128,10 +130,11 @@ func (s *Service) ReloadService() error {
 	s.lagzap = instance
 
 	lap("setup")
-	if err := s.discoverAndStartLocalProxy(); err != nil {
+	if err := s.startKnownEndpoints(); err != nil {
 		_ = s.StopService()
-		return E.Cause(err, "discover and start local proxy")
+		return E.Cause(err, "start local proxy")
 	}
+	go s.watchSyncEndpoints(ctx)
 	lap("find servers")
 	s.app.Event.Emit("service-started")
 
@@ -427,50 +430,96 @@ func (s *Service) StartBootstrapLocalProxy() error {
 	if s.localProxy != nil && s.localProxy.Running() {
 		return nil
 	}
-	targets, err := localproxy.DiscoverUpstream(s.ctx, nil, constant.Version, nil)
-	if err != nil {
-		fmt.Printf("localproxy bootstrap upstream: %v (using %v)\n", err, targets)
-	}
-	return s.startLocalProxy(targets)
+	return s.startKnownEndpoints()
 }
 
 func (s *Service) IsLocalProxyRunning() bool {
 	return s.localProxy != nil && s.localProxy.Running()
 }
 
-func (s *Service) discoverAndStartLocalProxy() error {
-	coord := s.coord()
-	if coord != nil {
-		hostsStarted := time.Now()
-		hostnames, hostErr := localproxy.DiscoverCoordinatorHosts(s.ctx, s.dnsRouter, constant.Version)
-		fmt.Printf("startup: coordinator hosts (DNS) %dms\n", time.Since(hostsStarted).Milliseconds())
-		if len(hostnames) > 0 {
-			coord.AppendDiscoveredEndpoints(hostnames)
-			if hostErr != nil {
-				fmt.Printf("coordinator: using channel fallbacks %v (TXT: %v)\n", hostnames, hostErr)
-			} else {
-				fmt.Printf("coordinator: endpoints from discovery: %v\n", hostnames)
-			}
-		} else if hostErr != nil {
-			fmt.Printf("coordinator: endpoint discovery skipped: %v\n", hostErr)
+// startKnownEndpoints serves the API at once through the endpoints already
+// known and gives them to the coordinator; the current list is looked up
+// behind it (localproxy/endpoints.go). With none known yet (the first
+// start) it waits for that lookup.
+func (s *Service) startKnownEndpoints() error {
+	known, saved := localproxy.Known(constant.Version)
+	if !saved {
+		var hosts []string
+		if coord := s.coord(); coord != nil {
+			hosts = coord.Endpoints()
 		}
+		found, err := localproxy.Discover(s.ctx, s.dnsRouter, constant.Version, hosts)
+		if err != nil {
+			fmt.Printf("discovery: %v (using %v)\n", err, found.Targets)
+		}
+		known = found
+		s.lastDiscovery.Store(time.Now().UnixMilli())
 	}
-	return s.rediscoverLocalProxyUpstream()
+	if coord := s.coord(); coord != nil {
+		coord.AppendDiscoveredEndpoints(known.Hosts)
+	}
+	if err := s.startLocalProxy(known.Targets); err != nil {
+		return err
+	}
+	if saved {
+		s.rediscover(true)
+	}
+	return nil
 }
 
-func (s *Service) rediscoverLocalProxyUpstream() error {
-	coord := s.coord()
-	coordEndpoints := []string(nil)
-	if coord != nil {
-		coordEndpoints = coord.Endpoints()
+// rediscoverEvery: discovery runs again on a failure at most this often.
+const rediscoverEvery = 30 * time.Second
+
+// rediscover looks the endpoints up again in the background, one lookup at
+// a time. The coordinator gets every endpoint found; the proxy's list is
+// replaced only by one the lookup actually found.
+func (s *Service) rediscover(force bool) {
+	now := time.Now().UnixMilli()
+	if !force && now-s.lastDiscovery.Load() < rediscoverEvery.Milliseconds() {
+		return
 	}
-	targets, err := localproxy.DiscoverUpstream(s.ctx, s.dnsRouter, constant.Version, coordEndpoints)
-	if err != nil {
-		fmt.Printf("localproxy: upstream discovery note: %v (using %v)\n", err, targets)
-	} else {
-		fmt.Printf("localproxy: upstreams %v (%s channel)\n", targets, localproxy.ChannelHost(constant.Version))
+	if !s.discovering.CompareAndSwap(false, true) {
+		return
 	}
-	return s.startLocalProxy(targets)
+	s.lastDiscovery.Store(now)
+	go func() {
+		defer s.discovering.Store(false)
+		var hosts []string
+		if coord := s.coord(); coord != nil {
+			hosts = coord.Endpoints()
+		}
+		found, err := localproxy.Discover(s.ctx, s.dnsRouter, constant.Version, hosts)
+		if coord := s.coord(); coord != nil {
+			coord.AppendDiscoveredEndpoints(found.Hosts)
+		}
+		if err != nil {
+			fmt.Printf("discovery: %v (keeping the endpoints in use)\n", err)
+			return
+		}
+		fmt.Printf("discovery: upstreams %v\n", found.Targets)
+		if s.IsLocalProxyRunning() {
+			if err := s.startLocalProxy(found.Targets); err != nil {
+				fmt.Printf("discovery: %v\n", err)
+			}
+		}
+	}()
+}
+
+// watchSyncEndpoints looks the endpoints up again while the coordinator
+// can't reconnect: the ones it has may all be gone.
+func (s *Service) watchSyncEndpoints(ctx context.Context) {
+	ticker := time.NewTicker(rediscoverEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			if coord := s.coord(); coord != nil && coord.Status() == adapter.StatusReconnecting {
+				s.rediscover(false)
+			}
+		}
+	}
 }
 
 // startLocalProxy serves the API through the first of targets; the others
@@ -480,10 +529,11 @@ func (s *Service) startLocalProxy(targets []string) error {
 		s.localProxy = localproxy.New()
 	}
 	return s.localProxy.Start(localproxy.Config{
-		Targets:   targets,
-		Context:   s.ctx,
-		DNS:       s.dnsRouter,
-		BindIface: func() string { return localproxy.BindInterface(s.coord()) },
+		Targets:     targets,
+		Context:     s.ctx,
+		DNS:         s.dnsRouter,
+		BindIface:   func() string { return localproxy.BindInterface(s.coord()) },
+		OnAllFailed: func() { s.rediscover(false) },
 	})
 }
 

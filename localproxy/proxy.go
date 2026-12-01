@@ -2,8 +2,8 @@ package localproxy
 
 import (
 	"bytes"
-	"errors"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -29,11 +29,11 @@ import (
 )
 
 const (
-	DefaultListen       = "127.0.0.100:9639"
-	DefaultOrigin       = "http://wails.localhost"
-	shutdownTimeout     = 2 * time.Second
+	DefaultListen        = "127.0.0.100:9639"
+	DefaultOrigin        = "http://wails.localhost"
+	shutdownTimeout      = 2 * time.Second
 	restartDrainDuration = 150 * time.Millisecond
-	readHeaderTimeout   = 10 * time.Second
+	readHeaderTimeout    = 10 * time.Second
 )
 
 // A read request whose upstream sends no answer in upstreamWait goes to the
@@ -57,18 +57,20 @@ type Config struct {
 	Listen string
 	// Targets are the API's addresses, the one to use first first; a request
 	// that fails on one goes to the next, which later requests then use.
-	Targets   []string
-	Context   context.Context
-	DNS       adapter.DNSRouter
+	Targets []string
+	Context context.Context
+	DNS     adapter.DNSRouter
 	// BindIface names the adapter for each new upstream connection ("" = OS
 	// route). It is asked per dial, so the API follows the coordinator off an
 	// adapter that lost internet instead of keeping the one from startup.
-	BindIface func() string
+	BindIface   func() string
+	OnAllFailed func()
 }
 
 type Proxy struct {
 	mu      sync.Mutex
 	server  *http.Server
+	handler *proxyHandler
 	running runningConfig
 }
 
@@ -99,25 +101,30 @@ func (p *Proxy) Start(cfg Config) error {
 	if p.server != nil && p.running == want {
 		return nil
 	}
-	if err := p.stopLocked(); err != nil {
-		return err
-	}
 	if len(cfg.Targets) == 0 {
 		return E.New("no upstream")
 	}
-	targets := make([]*url.URL, 0, len(cfg.Targets))
-	for _, raw := range cfg.Targets {
-		target, err := url.Parse(raw)
-		if err != nil {
-			return E.Cause(err, "parse target ", raw)
-		}
-		targets = append(targets, target)
+	targets, err := parseTargets(cfg.Targets)
+	if err != nil {
+		return err
+	}
+	// Only the upstreams changed (a new discovery): swapped in place, so the
+	// requests on their way are not dropped.
+	if p.server != nil && p.running.listen == want.listen && p.running.ctx == want.ctx && p.running.dns == want.dns {
+		p.handler.setTargets(targets)
+		p.running = want
+		fmt.Printf("localproxy: upstreams now %s\n", strings.Join(cfg.Targets, ", "))
+		return nil
+	}
+	if err := p.stopLocked(); err != nil {
+		return err
 	}
 	handler := newHandler(handlerConfig{
-		targets:   targets,
-		ctx:       cfg.Context,
-		dns:       cfg.DNS,
-		bindIface: cfg.BindIface,
+		targets:     targets,
+		ctx:         cfg.Context,
+		dns:         cfg.DNS,
+		bindIface:   cfg.BindIface,
+		onAllFailed: cfg.OnAllFailed,
 	})
 	ln, err := net.Listen("tcp", listen)
 	if err != nil {
@@ -129,6 +136,7 @@ func (p *Proxy) Start(cfg Config) error {
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 	p.server = srv
+	p.handler = handler
 	p.running = want
 	go func() {
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
@@ -159,16 +167,30 @@ func (p *Proxy) stopLocked() error {
 	defer cancel()
 	err := p.server.Shutdown(ctx)
 	p.server = nil
+	p.handler = nil
 	p.running = runningConfig{}
 	time.Sleep(restartDrainDuration)
 	return err
 }
 
+func parseTargets(raw []string) ([]*url.URL, error) {
+	targets := make([]*url.URL, 0, len(raw))
+	for _, r := range raw {
+		target, err := url.Parse(r)
+		if err != nil {
+			return nil, E.Cause(err, "parse target ", r)
+		}
+		targets = append(targets, target)
+	}
+	return targets, nil
+}
+
 type handlerConfig struct {
-	targets   []*url.URL
-	ctx       context.Context
-	dns       adapter.DNSRouter
-	bindIface func() string
+	targets     []*url.URL
+	ctx         context.Context
+	dns         adapter.DNSRouter
+	bindIface   func() string
+	onAllFailed func()
 }
 
 // attempt is one try of a request on one upstream.
@@ -176,6 +198,7 @@ type attempt struct {
 	// Another upstream may take the request: its error is kept, not sent.
 	retry    bool
 	err      error
+	failed   bool
 	timedOut atomic.Bool
 	timer    *time.Timer
 }
@@ -202,9 +225,16 @@ func mayRetry(r *http.Request, err error) bool {
 // upstreams serves each request through the upstream in use, and moves to
 // the next one when it fails (no answer in upstreamWait for a read).
 type upstreams struct {
-	targets []*url.URL
-	proxies []*httputil.ReverseProxy
-	current atomic.Int32
+	targets     []*url.URL
+	proxies     []*httputil.ReverseProxy
+	current     atomic.Int32
+	onAllFailed func()
+}
+
+func (u *upstreams) allFailed() {
+	if u.onAllFailed != nil {
+		go u.onAllFailed()
+	}
 }
 
 // raceWidth: how many upstreams a read goes to at once.
@@ -236,6 +266,9 @@ func (u *upstreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			a.timer.Stop()
 		}
 		cancel()
+		if a.failed && i == n-1 && r.Context().Err() == nil {
+			u.allFailed()
+		}
 		if a.err == nil || r.Context().Err() != nil {
 			return
 		}
@@ -302,6 +335,9 @@ func (u *upstreams) race(w http.ResponseWriter, r *http.Request) {
 	for _, cancel := range cancels {
 		cancel()
 	}
+	if r.Context().Err() == nil {
+		u.allFailed()
+	}
 	timedOut := false
 	for _, res := range lost {
 		fmt.Printf("localproxy: upstream error: %s %s on %s -> %v (status %d)\n", r.Method, r.URL.Path, u.targets[res.idx].Host, res.err, res.rec.status)
@@ -357,32 +393,62 @@ func (b *bufferedResponse) writeTo(w http.ResponseWriter) {
 	_, _ = w.Write(b.body.Bytes())
 }
 
-func newHandler(cfg handlerConfig) http.Handler {
-	transport := newTransport(transportConfig{
-		ctx:       cfg.ctx,
-		dns:       cfg.dns,
-		bindIface: cfg.bindIface,
-	})
-	u := &upstreams{targets: cfg.targets}
-	for _, target := range cfg.targets {
-		u.proxies = append(u.proxies, newReverseProxy(target, transport))
+// proxyHandler serves the app's API requests through the upstreams in use,
+// which a new discovery can swap.
+type proxyHandler struct {
+	transport   http.RoundTripper
+	onAllFailed func()
+	ups         atomic.Pointer[upstreams]
+}
+
+func newHandler(cfg handlerConfig) *proxyHandler {
+	h := &proxyHandler{
+		transport: newTransport(transportConfig{
+			ctx:       cfg.ctx,
+			dns:       cfg.dns,
+			bindIface: cfg.bindIface,
+		}),
+		onAllFailed: cfg.onAllFailed,
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if cors.handlePreflight(w, r) {
-			return
+	h.setTargets(cfg.targets)
+	return h
+}
+
+// setTargets puts new upstreams in use, starting from the one in use now
+// when it is still listed.
+func (h *proxyHandler) setTargets(targets []*url.URL) {
+	u := &upstreams{targets: targets, onAllFailed: h.onAllFailed}
+	for _, target := range targets {
+		u.proxies = append(u.proxies, newReverseProxy(target, h.transport))
+	}
+	if old := h.ups.Load(); old != nil {
+		if cur := int(old.current.Load()); cur < len(old.targets) {
+			for i, target := range targets {
+				if target.String() == old.targets[cur].String() {
+					u.current.Store(int32(i))
+					break
+				}
+			}
 		}
-		r = r.WithContext(context.WithValue(r.Context(), corsInfoKey, clientCorsInfo{
-			origin:  r.Header.Get("Origin"),
-			referer: r.Header.Get("Referer"),
-		}))
-		if err := bufferRequestBody(r); err != nil {
-			fmt.Printf("localproxy: read request body: %s %s -> %v\n", r.Method, r.URL.Path, err)
-			cors.writeHeaders(w, r)
-			http.Error(w, "Bad request body", http.StatusBadRequest)
-			return
-		}
-		u.ServeHTTP(w, r)
-	})
+	}
+	h.ups.Store(u)
+}
+
+func (h *proxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if cors.handlePreflight(w, r) {
+		return
+	}
+	r = r.WithContext(context.WithValue(r.Context(), corsInfoKey, clientCorsInfo{
+		origin:  r.Header.Get("Origin"),
+		referer: r.Header.Get("Referer"),
+	}))
+	if err := bufferRequestBody(r); err != nil {
+		fmt.Printf("localproxy: read request body: %s %s -> %v\n", r.Method, r.URL.Path, err)
+		cors.writeHeaders(w, r)
+		http.Error(w, "Bad request body", http.StatusBadRequest)
+		return
+	}
+	h.ups.Load().ServeHTTP(w, r)
 }
 
 func newReverseProxy(target *url.URL, transport http.RoundTripper) *httputil.ReverseProxy {
@@ -406,6 +472,9 @@ func newReverseProxy(target *url.URL, transport http.RoundTripper) *httputil.Rev
 			if a != nil && a.retry && mayRetry(r, err) {
 				a.err = err
 				return
+			}
+			if a != nil {
+				a.failed = true
 			}
 			fmt.Printf("localproxy: upstream error: %s %s -> %v\n", r.Method, r.URL.String(), err)
 			cors.writeHeaders(w, r)
