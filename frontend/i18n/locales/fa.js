@@ -626,6 +626,7 @@ export default {
             launchOnStartup: 'اجرای خودکار هنگام راه‌اندازی سیستم',
             launchOnStartupMinimize: 'شروع به‌صورت کوچک‌شده',
             activeOnStart: 'اتصال خودکار هنگام باز شدن برنامه',
+            fastStart: 'شروع سریع با اطلاعات ذخیره‌شده',
         },
         interfaces: 'رابط‌ها',
         defaultInterface: 'رابط پیش‌فرض',

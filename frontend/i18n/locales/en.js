@@ -626,6 +626,7 @@
             launchOnStartup: 'Launch on startup',
             launchOnStartupMinimize: 'Start minimized',
             activeOnStart: 'Connect automatically on launch',
+            fastStart: 'Fast start from saved data',
         },
         interfaces: 'Interfaces',
         defaultInterface: 'Default Interface',

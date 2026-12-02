@@ -132,7 +132,7 @@ export function useStartup() {
     launched = true;
     try {
       const [token, driver] = await Promise.all([getToken("lz.access_token"), IsDriverInstalled()]);
-      if (token && driver) {
+      if (token && driver && settings.value.fastStart !== false) {
         const [savedAt, maxAge] = await Promise.all([OfflineDataSavedAt(token), OfflineDataMaxAgeMs()]);
         if (savedAt > 0) {
           // Over a day old: the start screen, which loads it fresh.

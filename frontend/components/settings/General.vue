@@ -14,6 +14,7 @@ const {
   setLaunchOnStartup,
   setLaunchOnStartupMinimize,
   setActiveOnStart,
+  setFastStart,
   setEnglishTitleNames,
   setHideGetStarted,
   setLatinNumbers,
@@ -167,6 +168,12 @@ const {
         :label="t('$vuetify.settings.startup.activeOnStart')"
         :model-value="settings.activeOnStart"
         @update:model-value="setActiveOnStart"
+      />
+      <v-checkbox
+        hide-details
+        :label="t('$vuetify.settings.startup.fastStart')"
+        :model-value="settings.fastStart !== false"
+        @update:model-value="setFastStart"
       />
     </v-card-text>
   </v-card>

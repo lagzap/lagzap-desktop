@@ -58,6 +58,7 @@ interface AppSettings {
   launchOnStartup?: boolean
   launchOnStartupMinimize?: boolean
   activeOnStart?: boolean
+  fastStart?: boolean
   gpuAcceleration?: boolean
   routeAccuracy?: RouteAccuracySetting
   routeProtocol?: RouteProtocolSetting
@@ -169,6 +170,7 @@ const settings = shallowRef<AppSettings>({
   launchOnStartup: false,
   launchOnStartupMinimize: false,
   activeOnStart: true,
+  fastStart: true,
   gpuAcceleration: true,
   discordPresence: true,
   favoriteTitleIds: [],
@@ -481,6 +483,10 @@ export const useSettings = (locale?: any, theme?: any) => {
     await saveSettings({ activeOnStart })
   }
 
+  const setFastStart = async (fastStart: boolean) => {
+    await saveSettings({ fastStart })
+  }
+
   const setGpuAcceleration = async (gpuAcceleration: boolean) => {
     await saveSettings({ gpuAcceleration })
   }
@@ -725,6 +731,7 @@ export const useSettings = (locale?: any, theme?: any) => {
     setLaunchOnStartup,
     setLaunchOnStartupMinimize,
     setActiveOnStart,
+    setFastStart,
     setGpuAcceleration,
     setRouteAccuracy,
     setRouteProtocol,
