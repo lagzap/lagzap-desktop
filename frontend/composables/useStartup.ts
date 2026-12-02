@@ -2,6 +2,7 @@ import { computed, ref, watch } from "vue";
 import { useLocale } from "vuetify";
 import {
   CheckForUpdates,
+  ClearDNSCache,
   InstallDriver,
   IsDriverInstalled,
   IsLocalProxyRunning,
@@ -174,6 +175,7 @@ export function useStartup() {
         await StartProxy();
       }
       await store.check();
+      await ClearDNSCache();
       store.appReady = true;
       store.loading = false;
       await router.replace({ name: "index" });
