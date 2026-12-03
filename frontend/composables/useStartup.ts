@@ -159,8 +159,8 @@ export function useStartup() {
       await ReloadService();
       await waitForLocalProxy();
       await SetAccessToken(token);
-      const identity = await LoadOfflineData();
-      if (identity) user.value = JSON.parse(identity) as DataResponse;
+      // const identity = await LoadOfflineData();
+      // if (identity) user.value = JSON.parse(identity) as DataResponse;
       if (!user.value?.user?.id) throw new Error("no saved account");
       store.abilities = user.value.abilities || [];
       if (user.value.log_level) await SetLogLevel(user.value.log_level);
