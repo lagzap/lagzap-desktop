@@ -24,10 +24,10 @@ var ReleasesRepo = "lagzap/lagzap-releases"
 var UpdateMirrors = ""
 
 // DefaultUpdateMirrors: Arvan (updates.lagzap.ir, path-style: the bucket
-// name comes first), then Cloudflare R2 (updates.lagzap.com serves its
+// name comes first), then Cloudflare R2 (updates.lagzap.one serves its
 // bucket's root). Release CI uploads <channel>/windows/ into each bucket.
 const DefaultUpdateMirrors = "https://updates.lagzap.ir/lagzap-updates/{{channel}}/windows/update.manifest.json," +
-	"https://updates.lagzap.com/{{channel}}/windows/update.manifest.json"
+	"https://updates.lagzap.one/{{channel}}/windows/update.manifest.json"
 
 // UpdateMirrorURLs is UpdateMirrors (or DefaultUpdateMirrors) as a list.
 func UpdateMirrorURLs() []string {

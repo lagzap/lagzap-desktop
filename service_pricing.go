@@ -16,7 +16,7 @@ import (
 
 // defaultSiteURL is the website that takes payment. LAGZAP_SITE_URL points a
 // build at staging.
-const defaultSiteURL = "https://lagzap.com"
+const defaultSiteURL = "https://lagzap.one"
 
 func siteURL() string {
 	if v := strings.TrimSpace(os.Getenv("LAGZAP_SITE_URL")); v != "" {

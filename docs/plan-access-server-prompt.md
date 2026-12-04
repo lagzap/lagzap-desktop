@@ -56,7 +56,7 @@ Keep every existing field. Add:
     "status": "active",
     "expires_at": "2026-12-01T00:00:00Z",
     "features": ["deep_routing"],
-    "upgrade_url": "https://lagzap.com/pricing"
+    "upgrade_url": "https://lagzap.one/pricing"
   },
   "node_group_tiers": {
     "<node_group_id>": { "tier": "premium", "upsell": "Premium Frankfurt servers" }

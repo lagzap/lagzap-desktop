@@ -28,7 +28,7 @@ const (
 	// discordLogoAsset is the Rich Presence art asset with the LagZap logo
 	// (Developer Portal → Rich Presence → Art Assets).
 	discordLogoAsset = "lagzap"
-	discordSiteURL   = "https://lagzap.com"
+	discordSiteURL   = "https://lagzap.one"
 	// discordServerURL is the LagZap Discord server (an invite that never
 	// expires).
 	discordServerURL = "https://discord.gg/spshhDFcbw"

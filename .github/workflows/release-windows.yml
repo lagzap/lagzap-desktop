@@ -227,7 +227,7 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
           description: LagZap
-          description-url: https://lagzap.com
+          description-url: https://lagzap.one
 
       # The installer wraps the signed LagZap.exe, then is signed itself
       # before the updater zip and checksums are made.
@@ -249,7 +249,7 @@ jobs:
           timestamp-rfc3161: http://timestamp.acs.microsoft.com
           timestamp-digest: SHA256
           description: LagZap
-          description-url: https://lagzap.com
+          description-url: https://lagzap.one
 
       - name: Verify signatures
         shell: pwsh
