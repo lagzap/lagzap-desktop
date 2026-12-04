@@ -178,6 +178,17 @@ function openForCustom() {
   dialog.value = true;
 }
 
+/** An internet's own speed cap (set here or on Multi Internet). */
+const adapterCapOf = (name: string) => {
+  const key = name.toLowerCase();
+  return limits.value.find((limit) => limit.kind === "adapter" && limit.path.toLowerCase() === key) ?? null;
+};
+
+function openForInternet(name: string) {
+  dialogTarget.value = { path: name, name, limit: adapterCapOf(name), fixed: "adapter" };
+  dialog.value = true;
+}
+
 function openForPC() {
   dialogTarget.value = { path: "", name: bc("wholePc"), limit: pcLimit.value, fixed: "pc" };
   dialog.value = true;
@@ -536,6 +547,16 @@ function openRoutedProfile(app: AppTraffic) {
                   {{ bc("defaultInternet") }}
                 </v-chip>
               </div>
+              <v-chip
+                size="x-small"
+                variant="tonal"
+                class="mt-1 align-self-start"
+                prepend-icon="mdi-speedometer-slow"
+                :color="adapterCapOf(card.name) && limitActive(adapterCapOf(card.name)!) ? 'warning' : undefined"
+                @click="openForInternet(card.name)"
+              >
+                {{ adapterCapOf(card.name) ? capLabel(adapterCapOf(card.name)!, limitActive(adapterCapOf(card.name)!)) : bc("addCap") }}
+              </v-chip>
               <div
                 class="bw-internet__speed bw-num"
                 :style="{ color: card.color }">
@@ -806,11 +827,21 @@ function openRoutedProfile(app: AppTraffic) {
             class="bw-card bw-list">
             <div class="bw-apps-head d-flex align-center">
               <span class="text-subtitle-2">{{ bc("apps") }}</span>
-              <div
-                class="bw-search ms-1"
-                :class="{ 'bw-search--open': searchOpen, 'bw-search--off': !apps.length }"
-                v-tooltip:top="searchOpen ? undefined : bc('searchApps')"
-                @click="openSearch">
+              <v-tooltip
+                :text="bc('searchApps')"
+                location="top"
+                :disabled="searchOpen">
+                <template #activator="{ props: tip }">
+                  <div
+                    v-bind="tip"
+                    class="bw-search ms-1"
+                    :class="{ 'bw-search--open': searchOpen, 'bw-search--off': !apps.length }"
+                    @click="openSearch">
+                    <v-icon
+                      v-if="!searchOpen"
+                      icon="mdi-magnify"
+                      size="18"
+                      class="bw-search__icon" />
                 <v-text-field
                   ref="searchField"
                   v-model="search"
@@ -828,7 +859,9 @@ function openRoutedProfile(app: AppTraffic) {
                   @click:clear="closeSearch"
                   @keydown.esc="closeSearch"
                   @blur="search?.trim() || closeSearch()" />
-              </div>
+                  </div>
+                </template>
+              </v-tooltip>
               <v-spacer />
               <div class="bw-legend">
                 <span
@@ -916,7 +949,7 @@ function openRoutedProfile(app: AppTraffic) {
                       {{ capLabel(limitById.get(app.rule_id)!, app.limited) }}
                     </v-chip>
                     <v-chip
-                      v-if="!app.routed && activeRoute(app.path)"
+                      v-if="activeRoute(app.path)"
                       size="x-small"
                       variant="tonal"
                       prepend-icon="mdi-swap-horizontal"
@@ -967,7 +1000,7 @@ function openRoutedProfile(app: AppTraffic) {
                     size="small"
                     variant="text"
                     color="medium-emphasis"
-                    :disabled="app.routed || app.path.startsWith(':')"
+                    :disabled="app.path.startsWith(':')"
                     :aria-label="bc('useInternet')"
                     v-tooltip="bc('useInternet')"
                     @click="openRouteForApp(app)"
@@ -994,7 +1027,6 @@ function openRoutedProfile(app: AppTraffic) {
           <v-list-item
             prepend-icon="mdi-swap-horizontal"
             :title="bc('useInternet')"
-            :disabled="contextApp.routed"
             @click="openRouteForApp(contextApp)"
           />
           <v-list-item
@@ -1313,6 +1345,7 @@ function openRoutedProfile(app: AppTraffic) {
  * Opening fills the pill first, then widens it into the field; closing
  * runs back. */
 .bw-search {
+  position: relative;
   flex: 0 1 auto;
   width: 32px;
   min-width: 32px;
@@ -1331,6 +1364,19 @@ function openRoutedProfile(app: AppTraffic) {
 .bw-search--off {
   pointer-events: none;
   opacity: 0.38;
+}
+
+/* Closed, the magnifier is a centred icon of the pill itself; the field's
+ * own icon waits until it opens. */
+.bw-search__icon {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+}
+
+.bw-search:not(.bw-search--open) :deep(.v-field__prepend-inner) {
+  display: none;
 }
 
 .bw-search :deep(.v-field) {
