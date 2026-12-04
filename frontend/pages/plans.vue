@@ -33,12 +33,11 @@ const code = computed(() => pricing.value?.currency ?? "");
 const digits = computed(() => pricing.value?.digits ?? 2);
 const money = (minor: number) => formatMoney(minor, code.value, digits.value, true);
 
-/** Internets and route paths come with the route level: Basic 1, Advanced 2,
- * Ultimate 3. Devices stay at 1 for now. Neither is picked here. */
+/** Internets and route paths follow the route level when a purchase asks for
+ * them. Internets, route paths and devices show the plan's own API values and
+ * are never picked here. */
 const BY_LEVEL = new Set(["max_internets", "routes"]);
-const FIXED: Record<string, number> = { devices: 1 };
-/** Options that follow the route level or are fixed: shown, never chosen or sent. */
-const NOT_CHOSEN = new Set([...BY_LEVEL, ...Object.keys(FIXED)]);
+const NOT_CHOSEN = new Set([...BY_LEVEL, "devices"]);
 /** Fair use is private: the server sets it from the plan and internets, so
  * it is never shown or chosen here. */
 const HIDDEN_OPTIONS = new Set(["fair_traffic"]);
@@ -294,8 +293,6 @@ const SOON_FACTS = [{ key: "easyLobby", icon: "mdi-account-group-outline", value
 const SOON = new Set(SOON_FACTS.map((f) => f.key));
 
 function optionValue(plan: PricingPlan, q: QuoteData | undefined, key: string): number {
-  if (key in FIXED) return FIXED[key];
-  if (BY_LEVEL.has(key)) return levelOf(plan);
   if (key === "seats") return seats.value;
   const chosen = planChoices(plan)[key];
   if (chosen !== undefined) return chosen;
