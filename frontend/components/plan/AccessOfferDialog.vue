@@ -134,15 +134,15 @@ async function onStart() {
               <span class="access-offer__proxy-count">{{ t("$vuetify.accessOffer.proxyCount", localDigits(activeProxyCount), localDigits(proxyTitles.length)) }}</span>
             </div>
             <div class="access-offer__proxy-hint">{{ t("$vuetify.accessOffer.proxyHint") }}</div>
-            <div class="access-offer__tiles">
-              <TitleToggleCard v-for="proxy in proxyTitles.filter((item) => !isBrowserTitle(item))" :key="proxy.id" :title="proxy" icon-only />
-            </div>
             <TitleToggleCard
-              v-for="proxy in proxyTitles.filter((item) => isBrowserTitle(item))"
+              v-for="proxy in discordTitles"
               :key="proxy.id"
               :title="proxy"
               :detail="trafficOf(proxy.id)"
             />
+            <div class="access-offer__tiles">
+              <TitleToggleCard v-for="proxy in browserTitles" :key="proxy.id" :title="proxy" icon-only />
+            </div>
           </div>
         </div>
 
@@ -248,6 +248,7 @@ async function onStart() {
 .access-offer__tiles {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px;
 }
 
