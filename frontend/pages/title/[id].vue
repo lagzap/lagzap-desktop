@@ -6,20 +6,16 @@ import { useLocale } from "vuetify";
 import ProfileCard from "~/components/title/ProfileCard.vue";
 import PlayFromPicker from "~/components/title/PlayFromPicker.vue";
 import { ProfileFlag } from "~/constants/profile";
-import TitleFavoriteButton from "~/components/title/TitleFavoriteButton.vue";
-import ChangelogBadge from "~/components/title/ChangelogBadge.vue";
+import TitleActions from "~/components/title/TitleActions.vue";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import PlanLock from "~/components/plan/PlanLock.vue";
 import ComingSoonMark from "~/components/title/ComingSoonMark.vue";
 import UnavailableInternetAlert from "~/components/title/UnavailableInternetAlert.vue";
-import AdminLogDialog from "~/components/admin/AdminLogDialog.vue";
 import { useLocalStorage } from "@vueuse/core";
 
 const { t } = useLocale();
 const store = useStore();
-const { titleUnavailable, admin, profileUnavailable } = usePlanAccess();
-// Admins: every connection's console lines of this title.
-const logOpen = ref(false);
+const { titleUnavailable, profileUnavailable } = usePlanAccess();
 const route = useRoute();
 const router = useRouter();
 const data = useSanctumUser<DataResponse>();
@@ -100,6 +96,8 @@ const comingSoon = computed(() => !!title.value && store.titleComingSoon(title.v
 const cannotActivate = computed(
   () => !!title.value && (titleUnavailable(title.value.id) || comingSoon.value),
 );
+/** The title's actions sit in its card's bar (not the title bar) while the card is shown. */
+const inBar = computed(() => !!title.value && !comingSoon.value && locationProfiles.value.length > 0 && !picking.value);
 function recordVisit(titleId: string) {
   // visited_at is Unix seconds (Go's VisitTitle).
   const prev = Number(store.titleStates[titleId]?.visited_at || 0);
@@ -163,32 +161,12 @@ watch(
         </v-app-bar-title>
 
         <v-spacer />
-        <ChangelogBadge
-          v-if="title"
-          dense
-          :entries="title.updates"
-          :since="changelogSince"
+        <!-- Beside the title's switch when the picker is on the page. -->
+        <TitleActions
+          v-if="title && !inBar"
+          :title="title"
+          :changelog-since="changelogSince"
         />
-        <!-- The main card's actions (connection quality, rate, report). -->
-        <div id="title-main-actions" class="d-flex align-center" />
-        <v-btn
-          v-if="title && admin"
-          v-tooltip:bottom="t('$vuetify.consoleLog.open')"
-          icon="mdi-console"
-          color="on-surface"
-          variant="text"
-          size="small"
-          :aria-label="t('$vuetify.consoleLog.open')"
-          @click="logOpen = true"
-        />
-        <AdminLogDialog
-          v-if="title && admin"
-          v-model="logOpen"
-          kind="title"
-          :id="title.id"
-          :name="store.titleName(title.name)"
-        />
-        <TitleFavoriteButton v-if="title" :title-id="title.id" />
         <ComingSoonMark v-if="comingSoon" :size="18" class="me-2" />
         <PlanLock v-else-if="title && cannotActivate" unavailable />
         <!-- With the main card, the switch sits there, beside its ⋮. -->
@@ -234,7 +212,12 @@ watch(
           :game-icon="title.icon_url"
           @picking="picking = $event"
         >
-          <span v-if="pausedOn && !cannotActivate" class="title-paused me-3">
+          <TitleActions
+          v-if="title && inBar"
+          :title="title"
+          :changelog-since="changelogSince"
+        />
+        <span v-if="pausedOn && !cannotActivate" class="title-paused me-3">
             <v-icon icon="mdi-pause-circle-outline" size="18" color="warning" />
             {{ t("$vuetify.status.pausedTitle") }}
             <v-btn size="small" variant="tonal" color="warning" class="ms-1" @click="resume">{{ t("$vuetify.status.resume") }}</v-btn>

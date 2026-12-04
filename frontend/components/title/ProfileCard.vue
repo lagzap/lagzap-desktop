@@ -467,84 +467,84 @@ const routeSettingsText = computed(() => {
 
 <template>
   <DefineBigPing>
-        <div class="profile-bigping" :class="{ 'profile-bigping--wg': !!wireGuardPing }">
-          <!-- Dedicated IP working: the ping through it, big; the relay's
-               under it (below), small. -->
-          <div v-if="wireGuardPing" class="profile-bigping__wg">
-            <!-- Click: check the tunnel again now. -->
-            <button
-              v-tooltip:top="t('$vuetify.title.profile.wireguard.checkAgain')"
-              type="button"
-              class="profile-bigping__wg-value profile-bigping__wg-check"
-              :class="[wireGuardPingClass, { 'profile-bigping__wg-check--busy': wireGuardChecking }]"
-              :disabled="wireGuardChecking"
-              @click.stop="wireGuardCheckNow"
-            >
-              {{ formatMs(wireGuardPing) }}
-              <v-progress-circular v-if="wireGuardChecking" indeterminate size="18" width="2" class="ms-2" />
-            </button>
-            <v-chip size="x-small" variant="tonal" prepend-icon="mdi-tunnel-outline" class="profile-bigping__wg-tag">
-              {{ t("$vuetify.title.profile.wireguard.short") }}
-            </v-chip>
-          </div>
-          <div v-if="wireGuardPing && wireGuardStatus.direct" class="profile-bigping__relay">
-            {{ t("$vuetify.title.profile.wireguard.relayDirect") }}
-          </div>
-          <div v-else-if="wireGuardPing" class="profile-bigping__relay">
-            <span>{{ t("$vuetify.title.profile.wireguard.relay") }}{{ wireGuardRelay ? ` ${wireGuardRelay}` : "" }}</span>
-            <ProfileEstimatedPing
-              bare
-              :profile-id="props.profile.id"
-              :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
-              :can-fix-lag="canFixLag"
-              :fixing-lag="fixingLag"
-              @fix-lag="fixLag"
-              @show-latency="showLatency"
-            />
-          </div>
-          <ProfileEstimatedPing
-            v-else
-            bare
-            :profile-id="props.profile.id"
-            :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
-            :can-fix-lag="canFixLag"
-            :fixing-lag="fixingLag"
-            @fix-lag="fixLag"
-            @show-latency="showLatency"
-          >
-          </ProfileEstimatedPing>
-          <!-- Loss or bursts right now take this line; else how it feels,
-               the routes and internets. -->
-          <div
-            v-if="linkNote && !pingTitle"
-            class="profile-bigping__word"
-            :class="{ 'profile-bigping__word--link': !!profileChart?.link }"
-            @click="profileChart?.link && (qualityOpen = true)"
-          >
-            <span v-if="linkNote.loss" :class="linkNote.lossBad ? 'text-error' : 'text-warning'">
-              {{ t("$vuetify.networkLatency.loss") }} {{ linkNote.loss }}
-            </span>
-            <template v-if="linkNote.loss"> · {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
-            <template v-if="linkNote.loss && linkNote.burst"> · </template>
-            <span v-if="linkNote.burst" :class="linkNote.burstBad ? 'text-error' : 'text-warning'">
-              {{ t("$vuetify.networkLatency.burst") }} {{ linkNote.burst }}
-            </span>
-          </div>
-          <div
-            v-else-if="estimate && !pingTitle"
-            class="profile-bigping__word"
-            :class="{ 'profile-bigping__word--link': !!profileChart?.link }"
-            @click="profileChart?.link && (qualityOpen = true)"
-          >
-            {{ pingWord }}
-            <template v-if="routeCount > 0 && routesSet > 1">
-              · {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
-            </template>
-            <template v-if="routeInternets">
-              · {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
-            </template>
-          </div>
-        </div>
+    <div class="profile-bigping" :class="{ 'profile-bigping--wg': !!wireGuardPing }">
+      <!-- Dedicated IP working: the ping through it, big; the relay's
+            under it (below), small. -->
+      <div v-if="wireGuardPing" class="profile-bigping__wg">
+        <!-- Click: check the tunnel again now. -->
+        <button
+          v-tooltip:top="t('$vuetify.title.profile.wireguard.checkAgain')"
+          type="button"
+          class="profile-bigping__wg-value profile-bigping__wg-check"
+          :class="[wireGuardPingClass, { 'profile-bigping__wg-check--busy': wireGuardChecking }]"
+          :disabled="wireGuardChecking"
+          @click.stop="wireGuardCheckNow"
+        >
+          {{ formatMs(wireGuardPing) }}
+          <v-progress-circular v-if="wireGuardChecking" indeterminate size="18" width="2" class="ms-2" />
+        </button>
+        <v-chip size="x-small" variant="tonal" prepend-icon="mdi-tunnel-outline" class="profile-bigping__wg-tag">
+          {{ t("$vuetify.title.profile.wireguard.short") }}
+        </v-chip>
+      </div>
+      <div v-if="wireGuardPing && wireGuardStatus.direct" class="profile-bigping__relay">
+        {{ t("$vuetify.title.profile.wireguard.relayDirect") }}
+      </div>
+      <div v-else-if="wireGuardPing" class="profile-bigping__relay">
+        <span>{{ t("$vuetify.title.profile.wireguard.relay") }}{{ wireGuardRelay ? ` ${wireGuardRelay}` : "" }}</span>
+        <ProfileEstimatedPing
+          bare
+          :profile-id="props.profile.id"
+          :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
+          :can-fix-lag="canFixLag"
+          :fixing-lag="fixingLag"
+          @fix-lag="fixLag"
+          @show-latency="showLatency"
+        />
+      </div>
+      <ProfileEstimatedPing
+        v-else
+        bare
+        :profile-id="props.profile.id"
+        :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
+        :can-fix-lag="canFixLag"
+        :fixing-lag="fixingLag"
+        @fix-lag="fixLag"
+        @show-latency="showLatency"
+      >
+      </ProfileEstimatedPing>
+      <!-- Loss or bursts right now take this line; else how it feels,
+            the routes and internets. -->
+      <div
+        v-if="linkNote && !pingTitle"
+        class="profile-bigping__word"
+        :class="{ 'profile-bigping__word--link': !!profileChart?.link }"
+        @click="profileChart?.link && (qualityOpen = true)"
+      >
+        <span v-if="linkNote.loss" :class="linkNote.lossBad ? 'text-error' : 'text-warning'">
+          {{ t("$vuetify.networkLatency.loss") }} {{ linkNote.loss }}
+        </span>
+        <template v-if="linkNote.loss"> · {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
+        <template v-if="linkNote.loss && linkNote.burst"> · </template>
+        <span v-if="linkNote.burst" :class="linkNote.burstBad ? 'text-error' : 'text-warning'">
+          {{ t("$vuetify.networkLatency.burst") }} {{ linkNote.burst }}
+        </span>
+      </div>
+      <div
+        v-else-if="estimate && !pingTitle"
+        class="profile-bigping__word"
+        :class="{ 'profile-bigping__word--link': !!profileChart?.link }"
+        @click="profileChart?.link && (qualityOpen = true)"
+      >
+        {{ pingWord }}
+        <template v-if="routeCount > 0 && routesSet > 1">
+          · {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
+        </template>
+        <template v-if="routeInternets">
+          · {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
+        </template>
+      </div>
+    </div>
   </DefineBigPing>
   <v-card
     v-if="!busyOnly || busy"
@@ -1114,8 +1114,8 @@ const routeSettingsText = computed(() => {
 
 .profile-card-subtitle {
   display: inline-flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.35rem;
 }
 
@@ -1179,13 +1179,13 @@ const routeSettingsText = computed(() => {
 
 .profile-card-desc__more {
   flex-shrink: 0;
+  cursor: pointer;
   margin-inline-start: 2px;
-  padding: 0;
   border: none;
   background: none;
-  font: inherit;
+  padding: 0;
   color: rgb(var(--v-theme-primary));
-  cursor: pointer;
+  font: inherit;
 }
 
 /* Body parts line up with the name (past the switch). */
@@ -1208,14 +1208,14 @@ const routeSettingsText = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  cursor: pointer;
   margin-bottom: 6px;
-  padding: 2px 0;
   border: none;
   background: none;
+  padding: 2px 0;
+  color: rgba(var(--v-theme-on-surface), 0.7);
   font: inherit;
   font-size: 0.8125rem;
-  color: rgba(var(--v-theme-on-surface), 0.7);
-  cursor: pointer;
 }
 
 .profile-conns__toggle--inline {
@@ -1230,10 +1230,10 @@ const routeSettingsText = computed(() => {
 }
 
 .profile-conns__count {
-  padding: 0 6px;
   border-radius: 999px;
-  font-size: 0.6875rem;
   background: rgba(var(--v-theme-on-surface), 0.08);
+  padding: 0 6px;
+  font-size: 0.6875rem;
 }
 
 /* The featured card's ping: large, a word under it. */
@@ -1250,8 +1250,8 @@ const routeSettingsText = computed(() => {
 .profile-chart-usage :deep(.live-chart__legend) {
   flex-direction: row;
   flex-wrap: wrap;
-  align-items: flex-end;
   justify-content: space-between;
+  align-items: flex-end;
 }
 
 /* The whole first row: the speeds on the left, Actual ping and Routes on
@@ -1263,8 +1263,8 @@ const routeSettingsText = computed(() => {
 /* After the session time, in its own text: same size, spacing and line. */
 .profile-chart-status {
   font-size: inherit;
-  letter-spacing: inherit;
   line-height: inherit;
+  letter-spacing: inherit;
 }
 
 .profile-chart-usage :deep(.live-chart__legend > .chart-header-legend) {
@@ -1274,12 +1274,12 @@ const routeSettingsText = computed(() => {
 .profile-bigping__wg-check {
   display: inline-flex;
   align-items: center;
-  padding: 0 4px;
+  cursor: pointer;
   margin-inline-start: -4px;
   border: none;
   border-radius: 8px;
   background: none;
-  cursor: pointer;
+  padding: 0 4px;
 }
 
 .profile-bigping__wg-check:hover:not(:disabled) {
@@ -1296,8 +1296,8 @@ const routeSettingsText = computed(() => {
   gap: 8px;
 }
 .profile-bigping__wg-value {
-  font-size: 1.75rem;
   font-weight: 500;
+  font-size: 1.75rem;
   line-height: 1.1;
 }
 .profile-card-title--ping .profile-bigping__wg-value {
@@ -1307,13 +1307,13 @@ const routeSettingsText = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
+  font-size: 0.8125rem;
 }
 .profile-bigping--wg .profile-bigping__relay :deep(.est-ping__value),
 .profile-card-title--ping .profile-bigping--wg .profile-bigping__relay :deep(.est-ping__value) {
-  font-size: 0.8125rem;
   font-weight: 600;
+  font-size: 0.8125rem;
 }
 
 .profile-bigping :deep(.est-ping) {
@@ -1325,8 +1325,8 @@ const routeSettingsText = computed(() => {
 }
 
 .profile-bigping :deep(.est-ping__value) {
-  font-size: 1.75rem;
   font-weight: 500;
+  font-size: 1.75rem;
   line-height: 1.1;
 }
 
@@ -1346,15 +1346,15 @@ const routeSettingsText = computed(() => {
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 0.8125rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
+  font-size: 0.8125rem;
 }
 
 .profile-also__dot {
-  width: 6px;
-  height: 6px;
   border-radius: 50%;
   background: rgb(var(--v-theme-success));
+  width: 6px;
+  height: 6px;
 }
 
 /* Speed or Proxying, in the ping's place and size. */
@@ -1368,8 +1368,8 @@ const routeSettingsText = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 2.25rem;
   font-weight: 500;
+  font-size: 2.25rem;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -1378,8 +1378,8 @@ const routeSettingsText = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), 0.6);
+  font-size: 0.75rem;
 }
 
 .profile-bigping__word--link {
@@ -1392,8 +1392,8 @@ const routeSettingsText = computed(() => {
 }
 
 .profile-bigping__word {
-  font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), 0.6);
+  font-size: 0.75rem;
 }
 
 /* The route line: You → servers → the game, each leg's ping on its dash. */
@@ -1403,11 +1403,11 @@ const routeSettingsText = computed(() => {
 
 .profile-route__meta {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px 12px;
-  min-height: 32px;
   margin-top: 8px;
+  min-height: 32px;
   font-size: 0.8125rem;
 }
 
@@ -1416,13 +1416,13 @@ const routeSettingsText = computed(() => {
 }
 
 .profile-menu__switch :deep(.v-list-item-title) {
-  font-size: 0.9375rem;
   font-weight: 500;
+  font-size: 0.9375rem;
 }
 
 .profile-menu__switch-control {
-  margin-inline-start: 16px;
   flex: 0 0 auto;
+  margin-inline-start: 16px;
 }
 
 /* The main card: Route Settings (and the data chip) stay in the top-right
@@ -1431,19 +1431,19 @@ const routeSettingsText = computed(() => {
   align-items: flex-start;
 }
 .profile-card--main > :deep(.v-card-item > .v-card-item__append) {
-  align-self: flex-start;
   flex-wrap: nowrap;
+  align-self: flex-start;
 }
 
 .profile-usage {
   display: inline-flex;
   align-items: center;
-  padding: 2px 10px;
   border-radius: 999px;
+  background: rgba(var(--v-theme-success), 0.14);
+  padding: 2px 10px;
+  color: rgb(var(--v-theme-success));
   font-size: 0.75rem;
   white-space: nowrap;
-  background: rgba(var(--v-theme-success), 0.14);
-  color: rgb(var(--v-theme-success));
 }
 
 .profile-usage :deep(*) {
@@ -1465,12 +1465,12 @@ const routeSettingsText = computed(() => {
   align-items: baseline;
   gap: 4px;
   margin-inline-end: 4px;
-  padding: 3px 10px;
   border-radius: 999px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+  padding: 3px 10px;
+  color: rgba(var(--v-theme-on-surface), 0.6);
   font-size: 0.75rem;
   white-space: nowrap;
-  background: rgba(var(--v-theme-on-surface), 0.08);
-  color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .profile-status--on {
@@ -1495,10 +1495,10 @@ const routeSettingsText = computed(() => {
 
 .profile-diagram__notice {
   position: absolute;
-  left: 0;
   bottom: 0;
-  max-width: calc(100% - 150px);
+  left: 0;
   z-index: 1;
+  max-width: calc(100% - 150px);
 }
 
 /* A wrapped notice keeps its icon on the first line, not between lines. */
@@ -1511,8 +1511,8 @@ const routeSettingsText = computed(() => {
 }
 
 .profile-preview-note__title {
-  text-transform: uppercase;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .profile-notice--upgrade {
