@@ -209,6 +209,14 @@ const titleCounts = computed(() => {
   }
   return counts;
 });
+/** Each title's data moved over its connections now (what it uses most). */
+const titleUsage = computed(() => {
+  const usage = new Map<string, number>();
+  for (const c of items.value) {
+    if (c.title_id) usage.set(c.title_id, (usage.get(c.title_id) ?? 0) + Math.abs(c.download) + Math.abs(c.upload));
+  }
+  return usage;
+});
 
 // The cards above open and close a title's group in the table. Vuetify keeps
 // which groups are open to itself and hands the group header its toggle and
@@ -242,7 +250,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
       </template>
       <div class="connections-page">
       <!-- Favorites and the apps on: a card opens its connections below. -->
-      <ConnectionTitleCards :counts="titleCounts" :is-open="isTitleOpen" @toggle="toggleTitleGroup" />
+      <ConnectionTitleCards :counts="titleCounts" :usage="titleUsage" :is-open="isTitleOpen" @toggle="toggleTitleGroup" />
       <!-- The connections, in a card of their own. Every row at once: the
            page scrolls, not the table. -->
       <v-card class="connections-table-card">

@@ -14,6 +14,8 @@ import { useFavoritePick } from "~/composables/useFavoritePick";
 const props = defineProps<{
   /** Connections per title id, as the table lists them. */
   counts: Map<string, number>;
+  /** Data moved per title id over its connections now. */
+  usage: Map<string, number>;
   /** Whether the table shows a title's connections. */
   isOpen: (titleId: string) => boolean;
 }>();
@@ -26,13 +28,36 @@ const { favoriteTitles } = useFavoriteTitles();
 const { startPicking } = useFavoritePick();
 const titleMenu = useTitleMenu();
 
+/** The most used first: a snapshot of the data moved per title, taken when the
+ * page opens and again every minute, so the order holds still in between. */
+const USAGE_REFRESH_MS = 60_000;
+const usageRank = shallowRef(new Map<string, number>());
+function refreshUsageRank() {
+  const titles = [...(store.titles ?? [])];
+  titles.sort(
+    (a, b) =>
+      (props.usage.get(b.id) ?? 0) - (props.usage.get(a.id) ?? 0) ||
+      Number(store.isTitleActive(b.id)) - Number(store.isTitleActive(a.id)),
+  );
+  usageRank.value = new Map(titles.map((title, i) => [title.id, i]));
+}
+const rankOf = (title: Title) => usageRank.value.get(title.id) ?? Number.MAX_SAFE_INTEGER;
+let usageTimer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  refreshUsageRank();
+  usageTimer = setInterval(refreshUsageRank, USAGE_REFRESH_MS);
+});
+onUnmounted(() => clearInterval(usageTimer));
+
 /** Favorites (pinned), then Active: the other apps and games that are on or
- * have connections, with + to turn one more on. */
+ * have connections, most used first, with + to turn one more on. */
 const sections = computed(() => {
   const pinned = new Set(favoriteTitles.value.map((title) => title.id));
-  const active = (store.titles ?? []).filter(
-    (title) => !pinned.has(title.id) && (store.isTitleActive(title.id) || (props.counts.get(title.id) ?? 0) > 0),
-  );
+  const active = (store.titles ?? [])
+    .filter(
+      (title) => !pinned.has(title.id) && (store.isTitleActive(title.id) || (props.counts.get(title.id) ?? 0) > 0),
+    )
+    .sort((a, b) => rankOf(a) - rankOf(b));
   const list: { key: "favorites" | "active"; label: string; titles: Title[] }[] = [];
   if (favoriteTitles.value.length) {
     list.push({ key: "favorites", label: t("$vuetify.navigation.favorites"), titles: favoriteTitles.value });
@@ -42,25 +67,19 @@ const sections = computed(() => {
 });
 
 /** Four cards a section at most, so the page stays about connections: the
- * busiest first (connections, then on), the rest behind a "+N" card that
- * opens the whole section. Active's + takes one of the four. */
+ * most used first; the rest sit behind "Show N more", which opens the
+ * section with them grown in below. Active's + takes one of the four. */
 const MAX_CARDS = 4;
 const expanded = ref(new Set<string>());
 function shown(section: { key: string; titles: Title[] }) {
   const room = MAX_CARDS - (section.key === "active" ? 1 : 0);
   const open = expanded.value.has(section.key);
-  if (section.titles.length <= room) return { titles: section.titles, hidden: [] as Title[], open: false };
-  if (open) return { titles: section.titles, hidden: [] as Title[], open: true };
-  const rank = (title: Title) => ((props.counts.get(title.id) ?? 0) > 0 ? 2 : store.isTitleActive(title.id) ? 1 : 0);
-  // Stable: the user's own order within the same rank.
-  const sorted = section.titles.map((title, i) => ({ title, i })).sort((a, b) => rank(b.title) - rank(a.title) || a.i - b.i);
-  const visible = sorted.slice(0, room - 1).map((x) => x.title);
-  const keep = new Set(visible.map((title) => title.id));
-  return {
-    titles: section.titles.filter((title) => keep.has(title.id)),
-    hidden: section.titles.filter((title) => !keep.has(title.id)),
-    open: false,
-  };
+  if (section.titles.length <= room) return { titles: section.titles, hidden: [] as Title[], more: false, open: false };
+  const top = [...section.titles].sort((a, b) => rankOf(a) - rankOf(b)).slice(0, room - 1);
+  const keep = new Set(top.map((title) => title.id));
+  const visible = section.titles.filter((title) => keep.has(title.id));
+  const hidden = section.titles.filter((title) => !keep.has(title.id));
+  return { titles: open ? [...visible, ...hidden] : visible, hidden, more: !open, open };
 }
 const views = computed(() => sections.value.map((section) => ({ ...section, view: shown(section) })));
 function setExpanded(key: string, open: boolean) {
@@ -86,6 +105,7 @@ function open(title: Title, event?: Event) {
   <template v-for="section in views" :key="section.key">
     <div class="ctc__head text-subtitle-2 text-medium-emphasis">{{ section.label }}</div>
     <v-row dense class="ctc">
+      <TransitionGroup name="ctc-grow">
       <v-col
         v-for="title in section.view.titles"
         :key="title.id"
@@ -123,8 +143,9 @@ function open(title: Title, event?: Event) {
           </v-list-item>
         </v-card>
       </v-col>
+      </TransitionGroup>
       <!-- More than fit: their icons and "+N", which opens the section. -->
-      <v-col v-if="section.view.hidden.length" cols="12" sm="6" lg="4" xl="3">
+      <v-col v-if="section.view.more" cols="12" sm="6" lg="4" xl="3">
         <button type="button" class="ctc__add ctc__more" @click="setExpanded(section.key, true)">
           <span class="ctc__stack">
             <TitleAvatar
@@ -138,18 +159,19 @@ function open(title: Title, event?: Event) {
           <span class="text-body-1">{{ t("$vuetify.connections.showMore", localDigits(section.view.hidden.length)) }}</span>
         </button>
       </v-col>
+      <!-- Active: + picks one more app or game to turn on. Opened, it comes
+           before Show less. -->
+      <v-col v-if="section.key === 'active'" cols="12" sm="6" lg="4" xl="3">
+        <button type="button" class="ctc__add" @click="startPicking('active')">
+          <span class="ctc__add-icon"><v-icon icon="mdi-plus" size="20" /></span>
+          <span class="text-body-1">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
+        </button>
+      </v-col>
       <!-- Opened: back to four. -->
       <v-col v-if="section.view.open" cols="12" sm="6" lg="4" xl="3">
         <button type="button" class="ctc__add" @click="setExpanded(section.key, false)">
           <span class="ctc__add-icon"><v-icon icon="mdi-chevron-up" size="20" /></span>
           <span class="text-body-1">{{ t("$vuetify.connections.showLess") }}</span>
-        </button>
-      </v-col>
-      <!-- Active: + picks one more app or game to turn on. -->
-      <v-col v-if="section.key === 'active'" cols="12" sm="6" lg="4" xl="3">
-        <button type="button" class="ctc__add" @click="startPicking('active')">
-          <span class="ctc__add-icon"><v-icon icon="mdi-plus" size="20" /></span>
-          <span class="text-body-1">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
         </button>
       </v-col>
     </v-row>
@@ -167,6 +189,25 @@ function open(title: Title, event?: Event) {
 
 .ctc__pin {
   opacity: 0.6;
+}
+
+/* Cards opened from "Show more" grow down, and fold back up when closed. */
+.ctc-grow-enter-active,
+.ctc-grow-leave-active {
+  overflow: hidden;
+  max-height: 140px;
+  transition:
+    max-height 0.28s ease,
+    padding 0.28s ease,
+    opacity 0.2s ease;
+}
+
+.ctc-grow-enter-from,
+.ctc-grow-leave-to {
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  opacity: 0;
 }
 
 /* Off: the card half grey, its icon too. */
