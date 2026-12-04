@@ -695,7 +695,15 @@ onBeforeUnmount(() => {
 }
 
 .qa-fav-row--dragging {
-  opacity: 0.28;
+  opacity: 0.5;
+  background: transparent !important;
+  box-shadow: none;
+  outline: 1.5px dashed rgb(var(--v-theme-on-surface));
+  outline-offset: -1.5px;
+}
+
+.qa-fav-row--dragging > * {
+  visibility: hidden;
 }
 
 .qa-fav-move {
