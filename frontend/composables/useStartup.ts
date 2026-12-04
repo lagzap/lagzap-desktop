@@ -356,7 +356,15 @@ export function useStartup() {
       await store.initialize(undefined, {
         startProxy: settings.value.activeOnStart !== false,
       });
-    } catch {
+    } catch (e) {
+      // A failed start stays on the start screen with Retry; it never opens the app.
+      if (store.startupCanceled) {
+        return;
+      }
+      console.error("startup failed:", e);
+      describeError(e);
+      store.loading = false;
+      store.error = true;
       return;
     }
     if (store.startupCanceled) {
@@ -368,7 +376,12 @@ export function useStartup() {
         await router.replace({ name: "index" });
       }
     } else {
+      // Not ready and no error raised: a failed start, not an open app.
       store.loading = false;
+      if (!store.isReady) {
+        errorStatusText.value = errorStatusText.value || t("$vuetify.startService.serverUnreachable");
+        store.error = true;
+      }
     }
   }
 
