@@ -6,8 +6,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 
 ## [Unreleased]
 
+### Added
+- Each internet can have its own speed cap in Bandwidth Control.
+- The free trial offer shows Discord and your browsers, so you can turn them on while you log in.
+
 ### Changed
 - Apps that go through LagZap can now have a speed cap too.
+- Connections shows your most used apps first.
+
+### Fixed
+- When starting fails, the app stays on the start screen with Retry instead of opening.
 - The update notice can be minimized.
 - Without internet the app no longer signs you out; it keeps trying to connect in the background.
 - Improvements and bug fixes.

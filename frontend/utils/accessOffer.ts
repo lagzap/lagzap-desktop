@@ -55,3 +55,46 @@ export function loginExpiry(expiresAt: string | null | undefined, nowMs: number)
   const ms = expiresAt ? Date.parse(expiresAt) : NaN;
   return Number.isFinite(ms) ? ms : nowMs + 10 * 60_000;
 }
+
+/** The browser category: its slug, or its English name ("Browsers" on the chips). */
+export const BROWSER_CATEGORY_SLUGS = ["browser", "browsers"];
+
+interface TitleLike {
+  name?: Record<string, string> | null;
+  categories?: ({ slug?: string; name?: Record<string, string> | null } | null)[] | null;
+}
+
+/** The Discord title: one of its names is "discord" (as on the Home screen). */
+export function isDiscordTitle(title: TitleLike): boolean {
+  return Object.values(title.name ?? {}).some((name) => name.trim().toLowerCase() === "discord");
+}
+
+/** The program file names (lower case) a profile's rule sends: the apps.windows
+ * process_name lists of its entries. Bad JSON gives none. */
+export function ruleProgramNames(rule: string | null | undefined): string[] {
+  if (!rule) return [];
+  let parsed: any;
+  try {
+    parsed = JSON.parse(rule);
+  } catch {
+    return [];
+  }
+  const names = new Set<string>();
+  for (const entry of Array.isArray(parsed?.entries) ? parsed.entries : []) {
+    const list = entry?.apps?.windows?.process_name;
+    if (!Array.isArray(list)) continue;
+    for (const name of list) {
+      if (typeof name === "string" && name.trim()) names.add(name.trim().toLowerCase());
+    }
+  }
+  return [...names];
+}
+
+/** A title in the browser category. */
+export function isBrowserTitle(title: TitleLike): boolean {
+  return (title.categories ?? []).some((category) => {
+    if (!category) return false;
+    const english = (category.name?.en ?? "").trim().toLowerCase();
+    return BROWSER_CATEGORY_SLUGS.includes(category.slug ?? "") || english === "browsers";
+  });
+}

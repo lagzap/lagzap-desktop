@@ -43,6 +43,9 @@ const routes = ref<AppRoute[]>([]);
  * Go captures them and routes them into the config's tunnel. */
 const tunnels = ref<AppTunnel[]>([]);
 const apps = shallowRef<AppTraffic[]>([]);
+/** The latest per-app snapshot, for pages outside Bandwidth Control (streams only
+ * while watchBandwidth is on). */
+export const liveAppTraffic = apps;
 /** Each internet's download now, today and this month (LagZap's relays
  * included). */
 const internets = shallowRef<InternetTraffic[]>([]);
