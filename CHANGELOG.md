@@ -13,10 +13,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 ### Changed
 - Apps that go through LagZap can now have a speed cap too.
 - Connections shows your most used apps first.
+- Plans: each plan card now has its own fixed route level, and Easy Lobby is listed only on Ultimate.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.
 - The update notice can be minimized.
+- The update notice is now easy to read in the light theme.
+- The beta and free trial offer no longer shows when you already have a plan.
 - Without internet the app no longer signs you out; it keeps trying to connect in the background.
 - Improvements and bug fixes.
 

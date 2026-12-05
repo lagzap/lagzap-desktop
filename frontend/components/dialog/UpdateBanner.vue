@@ -24,6 +24,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
     <v-btn
       v-if="active && minimized"
       class="update-fab"
+      theme="dark"
       rounded="lg"
       elevation="8"
       :prepend-icon="ready ? 'mdi-update' : 'mdi-download-outline'"
@@ -38,6 +39,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
     :timeout="-1"
     location="bottom start"
     rounded="lg"
+    theme="dark"
     class="update-banner"
     content-class="update-banner__content"
   >
@@ -92,14 +94,17 @@ const percent = computed(() => Math.round(progress.value ?? 0));
   </v-dialog>
 </template>
 
-<style scoped>
-.update-banner :deep(.update-banner__content),
-.update-banner :deep(.v-snackbar__wrapper) {
-  /* Dark glass in both themes: 70% black, blurred. */
-  background: rgba(0, 0, 0, 0.7) !important;
+<style>
+/* Unscoped: the snackbar is teleported, so a scoped selector can miss it. */
+.v-snackbar__wrapper.update-banner__content {
+  /* Dark glass in both themes: 75% black, blurred. */
+  background: rgba(0, 0, 0, 0.75) !important;
   color: #fff !important;
   backdrop-filter: blur(10px);
 }
+</style>
+
+<style scoped>
 .update-banner__body {
   flex: 1;
   min-width: 220px;
@@ -110,7 +115,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
   inset-inline-start: 16px;
   bottom: 16px;
   z-index: 2400;
-  background: rgba(0, 0, 0, 0.7) !important;
+  background: rgba(0, 0, 0, 0.75) !important;
   color: #fff !important;
   backdrop-filter: blur(10px);
 }

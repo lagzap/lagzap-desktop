@@ -13,6 +13,7 @@ import {
   discordWait,
   loginExpiry,
 } from "~/utils/accessOffer";
+import { usePlanAccess } from "~/composables/usePlanAccess";
 
 // The beta or free trial through LagZap's Discord. The server decides
 // everything (coordinator/access_offer.go): the app asks for the Discord login,
@@ -69,8 +70,15 @@ function stopWaiting() {
   poll = undefined;
 }
 
+/** The plan as usePlanAccess last gave it: "loading" until it is known. */
+const planStatus = ref("loading");
+const planActive = ref(false);
+/** The offer can be taken: the server allows it and no plan is running
+ * (the server refuses a user who has one). */
+const offerOpen = computed(() => canStartOffer(offer.value) && planStatus.value !== "loading" && !planActive.value);
+
 function maybeAutoOpen() {
-  if (!autoOpened && canStartOffer(offer.value)) {
+  if (!autoOpened && offerOpen.value) {
     autoOpened = true;
     screenOpen.value = true;
   }
@@ -79,6 +87,17 @@ function maybeAutoOpen() {
 export function useAccessOffer() {
   if (!listening) {
     listening = true;
+    const plan = usePlanAccess();
+    watch(
+      [plan.status, plan.active],
+      ([status, active]) => {
+        planStatus.value = status;
+        planActive.value = active;
+        if (active && !login.value) screenOpen.value = false;
+        maybeAutoOpen();
+      },
+      { immediate: true },
+    );
     Events.On("access-offer", ({ data }) => {
       serviceOffer.value = ((Array.isArray(data) ? data[0] : data) as AccessOffer | null) ?? null;
       settleLogin();
@@ -132,7 +151,7 @@ export function useAccessOffer() {
   }
 
   /** "Get a free trial with Discord" can be shown. */
-  const open = computed(() => canStartOffer(offer.value));
+  const open = offerOpen;
   const waiting = computed(() => !!login.value);
 
   /** Asks for a new Discord login (each try gets its own, valid once) and

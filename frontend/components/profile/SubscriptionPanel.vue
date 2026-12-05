@@ -67,11 +67,11 @@ const upgradeLabel = computed(() =>
     </div>
     <div v-else class="text-body-2">{{ t(`$vuetify.profile.inactive.${plan.status.value}`) }}</div>
 
-    <div class="d-flex flex-wrap ga-2 mt-1">
+    <div class="subscription__actions mt-1">
       <v-btn
         v-if="offerOpen"
         variant="flat"
-        color="on-surface"
+        color="primary"
         rounded="lg"
         prepend-icon="mdi-gift-outline"
         @click="screenOpen = true"
@@ -104,5 +104,13 @@ const upgradeLabel = computed(() =>
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
+}
+.subscription__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.subscription__actions > .v-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 </style>

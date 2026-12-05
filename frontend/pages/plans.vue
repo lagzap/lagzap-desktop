@@ -39,8 +39,9 @@ const money = (minor: number) => formatMoney(minor, code.value, digits.value, tr
 const BY_LEVEL = new Set(["max_internets", "routes"]);
 const NOT_CHOSEN = new Set([...BY_LEVEL, "devices"]);
 /** Fair use is private: the server sets it from the plan and internets, so
- * it is never shown or chosen here. */
-const HIDDEN_OPTIONS = new Set(["fair_traffic"]);
+ * it is never shown or chosen here. The route level is the plan's own: each
+ * card is one level, so it is not picked on the card either. */
+const HIDDEN_OPTIONS = new Set(["fair_traffic", "max_hops"]);
 /** The most popular route level gets the ribbon. */
 const POPULAR_LEVEL = 2;
 
@@ -96,9 +97,10 @@ function cardOptions(plan: PricingPlan): Record<string, number> {
   return out;
 }
 
-/** The plan's route level: as picked when it sells levels, else its own. */
+/** The plan's own route level: what its route level option includes, else
+ * its limit. */
 function levelOf(plan: PricingPlan): number {
-  const v = planChoices(plan).max_hops ?? planLimit(plan, "max_hops");
+  const v = plan.options?.find((o) => o.option === "max_hops")?.included ?? planLimit(plan, "max_hops");
   return Math.min(3, Math.max(1, v || 1));
 }
 
@@ -122,7 +124,7 @@ function pickInitial() {
   let n = mine ? (seatsOption(mine)?.included ?? mine.seats) : sizes[0];
   if (need?.option === "seats") n = need.value;
   seats.value = sizes.find((s) => s >= n) ?? sizes[sizes.length - 1];
-  if (need && need.option !== "seats") {
+  if (need && need.option !== "seats" && !HIDDEN_OPTIONS.has(need.option)) {
     const plan = planFor(plans.value, need.option, need.value);
     const opt = plan?.options?.find((o) => o.option === need.option);
     if (plan && opt && need.value > opt.included) {

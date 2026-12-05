@@ -1507,7 +1507,7 @@ watch(
             <template #activator="{ props: menuProps }">
               <v-card
                 v-bind="menuProps"
-                variant="outlined"
+                variant="flat"
                 rounded="lg"
                 class="play-from__loc title-outlined flex-grow-0"
                 @click="quickOpen = true"

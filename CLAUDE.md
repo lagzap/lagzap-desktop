@@ -6,6 +6,11 @@
   ask to commit lagzap and tag a new version. After the person confirms, do
   both, then point the desktop app at that version (`go get
   github.com/lagzap/lagzap@<tag>`) before continuing here.
+- "Tag" means tag lagzap, not this repo. The next tag is `v0.1.10-beta.N`, one
+  past the highest on the remote (`git ls-remote --tags origin`). Push the tag,
+  point this app at it, then commit and push this repo to `dev` with no tag of
+  its own. Tag the desktop repo only when the person asks for a desktop
+  release.
 
 ## Changelog
 
