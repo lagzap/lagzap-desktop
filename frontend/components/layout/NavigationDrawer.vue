@@ -52,6 +52,18 @@ function toggleSpeedPinned(event: MouseEvent) {
   event.preventDefault();
   speedPinned.value = !speedPinned.value;
 }
+// A data sync step failing and being retried: a spinner in the main
+// switch's knob, and the switch's tooltip says why. The switch still works.
+const syncText = computed(() => {
+  if (!store.appReady || !store.syncProblem) return "";
+  return t(store.syncProblem.failed ? "$vuetify.service.syncFailed" : "$vuetify.service.syncRetrying");
+});
+const switchLoading = computed(() =>
+  store.ndisToggling ? true : syncText.value ? "warning" : false
+);
+const switchTooltip = computed(
+  () => syncText.value || t(store.ndisRunning ? "$vuetify.accountStatus.running" : "$vuetify.accountStatus.paused")
+);
 async function onRoutingToggle(wantOn: boolean | null) {
   if (wantOn == null || wantOn === store.ndisRunning || store.ndisToggling) return;
   try {
@@ -178,14 +190,15 @@ async function confirmExit(restart: boolean) {
               <!-- LagZap's main switch: running, or paused (everything goes
                    direct). -->
               <v-switch
-                v-tooltip:bottom="t(store.ndisRunning ? '$vuetify.accountStatus.running' : '$vuetify.accountStatus.paused')"
+                v-tooltip:bottom="switchTooltip"
                 :model-value="store.ndisRunning"
                 hide-details
                 density="compact"
                 :color="store.error ? 'red' : 'green'"
                 :disabled="!store.serviceReady || store.loading || store.ndisToggling"
-                :loading="store.ndisToggling"
+                :loading="switchLoading"
                 :aria-label="t(store.ndisRunning ? '$vuetify.accountStatus.running' : '$vuetify.accountStatus.paused')"
+                :aria-description="syncText || undefined"
                 class="nav-main-switch flex-grow-0"
                 @update:model-value="onRoutingToggle"
               />

@@ -101,6 +101,12 @@ export type NetworkFailureKind =
 
 /** Classify dial/proxy/fetch failures that have no useful HTTP status. */
 export function getNetworkFailureKind(error: unknown): NetworkFailureKind | null {
+  // The server answered: a 4xx is its verdict (wrong code, bad input), not a
+  // network failure, even though fetch names every failed request FetchError.
+  const status = getHttpStatus(error);
+  if (status != null && status < 500) {
+    return null;
+  }
   const text = getErrorRawText(error);
   const name =
     error && typeof error === "object"
@@ -144,7 +150,7 @@ export function getNetworkFailureKind(error: unknown): NetworkFailureKind | null
   }
 
   // No HTTP status and empty/useless message → treat as unreachable.
-  if (getHttpStatus(error) == null) {
+  if (status == null) {
     const code = getErrorCode(error);
     if (!code || code === "An error occurred" || /^unknown$/i.test(code)) {
       return "unreachable";

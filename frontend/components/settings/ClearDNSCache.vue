@@ -1,34 +1,48 @@
 <script lang="ts" setup>
-import { useLocale, useTheme } from 'vuetify'
+import { useLocale } from 'vuetify'
 import { ClearDNSCache } from '~/bindings/github.com/lagzap/lagzap-desktop/service';
+import SettingRow from '~/components/settings/SettingRow.vue'
+import { displayAlert } from '~/composables/alert'
 
 const locale = useLocale()
 const { t } = locale
-const theme = useTheme()
+
+const state = ref<'idle' | 'clearing' | 'cleared'>('idle')
+let resetTimer: ReturnType<typeof setTimeout> | undefined
 
 async function clearCache() {
-  await ClearDNSCache();
+  if (state.value === 'clearing') return
+  clearTimeout(resetTimer)
+  state.value = 'clearing'
+  try {
+    await ClearDNSCache()
+    state.value = 'cleared'
+    displayAlert(t('$vuetify.settings.clearDNSCacheDone'), 'success', 2500)
+    resetTimer = setTimeout(() => (state.value = 'idle'), 2500)
+  } catch (error) {
+    state.value = 'idle'
+    const detail = error instanceof Error ? error.message : String(error ?? '')
+    const text = t('$vuetify.settings.clearDNSCacheFailed')
+    displayAlert(detail ? `${text}: ${detail}` : text, 'error', 5000)
+  }
 }
+
+onBeforeUnmount(() => clearTimeout(resetTimer))
 </script>
 
 <template>
-  <v-card
-    :title="t('$vuetify.settings.DNSCache')"
-    flat
-    class="mt-3 bg-transparent"
-    max-width="500"
+  <SettingRow
+    :label="t('$vuetify.settings.DNSCache')"
+    :hint="t('$vuetify.settings.clearDNSCacheDescription')"
   >
-    <v-card-text class="pb-0">
-      <v-card-subtitle class="px-0 my-3 text-wrap">
-        {{ t('$vuetify.settings.clearDNSCacheDescription') }}
-      </v-card-subtitle>
-
-      <v-btn
-        variant="tonal"
-        color="default"
-        class="mb-3"
-        @click="clearCache"
-      >{{ t('$vuetify.settings.clearDNSCacheButton') }}</v-btn>
-    </v-card-text>
-  </v-card>
+    <v-btn
+      variant="tonal"
+      size="small"
+      :loading="state === 'clearing'"
+      :prepend-icon="state === 'cleared' ? 'mdi-check' : undefined"
+      @click="clearCache"
+    >
+      {{ state === 'cleared' ? t('$vuetify.settings.clearDNSCacheCleared') : t('$vuetify.settings.clearDNSCacheButton') }}
+    </v-btn>
+  </SettingRow>
 </template>

@@ -9,8 +9,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 ### Added
 - Each internet can have its own speed cap in Bandwidth Control.
 - The free trial offer shows Discord and your browsers, so you can turn them on while you log in.
+- More internet ping targets to choose from.
 
 ### Changed
+- Settings has a new layout with clear sections and a search box.
 - Apps that go through LagZap can now have a speed cap too.
 - Connections shows your most used apps first.
 - Plans: each plan card now has its own fixed route level, and Easy Lobby is listed only on Ultimate.

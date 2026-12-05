@@ -1,5 +1,7 @@
 <script lang="ts" setup>
 import { useLocale, useTheme } from 'vuetify'
+import SettingRow from '~/components/settings/SettingRow.vue'
+import SettingSwitch from '~/components/settings/SettingSwitch.vue'
 
 const locale = useLocale()
 const { t } = locale
@@ -9,18 +11,11 @@ const { settings, setGpuAcceleration } = useSettings(locale, theme)
 </script>
 
 <template>
-  <v-card
-    :title="t('$vuetify.settings.other.otherSettings')"
-    flat
-    class="mt-3 bg-transparent"
-    max-width="500"
-  >
-    <v-card-text class="pb-0">
-      <v-checkbox
-        :label="t('$vuetify.settings.other.disableGPUAcceleration')"
-        :model-value="!settings.gpuAcceleration"
-        @update:model-value="setGpuAcceleration(!$event)"
-      />
-    </v-card-text>
-  </v-card>
+  <SettingRow :label="t('$vuetify.settings.other.disableGPUAcceleration')">
+    <SettingSwitch
+      :model-value="!settings.gpuAcceleration"
+      :aria-label="t('$vuetify.settings.other.disableGPUAcceleration')"
+      @update:model-value="(value) => setGpuAcceleration(!value)"
+    />
+  </SettingRow>
 </template>

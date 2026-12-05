@@ -1,12 +1,15 @@
 <script lang="ts" setup>
 import { useLocale } from 'vuetify'
+import SettingRow from '~/components/settings/SettingRow.vue'
+import SettingSection from '~/components/settings/SettingSection.vue'
+import SettingSegmented from '~/components/settings/SettingSegmented.vue'
+import SettingSwitch from '~/components/settings/SettingSwitch.vue'
 import type {
   RouteAccuracySetting,
   RouteIPSetting,
   RouteProtocolSetting,
 } from '~/composables/useSettings'
 import {
-  DEFAULT_INTERNET_PING_TARGET,
   INTERNET_PING_TARGET_BEST,
   INTERNET_PING_TARGETS,
   internetPingTargetLabel,
@@ -47,11 +50,16 @@ const {
 } = useSettings(locale)
 
 const accuracyItems = computed(() =>
-  getRouteAccuracyOptions().map((item) => ({
-    value: item.value,
-    text: t(`$vuetify.settings.route.accuracy.${item.value}`),
-    props: { disabled: !allowedAccuracy(item.value as RouteAccuracySetting) },
-  }))
+  getRouteAccuracyOptions().map((item) => {
+    const value = item.value as RouteAccuracySetting
+    const allowed = allowedAccuracy(value)
+    return {
+      value,
+      title: t(`$vuetify.settings.route.accuracy.${value}`),
+      disabled: !allowed,
+      locked: !allowed,
+    }
+  })
 )
 
 const protocolItems = computed(() =>
@@ -81,111 +89,151 @@ const internetPingTargetItems = computed(() => [
 </script>
 
 <template>
-  <v-card
+  <SettingSection
+    id="routing"
     :title="t('$vuetify.settings.route.routeSettings')"
-    flat
-    class="mt-3 bg-transparent"
-    max-width="500"
   >
-    <v-card-text class="pb-0">
-      <v-card-subtitle class="px-0 my-3">
-        {{ t('$vuetify.settings.route.routeOptimizationAccuracy') }}
-      </v-card-subtitle>
-      <v-select
+    <SettingRow :label="t('$vuetify.settings.route.routeOptimizationAccuracy')">
+      <SettingSegmented
         :model-value="shownAccuracy"
         :items="accuracyItems"
-        item-value="value"
-        item-title="text"
-        :label="t('$vuetify.settings.route.accuracy.label')"
-        density="comfortable"
-        variant="outlined"
-        @update:model-value="setRouteAccuracy($event as RouteAccuracySetting)"
+        :aria-label="t('$vuetify.settings.route.accuracy.label')"
+        @update:model-value="setRouteAccuracy"
       />
-      <v-card-subtitle class="px-0 my-3">
-        {{ t('$vuetify.settings.route.optimizeProtocol') }}
-      </v-card-subtitle>
-      <v-row dense>
-        <v-col>
-          <v-select
-            :model-value="settings.routeProtocol"
-            :items="protocolItems"
-            item-value="value"
-            item-title="title"
-            :label="t('$vuetify.settings.route.networkProtocol')"
-            density="comfortable"
-            variant="outlined"
-            class="mb-4"
-            @update:model-value="setRouteProtocol($event as RouteProtocolSetting)"
-          />
-        </v-col>
-        <v-col>
-          <v-select
-            :model-value="settings.routeIp"
-            :items="ipItems"
-            item-value="value"
-            item-title="title"
-            :label="t('$vuetify.settings.route.ipVersion')"
-            density="comfortable"
-            variant="outlined"
-            class="mb-4"
-            @update:model-value="setRouteIp($event as RouteIPSetting)"
-          />
-        </v-col>
-      </v-row>
+    </SettingRow>
 
-      <v-checkbox
+    <SettingRow :label="t('$vuetify.settings.route.networkProtocol')">
+      <v-select
+        :model-value="settings.routeProtocol"
+        :items="protocolItems"
+        item-value="value"
+        item-title="title"
+        density="compact"
+        variant="solo-filled"
+        flat
         hide-details
-        class="mb-1"
-        :label="t('$vuetify.settings.route.realTimeOptimization')"
+        class="setting-select"
+        :aria-label="t('$vuetify.settings.route.networkProtocol')"
+        @update:model-value="setRouteProtocol($event as RouteProtocolSetting)"
+      />
+    </SettingRow>
+
+    <SettingRow :label="t('$vuetify.settings.route.ipVersion')">
+      <v-select
+        :model-value="settings.routeIp"
+        :items="ipItems"
+        item-value="value"
+        item-title="title"
+        density="compact"
+        variant="solo-filled"
+        flat
+        hide-details
+        class="setting-select"
+        :aria-label="t('$vuetify.settings.route.ipVersion')"
+        @update:model-value="setRouteIp($event as RouteIPSetting)"
+      />
+    </SettingRow>
+
+    <SettingRow :label="t('$vuetify.settings.route.realTimeOptimization')">
+      <SettingSwitch
         :model-value="basicPlan ? false : settings.realtimeOptimization"
+        :aria-label="t('$vuetify.settings.route.realTimeOptimization')"
         :disabled="basicPlan"
         @update:model-value="setRealtimeOptimization"
       />
-      <div v-if="basicPlan" class="d-flex align-center ga-2 mb-3 text-caption text-medium-emphasis">
-        <v-icon icon="mdi-lock" size="14" />
-        <span class="flex-grow-1">{{ t('$vuetify.settings.route.basicLimit') }}</span>
-        <v-btn size="x-small" variant="tonal" color="amber" prepend-icon="mdi-cart-outline" @click="unlockAdvanced">
-          {{ t('$vuetify.plan.unlock') }}
-        </v-btn>
-      </div>
-      <v-checkbox
-        class="mb-4"
-        :label="t('$vuetify.settings.route.proxyDnsRequests')"
-        :hint="t('$vuetify.settings.route.proxyDnsRequestsHint')"
-        persistent-hint
+      <template
+        v-if="basicPlan"
+        #below
+      >
+        <div class="setting-lock">
+          <v-icon
+            icon="mdi-lock"
+            size="13"
+          />
+          <span class="setting-lock__text">
+            {{ t('$vuetify.settings.route.basicLimit') }}
+          </span>
+          <v-btn
+            size="x-small"
+            variant="tonal"
+            color="amber"
+            prepend-icon="mdi-cart-outline"
+            class="setting-lock__btn"
+            @click="unlockAdvanced"
+          >
+            {{ t('$vuetify.plan.unlock') }}
+          </v-btn>
+        </div>
+      </template>
+    </SettingRow>
+
+    <SettingRow
+      :label="t('$vuetify.settings.route.proxyDnsRequests')"
+      :hint="t('$vuetify.settings.route.proxyDnsRequestsHint')"
+    >
+      <SettingSwitch
         :model-value="settings.proxyDnsRequests"
+        :aria-label="t('$vuetify.settings.route.proxyDnsRequests')"
         @update:model-value="setProxyDnsRequests"
       />
+    </SettingRow>
 
-      <v-checkbox
-        class="mb-4"
-        :label="t('$vuetify.settings.route.allowLocalRoutes')"
-        :hint="t('$vuetify.settings.route.allowLocalRoutesHint')"
-        persistent-hint
+    <SettingRow
+      :label="t('$vuetify.settings.route.allowLocalRoutes')"
+      :hint="t('$vuetify.settings.route.allowLocalRoutesHint')"
+    >
+      <SettingSwitch
         :model-value="settings.allowLocalRoutes"
-        @update:model-value="setAllowLocalRoutes(!!$event)"
+        :aria-label="t('$vuetify.settings.route.allowLocalRoutes')"
+        @update:model-value="setAllowLocalRoutes"
       />
+    </SettingRow>
 
+    <SettingRow :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')">
       <v-select
         :model-value="settings.internetPingTarget"
         :items="internetPingTargetItems"
         item-value="value"
         item-title="title"
-        :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
-        density="comfortable"
-        variant="outlined"
-        class="mb-4"
+        density="compact"
+        variant="solo-filled"
+        flat
+        hide-details
+        class="setting-select"
+        :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
         @update:model-value="setInternetPingTarget($event as InternetPingTargetId)"
       />
+    </SettingRow>
 
-      <v-checkbox
-        class="mb-4"
-        :label="t('$vuetify.settings.route.gamingPriority')"
-        :hint="t('$vuetify.settings.route.gamingPriorityHint')"
-        persistent-hint
+    <SettingRow
+      :label="t('$vuetify.settings.route.gamingPriority')"
+      :hint="t('$vuetify.settings.route.gamingPriorityHint')"
+    >
+      <SettingSwitch
         :model-value="settings.gamingPriority"
+        :aria-label="t('$vuetify.settings.route.gamingPriority')"
         @update:model-value="setGamingPriority"
       />
-    </v-card-text>
-  </v-card>
+    </SettingRow>
+  </SettingSection>
 </template>
+
+<style scoped>
+.setting-lock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.setting-lock__text {
+  flex: 1 1 auto;
+}
+
+.setting-lock__btn {
+  letter-spacing: normal;
+  text-transform: none;
+}
+</style>

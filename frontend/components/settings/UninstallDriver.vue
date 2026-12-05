@@ -1,6 +1,7 @@
 <script lang="ts" setup>
-import { useLocale, useTheme } from 'vuetify'
+import { useLocale } from 'vuetify'
 import { UninstallDriver } from '~/bindings/github.com/lagzap/lagzap-desktop/service';
+import SettingRow from '~/components/settings/SettingRow.vue'
 
 const locale = useLocale()
 const { t } = locale
@@ -21,25 +22,17 @@ function confirmUninstall() {
 </script>
 
 <template>
-  <v-card
-    :title="t('$vuetify.settings.uninstallDriver')"
-    flat
-    class="mt-3 bg-transparent"
-    max-width="500"
+  <SettingRow
+    :label="t('$vuetify.settings.uninstallDriver')"
+    :hint="t('$vuetify.settings.uninstallDriverDescription')"
   >
-    <v-card-text class="pb-0">
-      <v-card-subtitle class="px-0 my-3 text-wrap">
-        {{ t('$vuetify.settings.uninstallDriverDescription') }}
-      </v-card-subtitle>
-
-      <v-btn
-        variant="tonal"
-        color="error"
-        class="mb-3"
-        :loading="uninstallingDriver"
-        @click="confirmUninstall"
-      >{{ t('$vuetify.settings.uninstallDriverButton') }}</v-btn>
-    </v-card-text>
+    <v-btn
+      variant="tonal"
+      size="small"
+      color="error"
+      :loading="uninstallingDriver"
+      @click="confirmUninstall"
+    >{{ t('$vuetify.settings.uninstallDriverButton') }}</v-btn>
 
     <v-dialog v-model="showDisclaimer" max-width="500" persistent>
       <v-card>
@@ -47,22 +40,22 @@ function confirmUninstall() {
           <v-icon icon="mdi-alert-circle" class="me-2" />
           {{ t('$vuetify.settings.uninstallDriverDisclaimer') }}
         </v-card-title>
-        
+
         <v-card-text class="pt-4">
           <p class="text-body-1">
             {{ t('$vuetify.settings.uninstallDriverWarning') }}
           </p>
         </v-card-text>
-        
+
         <v-card-actions class="justify-end">
           <v-btn
             variant="text"
-            @click="showDisclaimer = false"
             :disabled="uninstallingDriver"
+            @click="showDisclaimer = false"
           >
             {{ t('$vuetify.settings.uninstallDriverCancel') }}
           </v-btn>
-          
+
           <v-btn
             color="error"
             variant="elevated"
@@ -74,5 +67,5 @@ function confirmUninstall() {
         </v-card-actions>
       </v-card>
     </v-dialog>
-  </v-card>
+  </SettingRow>
 </template>

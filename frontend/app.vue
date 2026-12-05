@@ -5,7 +5,6 @@ import PlanUpgradeCelebration from "~/components/effects/PlanUpgradeCelebration.
 import InterfaceReconnectOverlay from "~/components/network/InterfaceReconnectOverlay.vue";
 import DefaultFallbackNotice from "~/components/network/DefaultFallbackNotice.vue";
 import TrafficTakeoverNotice from "~/components/network/TrafficTakeoverNotice.vue";
-import SyncNotice from "~/components/network/SyncNotice.vue";
 import StartupNotice from "~/components/network/StartupNotice.vue";
 import UpdateBanner from "~/components/dialog/UpdateBanner.vue";
 import AppClosing from "~/components/dialog/AppClosing.vue";
@@ -222,7 +221,6 @@ async function close() {
   <DefaultFallbackNotice v-if="!isOverlayWindow" />
 
   <TrafficTakeoverNotice v-if="!isOverlayWindow" />
-  <SyncNotice v-if="!isOverlayWindow" />
   <StartupNotice v-if="!isOverlayWindow" />
   <UpdateBanner v-if="!isOverlayWindow" />
 

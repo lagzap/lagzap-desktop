@@ -278,7 +278,7 @@ html.lz-latin-num[dir="rtl"] .lz-num {
 /* Typed text reads in its own direction, paragraph by paragraph: Persian
  * and Arabic right-to-left, English left-to-right, whatever the UI
  * language. .lz-bidi does the same for text people wrote (messages). */
-input:not([type="checkbox"]):not([type="radio"]),
+input:not([type="checkbox"]):not([type="radio"]):not(.v-otp-input__field),
 textarea,
 [contenteditable="true"],
 .lz-bidi {

@@ -9,6 +9,14 @@ export const INTERNET_PING_TARGETS = [
   { id: 'quad9', ipv4: '9.9.9.9', ipv6: '2620:fe::fe' },
   { id: 'opendns', ipv4: '208.67.222.222', ipv6: '2620:119:35::35' },
   { id: 'adguard', ipv4: '94.140.14.14', ipv6: '2a10:50c0::ad1:ad1:ad1:ad1' },
+  { id: 'level3', ipv4: '4.2.2.4', ipv6: '' },
+  { id: 'google2', ipv4: '8.8.4.4', ipv6: '2001:4860:4860::8844' },
+  { id: 'cloudflare2', ipv4: '1.0.0.1', ipv6: '2606:4700:4700::1001' },
+  { id: 'shecan', ipv4: '178.22.122.100', ipv6: '' },
+  { id: 'electro', ipv4: '78.157.42.100', ipv6: '' },
+  { id: 'controld', ipv4: '76.76.2.0', ipv6: '2606:1a40::' },
+  { id: 'dnssb', ipv4: '185.222.222.222', ipv6: '2a09::' },
+  { id: 'yandex', ipv4: '77.88.8.8', ipv6: '2a02:6b8::feed:0ff' },
 ] as const
 
 export type InternetPingPresetId = (typeof INTERNET_PING_TARGETS)[number]['id']

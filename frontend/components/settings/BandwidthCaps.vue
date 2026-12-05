@@ -4,6 +4,9 @@ import AppLimitDialog from "~/components/network/bandwidth/AppLimitDialog.vue";
 import { untilText } from "~/components/network/bandwidth/until";
 import { deleteLimit, highTrafficLimit, limitActiveNow, nowMs, saveLimit } from "~/composables/useBandwidthControl";
 import { formatSpeed } from "~/utils/localeFormat";
+import SettingRow from "~/components/settings/SettingRow.vue";
+import SettingSection from "~/components/settings/SettingSection.vue";
+import SettingSwitch from "~/components/settings/SettingSwitch.vue";
 
 /** The cap every high-traffic profile LagZap routes (launchers, downloads)
  * gets unless it sets its own. Kept on this PC (IndexedDB) like the other
@@ -31,52 +34,34 @@ function toggle(enabled: boolean | null) {
 </script>
 
 <template>
-  <v-card
-    :title="t('$vuetify.navigation.bandwidthControl')"
-    flat
-    class="mt-3 bg-transparent"
-    max-width="720"
-  >
-    <v-card-text>
-      <div class="d-flex align-center ga-3">
-        <v-icon
-          icon="mdi-download-network-outline"
-          class="flex-none" />
-        <div class="flex-grow-1 min-w-0">
-          <div class="text-body-2 font-weight-medium">
-            {{ bc("highTrafficSetting") }}
-          </div>
-          <div class="text-caption text-medium-emphasis">
-            {{ bc("highTrafficSettingHint") }}
-          </div>
-        </div>
-        <v-chip
-          :color="highTrafficLimit && limitActiveNow(highTrafficLimit) ? 'warning' : undefined"
-          size="small"
-          variant="tonal"
-          prepend-icon="mdi-speedometer-slow"
-        >
-          {{ label }}
-        </v-chip>
-        <v-switch
-          v-if="highTrafficLimit"
-          :model-value="highTrafficLimit.enabled"
-          color="primary"
-          density="compact"
-          hide-details
-          inset
-          class="flex-none"
-          @update:model-value="toggle"
-        />
-        <v-btn
-          :icon="highTrafficLimit ? 'mdi-pencil-outline' : 'mdi-plus'"
-          size="small"
-          variant="text"
-          :aria-label="highTrafficLimit ? bc('editCap') : bc('addCap')"
-          @click="dialog = true"
-        />
-      </div>
-    </v-card-text>
+  <SettingSection id="bandwidth" :title="t('$vuetify.navigation.bandwidthControl')">
+    <SettingRow
+      :label="bc('highTrafficSetting')"
+      :hint="bc('highTrafficSettingHint')"
+    >
+      <v-chip
+        :color="highTrafficLimit && limitActiveNow(highTrafficLimit) ? 'warning' : undefined"
+        size="small"
+        variant="tonal"
+        label
+        class="setting-cap-chip"
+      >
+        {{ label }}
+      </v-chip>
+      <SettingSwitch
+        v-if="highTrafficLimit"
+        :model-value="highTrafficLimit.enabled"
+        :aria-label="bc('highTrafficSetting')"
+        @update:model-value="toggle"
+      />
+      <v-btn
+        size="small"
+        variant="tonal"
+        @click="dialog = true"
+      >
+        {{ highTrafficLimit ? bc('editCap') : bc('addCap') }}
+      </v-btn>
+    </SettingRow>
 
     <AppLimitDialog
       v-model="dialog"
@@ -87,15 +72,12 @@ function toggle(enabled: boolean | null) {
       @save="saveLimit"
       @remove="deleteLimit"
     />
-  </v-card>
+  </SettingSection>
 </template>
 
 <style scoped>
-.flex-none {
-  flex: none;
-}
-
-.min-w-0 {
-  min-width: 0;
+.setting-cap-chip {
+  max-width: 200px;
+  border-radius: 8px;
 }
 </style>
