@@ -9,6 +9,7 @@ import {
   SetClientSettings,
   SetInternetPingTarget,
   SetAdapterOrder,
+  SetDNSRelay,
   SetGamingPriority,
   SetLoadBalanceWeights,
   SetRoutingSettings,
@@ -79,9 +80,6 @@ interface AppSettings {
   allowLocalRoutes?: boolean
   /** Show game and app names in English while the UI is in another language. */
   englishTitleNames?: boolean
-  /** Home's "What do you want to play?" closed with its ✕ (Settings → General
-   * shows it again). */
-  hideGetStarted?: boolean
   /** Latin digits and English units (36 ms, KB/s) while the UI is in another language. */
   latinNumbers?: boolean
   /** Tips on profiles (another internet, a faster internet): on by default. */
@@ -95,6 +93,7 @@ interface AppSettings {
   virtualAdapter?: boolean
   /** Multi Internet card order: the failover order, Default first. */
   adapterOrder?: string[]
+  dnsRelay?: string
   /** Ordered title IDs for Quick Access favorites (max MAX_FAVORITE_TITLES). */
   favoriteTitleIds?: string[]
   /** Quick Access favorites as a grid of icons (the default) or a list. */
@@ -355,6 +354,7 @@ export const useSettings = (locale?: any, theme?: any) => {
       await SetClientSettings(await buildClientSettingsPayload())
       await SetInternetPingTarget(settings.value.internetPingTarget ?? DEFAULT_INTERNET_PING_TARGET)
       await SetAdapterOrder(settings.value.adapterOrder ?? [])
+      await SetDNSRelay(settings.value.dnsRelay ?? '')
       await SetGamingPriority(settings.value.gamingPriority ?? true)
     } catch (error) {
       console.warn('Could not sync routing settings to backend:', error)
@@ -531,9 +531,6 @@ export const useSettings = (locale?: any, theme?: any) => {
     await saveSettings({ englishTitleNames })
   }
 
-  const setHideGetStarted = async (hideGetStarted: boolean) => {
-    await saveSettings({ hideGetStarted })
-  }
 
   const setLatinNumbers = async (latinNumbers: boolean) => {
     await saveSettings({ latinNumbers })
@@ -563,6 +560,11 @@ export const useSettings = (locale?: any, theme?: any) => {
   /** Saving also syncs it to the backend (syncRoutingSettingsToBackend). */
   const setAdapterOrder = async (adapterOrder: string[]) => {
     await saveSettings({ adapterOrder })
+  }
+
+  /** The relay DNS lookups go through; '' lets LagZap pick it. */
+  const setDnsRelay = async (dnsRelay: string) => {
+    await saveSettings({ dnsRelay })
   }
 
   /** Switches capture mode now; a TUN start failure leaves NDIS running and
@@ -743,7 +745,6 @@ export const useSettings = (locale?: any, theme?: any) => {
     setPreferredTransport,
     setAllowLocalRoutes,
     setEnglishTitleNames,
-    setHideGetStarted,
     setLatinNumbers,
     setSuggestions,
     hintShown,
@@ -752,6 +753,7 @@ export const useSettings = (locale?: any, theme?: any) => {
     setDiscordPresence,
     setVirtualAdapter,
     setAdapterOrder,
+    setDnsRelay,
     setInternetPingTarget,
     setFavoriteTitleIds,
     setFavoritesView,

@@ -16,9 +16,8 @@ const store = useStore();
 const router = useRouter();
 const { titleUnavailable } = usePlanAccess();
 
-// Always, until closed with its ✕ (Settings → General shows it again).
-const { settings, setHideGetStarted } = useSettings();
-const shown = computed(() => store.appReady && !settings.value.hideGetStarted);
+// Always on Home: it stays until there is something to start.
+const shown = computed(() => store.appReady);
 
 const MAX_SUGGESTIONS = 3;
 /** "More" opens up to this many, as tiles like the Favorites below. */
@@ -113,16 +112,6 @@ async function start(title: Title) {
 <template>
   <v-expand-transition>
     <section v-if="shown" class="get-started mx-4 mt-3">
-      <v-btn
-        icon="mdi-close"
-        variant="text"
-        size="small"
-        color="on-surface"
-        class="get-started__close"
-        :aria-label="t('$vuetify.overview.getStarted.close')"
-        v-tooltip:top="t('$vuetify.overview.getStarted.closeHint')"
-        @click="setHideGetStarted(true)"
-      />
       <div class="get-started__title">
         {{ t("$vuetify.overview.getStarted.title") }}
       </div>
@@ -220,12 +209,6 @@ async function start(title: Title) {
   border-radius: 12px;
   background: rgba(var(--v-theme-surface), 0.45);
   text-align: center;
-}
-
-.get-started__close {
-  position: absolute;
-  top: 6px;
-  inset-inline-end: 6px;
 }
 
 .get-started__title {

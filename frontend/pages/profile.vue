@@ -7,11 +7,12 @@ import SubscriptionPanel from "~/components/profile/SubscriptionPanel.vue";
 import ConnectionPanel from "~/components/profile/ConnectionPanel.vue";
 import ProfileBasic from "~/components/profile/Basic.vue";
 import ProfilePassword from "~/components/profile/Password.vue";
+import DialogLogout from "~/components/layout/DialogLogout.vue";
 
 const { t } = useLocale();
-const { logout } = useSanctumAuth();
 const editingProfile = ref(false);
 const changingPassword = ref(false);
+const logoutDialog = ref(false);
 </script>
 
 <template>
@@ -54,7 +55,7 @@ const changingPassword = ref(false);
                   prepend-icon="mdi-logout"
                   base-color="error"
                   :title="t('$vuetify.profile.logout')"
-                  @click="logout"
+                  @click="logoutDialog = true"
                 />
               </v-list>
             </v-menu>
@@ -72,6 +73,7 @@ const changingPassword = ref(false);
         <v-dialog v-model="changingPassword" max-width="500">
           <ProfilePassword />
         </v-dialog>
+        <DialogLogout v-model="logoutDialog" />
 
         <section class="lz-panel lz-panel--danger">
           <div class="lz-panel__head">

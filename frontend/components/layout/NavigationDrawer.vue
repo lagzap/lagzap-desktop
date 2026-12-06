@@ -15,10 +15,10 @@ import { useMonitoringStore } from "~/stores/monitoring";
 import { activeLimitCount, totalDownloadSpeed, watchBandwidth } from "~/composables/useBandwidthControl";
 import { openAdminTools } from "~/composables/useAdminToolsWindow";
 import { useAppClosing } from "~/composables/useAppClosing";
+import DialogLogout from "~/components/layout/DialogLogout.vue";
 
 const { t } = useLocale();
 const data = useSanctumUser<DataResponse>();
-const { logout } = useSanctumAuth()
 const user = computed(() => data.value.user);
 const { planName, planStatusLabel } = useAccountStatus();
 const planSubtitle = computed(
@@ -114,6 +114,7 @@ onActivated(async () => {
 });
 
 const quiting = ref(false)
+const logoutDialog = ref(false);
 const { checking: updateChecking, checkForUpdate } = useUpdateCheck(t)
 const tickets = useTicketsStore()
 const bugFeedbackOpen = ref(false)
@@ -282,7 +283,7 @@ async function confirmExit(restart: boolean) {
             </v-list-item>
             <v-divider />
             
-            <v-list-item prepend-icon="mdi-logout" @click="logout">
+            <v-list-item prepend-icon="mdi-logout" @click="logoutDialog = true">
               <template #title>
                 <span class="text-caption">{{ t('$vuetify.navigation.logout') }}</span>
               </template>
@@ -443,6 +444,7 @@ async function confirmExit(restart: boolean) {
     </template>
 
     <DialogBugFeedback v-model="bugFeedbackOpen" />
+    <DialogLogout v-model="logoutDialog" />
 
     <v-dialog v-model="exitDialog" max-width="400" @after-enter="exitCancelBtn?.$el?.focus()">
       <v-card rounded="xl">

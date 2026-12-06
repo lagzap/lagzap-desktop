@@ -48,3 +48,22 @@ func (s *Service) applyProxyDNSConfig() error {
 	}
 	return nil
 }
+
+// reopenRemoteDNSTransports creates the remote DNS servers again, so their
+// next lookup opens a new socket on the relay picked now.
+func (s *Service) reopenRemoteDNSTransports() error {
+	if s.lagzap == nil || s.runtimeCtx == nil || s.logFactory == nil {
+		return nil
+	}
+	transportMgr := service.FromContext[adapter.DNSTransportManager](s.runtimeCtx)
+	if transportMgr == nil {
+		return E.New("dns transport manager unavailable")
+	}
+	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap", C.DNSTypeUDP, remoteLagZapDNSServerOptions(s.proxyDNSRequests)); err != nil {
+		return E.Cause(err, "reopen remote-lagzap dns transport")
+	}
+	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap-proxied", C.DNSTypeUDP, remoteLagZapProxiedDNSServerOptions()); err != nil {
+		return E.Cause(err, "reopen remote-lagzap-proxied dns transport")
+	}
+	return nil
+}

@@ -10,6 +10,7 @@ import TitleAvatar from "~/components/plan/TitleAvatar.vue";
 import { useSettings } from "~/composables/useSettings";
 import { useFavoritePick } from "~/composables/useFavoritePick";
 import { useMonitoringStore } from "~/stores/monitoring";
+import { useLocalStorage } from "@vueuse/core";
 
 const { t } = useLocale();
 const store = useStore();
@@ -18,7 +19,6 @@ const titleMenu = useTitleMenu();
 const route = useRoute();
 const {
   favoriteTitles,
-  recentTitlesExcludingFavorites,
   reorderFavoriteTitles,
   canPinMore,
 } = useFavoriteTitles();
@@ -35,21 +35,27 @@ function isFavoriteActive(title: Title) {
   return activeTitleId.value != null && activeTitleId.value === String(title.id);
 }
 
-/** Titles turned on that are not favorites: Recent's order first, then any
- * other. */
+/** Active: the turned-on titles that are not favorites, by name or by when
+ * they were last used. Saved on this PC. */
+const activeSort = useLocalStorage<"name" | "recent">("lz-sidebar-active-sort", "name");
+const activeGrid = useLocalStorage<boolean>("lz-sidebar-active-grid", false);
+const activeSortOptions = computed(() => [
+  { value: "name" as const, title: t("$vuetify.navigation.sortName") },
+  { value: "recent" as const, title: t("$vuetify.navigation.sortRecent") },
+]);
 const activeTitles = computed(() => {
-  const recent = recentTitlesExcludingFavorites.value.filter((title) => store.isTitleActive(title.id));
-  const shown = new Set(recent.map((title) => title.id));
   const pinned = new Set(favoriteTitles.value.map((title) => title.id));
-  const others = (store.titles ?? []).filter(
-    (title) => store.isTitleActive(title.id) && !shown.has(title.id) && !pinned.has(title.id),
-  );
-  return [...recent, ...others];
+  const list = (store.titles ?? []).filter((title) => store.isTitleActive(title.id) && !pinned.has(title.id));
+  const name = (title: Title) => store.titleName(title.name) ?? "";
+  if (activeSort.value === "recent") {
+    const used = (title: Title) => store.titleStates[title.id]?.visited_at ?? 0;
+    return [...list].sort((a, b) => used(b) - used(a) || name(a).localeCompare(name(b)));
+  }
+  return [...list].sort((a, b) => name(a).localeCompare(name(b)));
 });
-/** Recent: the rest, turned off. */
-const recentTitles = computed(() =>
-  recentTitlesExcludingFavorites.value.filter((title) => !store.isTitleActive(title.id)),
-);
+function openTitle(title: Title) {
+  void router.push({ name: "title-id", params: { id: title.id } });
+}
 
 /** Favorites as a grid of icons (the default), five a row with their status
  * as badges on the icon, or a list (name, status on the right). Saved with
@@ -90,22 +96,16 @@ function toggleTitle(title: Title) {
 
 const showFavoritesHeader = computed(() => localFavorites.value.length > 0);
 
-const showRecentHeader = computed(() => recentTitles.value.length > 0);
-
-/** Add App or Game, first in Active: always, except in the favorites grid
- * while it still has room (the grid has its own + tile). */
-const showAddRow = computed(() => !canPinMore.value || !grid.value || !showFavoritesHeader.value);
-const showActiveSection = computed(() => showAddRow.value || activeTitles.value.length > 0);
-const listSections = computed(() => {
-  const sections: { key: "active" | "recent"; label: string; titles: Title[] }[] = [];
-  if (showActiveSection.value) {
-    sections.push({ key: "active", label: t("$vuetify.navigation.active"), titles: activeTitles.value });
-  }
-  if (showRecentHeader.value) {
-    sections.push({ key: "recent", label: t("$vuetify.navigation.recent"), titles: recentTitles.value });
-  }
-  return sections.map((section, i) => ({ ...section, divider: i > 0 || showFavoritesHeader.value }));
-});
+/** Add App or Game, first in Active's list: except in the favorites grid
+ * while it still has room (the grid has its own + tile). In Active's grid it
+ * is the last tile. */
+const showAddRow = computed(
+  () => !activeGrid.value && (!canPinMore.value || !grid.value || !showFavoritesHeader.value),
+);
+const showActiveSection = computed(
+  () => showAddRow.value || activeGrid.value || activeTitles.value.length > 0,
+);
+const activeSection = computed(() => ({ label: t("$vuetify.navigation.active"), titles: activeTitles.value }));
 
 const favoritesListEl = ref<HTMLElement | null>(null);
 const localFavorites = ref<Title[]>([]);
@@ -424,71 +424,152 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <!-- Active (turned on, not favorites), Add App or Game first; then
-         Recent (turned off), only when it has any. -->
-    <template
-      v-for="section in listSections"
-      :key="section.key"
-    >
+    <!-- Active (turned on, not favorites): sorted, as a list or a grid. Add
+         App or Game first in the list, last in the grid. -->
+    <template v-if="showActiveSection">
       <v-divider
-        v-if="section.divider"
+        v-if="showFavoritesHeader"
         class="my-1"
       />
       <div class="qa-favorites__head">
-        <v-list-subheader class="flex-grow-1">{{ section.label }}</v-list-subheader>
-      </div>
-      <button type="button"
-        v-if="section.key === 'active' && showAddRow"
-        @click="startPicking"
-        class="qa-add-row"
-      >
-        <v-icon
-          icon="mdi-plus"
-          size="18"
-          class="qa-add-row__icon" />
-        <span class="text-body-2">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
-      </button>
-
-      <v-list-item
-        v-for="title in section.titles"
-        :key="`${section.key}-title-${title.id}`"
-        :title="store.titleName(title.name)"
-        :to="{ name: 'title-id', params: { id: title.id } }"
-        rounded="xl"
-        @contextmenu="titleMenu.openAt($event, title.id)"
-        lines="one"
-      >
-        <template #prepend>
-          <TitleAvatar :size="32" :image="title.icon_url" class="me-4" />
-        </template>
-
-        <template #append>
-          <div class="d-flex align-center">
-            <v-tooltip
-              v-if="store.hasTitleUnavailableInterfaces(title.id)"
-              :text="`${t('$vuetify.title.profile.unavailableInterfaces')}: ${store.getTitleUnavailableInterfaces(title.id).join(', ')}. ${t('$vuetify.title.profile.clearUnavailableInterfacesHint')}`"
+        <v-list-subheader class="flex-grow-1">{{ activeSection.label }}</v-list-subheader>
+        <v-menu location="bottom end">
+          <template #activator="{ props: menuProps }">
+            <v-btn
+              v-bind="menuProps"
+              icon
+              size="x-small"
+              variant="text"
+              density="comfortable"
+              color="on-surface"
+              class="me-1 qa-view-toggle"
+              :aria-label="t('$vuetify.navigation.sort')"
             >
-              <template #activator="{ props }">
-                <v-btn
-                  v-bind="props"
-                  icon
-                  variant="text"
-                  density="compact"
-                  color="warning"
-                  size="small"
-                  class="mr-1"
-                  :aria-label="t('$vuetify.title.profile.clearUnavailableInterfaces')"
-                  @click.stop="store.clearTitleUnavailableInterfaces(title.id)"
-                >
-                  <v-icon size="small">mdi-alert</v-icon>
-                </v-btn>
-              </template>
-            </v-tooltip>
+              <v-icon size="16">mdi-sort</v-icon>
+            </v-btn>
+          </template>
+          <v-list density="compact">
+            <v-list-item
+              v-for="opt in activeSortOptions"
+              :key="opt.value"
+              :title="opt.title"
+              :active="activeSort === opt.value"
+              @click="activeSort = opt.value"
+            />
+          </v-list>
+        </v-menu>
+        <v-btn
+          icon
+          size="x-small"
+          variant="text"
+          density="comfortable"
+          color="on-surface"
+          class="me-1 qa-view-toggle"
+          :aria-label="t(activeGrid ? '$vuetify.navigation.activeAsList' : '$vuetify.navigation.activeAsGrid')"
+          @click="activeGrid = !activeGrid"
+        >
+          <v-icon size="16">
+            {{ activeGrid ? "mdi-view-list-outline" : "mdi-view-grid-outline" }}
+          </v-icon>
+        </v-btn>
+      </div>
 
-            <TitleActiveToggle :title="title" />
-          </div>
-        </template>
-      </v-list-item>
+      <div v-if="activeGrid" class="qa-fav-grid-wrap">
+        <div
+          v-for="title in activeSection.titles"
+          :key="`active-tile-${title.id}`"
+          v-tooltip:top="tileTip(title)"
+          class="qa-fav-tile"
+          :class="{ 'qa-fav-tile--active': isFavoriteActive(title) }"
+          role="link"
+          tabindex="0"
+          @click="openTitle(title)"
+          @keydown.enter="openTitle(title)"
+          @contextmenu="titleMenu.openAt($event, title.id)"
+        >
+          <TitleAvatar :size="28" :image="title.icon_url" />
+          <span
+            v-if="store.hasTitleUnavailableInterfaces(title.id)"
+            class="qa-fav-badge qa-fav-badge--warn">!</span>
+          <span
+            v-else-if="connectionCounts.get(title.id)"
+            class="qa-fav-badge qa-fav-badge--count">{{ countLabel(connectionCounts.get(title.id) ?? 0) }}</span>
+          <button
+            type="button"
+            class="qa-fav-state tat"
+            :class="titlePaused(title.id) ? 'qa-fav-state--paused' : 'qa-fav-state--on'"
+            :aria-label="t('$vuetify.title.profile.statusOnShort')"
+            :disabled="!store.appReady"
+            @click.stop="toggleTitle(title)"
+          />
+        </div>
+        <button
+          type="button"
+          class="qa-fav-tile qa-fav-tile--add"
+          :aria-label="t('$vuetify.navigation.addAppOrGame')"
+          v-tooltip:top="t('$vuetify.navigation.addAppOrGame')"
+          @click="startPicking"
+        >
+          <v-icon
+            icon="mdi-plus"
+            size="16" />
+        </button>
+      </div>
+
+      <template v-else>
+        <button type="button"
+          v-if="showAddRow"
+          @click="startPicking"
+          class="qa-add-row"
+        >
+          <v-icon
+            icon="mdi-plus"
+            size="18"
+            class="qa-add-row__icon" />
+          <span class="text-body-2">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
+        </button>
+
+        <v-list-item
+          v-for="title in activeSection.titles"
+          :key="`active-title-${title.id}`"
+          :title="store.titleName(title.name)"
+          :to="{ name: 'title-id', params: { id: title.id } }"
+          rounded="xl"
+          @contextmenu="titleMenu.openAt($event, title.id)"
+          lines="one"
+        >
+          <template #prepend>
+            <TitleAvatar :size="32" :image="title.icon_url" class="me-4" />
+          </template>
+
+          <template #append>
+            <div class="d-flex align-center">
+              <v-tooltip
+                v-if="store.hasTitleUnavailableInterfaces(title.id)"
+                :text="`${t('$vuetify.title.profile.unavailableInterfaces')}: ${store.getTitleUnavailableInterfaces(title.id).join(', ')}. ${t('$vuetify.title.profile.clearUnavailableInterfacesHint')}`"
+              >
+                <template #activator="{ props }">
+                  <v-btn
+                    v-bind="props"
+                    icon
+                    variant="text"
+                    density="compact"
+                    color="warning"
+                    size="small"
+                    class="mr-1"
+                    :aria-label="t('$vuetify.title.profile.clearUnavailableInterfaces')"
+                    @click.stop="store.clearTitleUnavailableInterfaces(title.id)"
+                  >
+                    <v-icon size="small">mdi-alert</v-icon>
+                  </v-btn>
+                </template>
+              </v-tooltip>
+
+              <TitleActiveToggle :title="title" />
+            </div>
+          </template>
+        </v-list-item>
+      </template>
     </template>
   </v-list>
 

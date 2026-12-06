@@ -252,6 +252,30 @@ func (s *Service) SetAdapterOrder(names []string) {
 	coord.SetAdapterOrder(names)
 }
 
+// SetDNSRelay sets the relay DNS lookups go through (Multi Internet page);
+// "" lets LagZap pick the best one.
+func (s *Service) SetDNSRelay(nodeID string) {
+	coord := s.coord()
+	if coord == nil || !coord.SetDNSRelay(nodeID) {
+		return
+	}
+	// The DNS servers keep their socket while it answers: open new ones so
+	// lookups move to the new relay now.
+	if err := s.reopenRemoteDNSTransports(); err != nil {
+		s.logFactory.Logger().Warn("dns relay: ", err)
+	}
+}
+
+// GetDNSRelays lists the relays DNS lookups can go through, the ones with a
+// working route first.
+func (s *Service) GetDNSRelays() []adapter.DNSRelayChoice {
+	coord := s.coord()
+	if coord == nil {
+		return nil
+	}
+	return coord.DNSRelayChoices()
+}
+
 // RateSession sends the user's rating of a session the
 // "stats-rate-session" event asked about.
 func (s *Service) RateSession(sessionID string, stars uint32, reasons []string, comment string) error {

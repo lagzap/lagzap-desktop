@@ -433,6 +433,17 @@ export function GetDNSQueries(after) {
 }
 
 /**
+ * GetDNSRelays lists the relays DNS lookups can go through, the ones with a
+ * working route first.
+ * @returns {$CancellablePromise<adapter$0.DNSRelayChoice[]>}
+ */
+export function GetDNSRelays() {
+    return $Call.ByID(2297703808).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType25($result);
+    }));
+}
+
+/**
  * GetDeadServers lists what LagZap avoids right now (dropped relays, servers
  * whose paths as an edge come last, dead entries), for the Admin Tools Dead
  * Servers page.
@@ -440,7 +451,7 @@ export function GetDNSQueries(after) {
  */
 export function GetDeadServers() {
     return $Call.ByID(1404764095).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType25($result);
+        return $$createType27($result);
     }));
 }
 
@@ -451,7 +462,7 @@ export function GetDeadServers() {
  */
 export function GetDefaultInterfaceFallback() {
     return $Call.ByID(78407561).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType26($result);
+        return $$createType28($result);
     }));
 }
 
@@ -460,7 +471,7 @@ export function GetDefaultInterfaceFallback() {
  */
 export function GetIfaceEntryRTTs() {
     return $Call.ByID(1403318618).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType27($result);
+        return $$createType29($result);
     }));
 }
 
@@ -469,8 +480,8 @@ export function GetIfaceEntryRTTs() {
  */
 export function GetInterfaces() {
     return $Call.ByID(585328639).then(/** @type {($result: any) => any} */(($result) => {
-        $result[0] = $$createType29($result[0]);
-        $result[1] = $$createType30($result[1]);
+        $result[0] = $$createType31($result[0]);
+        $result[1] = $$createType32($result[1]);
         return $result;
     }));
 }
@@ -487,7 +498,7 @@ export function GetInternetPingTarget() {
  */
 export function GetLatency() {
     return $Call.ByID(2666750551).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType32($result);
+        return $$createType34($result);
     }));
 }
 
@@ -507,7 +518,7 @@ export function GetLatestRouteProbes() {
  */
 export function GetLoadBalanceShares(names) {
     return $Call.ByID(105637097, names).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType34($result);
+        return $$createType36($result);
     }));
 }
 
@@ -517,7 +528,7 @@ export function GetLoadBalanceShares(names) {
  */
 export function GetNodeGroups() {
     return $Call.ByID(243913575).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType36($result);
+        return $$createType38($result);
     }));
 }
 
@@ -526,7 +537,7 @@ export function GetNodeGroups() {
  */
 export function GetNodes() {
     return $Call.ByID(3650039068).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType39($result);
+        return $$createType41($result);
     }));
 }
 
@@ -535,7 +546,7 @@ export function GetNodes() {
  */
 export function GetOptimizeProgress() {
     return $Call.ByID(200422283).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType41($result);
+        return $$createType43($result);
     }));
 }
 
@@ -546,7 +557,7 @@ export function GetOptimizeProgress() {
  */
 export function GetPlanAccess() {
     return $Call.ByID(1648727570).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType43($result);
+        return $$createType45($result);
     }));
 }
 
@@ -577,7 +588,7 @@ export function GetProfileLog(profileID) {
  */
 export function GetProfileStates() {
     return $Call.ByID(3829360106).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType46($result);
+        return $$createType48($result);
     }));
 }
 
@@ -589,7 +600,7 @@ export function GetProfileStates() {
  */
 export function GetProfileStats(profileID) {
     return $Call.ByID(2685201563, profileID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType47($result);
+        return $$createType49($result);
     }));
 }
 
@@ -608,7 +619,7 @@ export function GetProfileWireGuard(profileID) {
  */
 export function GetProfiles() {
     return $Call.ByID(1281462161).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType50($result);
+        return $$createType52($result);
     }));
 }
 
@@ -625,7 +636,7 @@ export function GetProxyDNSRequests() {
  */
 export function GetRecentLogs() {
     return $Call.ByID(1410091743).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType52($result);
+        return $$createType54($result);
     }));
 }
 
@@ -634,7 +645,7 @@ export function GetRecentLogs() {
  */
 export function GetRegions() {
     return $Call.ByID(3658744404).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType55($result);
+        return $$createType57($result);
     }));
 }
 
@@ -645,7 +656,7 @@ export function GetRegions() {
  */
 export function GetRelayProbePings() {
     return $Call.ByID(1976782807).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType27($result);
+        return $$createType29($result);
     }));
 }
 
@@ -656,7 +667,7 @@ export function GetRelayProbePings() {
  */
 export function GetRouteLevels() {
     return $Call.ByID(723784787).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType57($result);
+        return $$createType59($result);
     }));
 }
 
@@ -666,7 +677,7 @@ export function GetRouteLevels() {
  */
 export function GetRouterRules() {
     return $Call.ByID(2980109709).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType58($result);
+        return $$createType60($result);
     }));
 }
 
@@ -675,7 +686,7 @@ export function GetRouterRules() {
  */
 export function GetRoutes() {
     return $Call.ByID(3754855629).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType61($result);
+        return $$createType63($result);
     }));
 }
 
@@ -684,7 +695,7 @@ export function GetRoutes() {
  */
 export function GetRoutes2() {
     return $Call.ByID(1361573229).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType64($result);
+        return $$createType66($result);
     }));
 }
 
@@ -697,7 +708,7 @@ export function GetRoutes2() {
  */
 export function GetServerCityDetails(key, lang) {
     return $Call.ByID(2241714291, key, lang).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType66($result);
+        return $$createType68($result);
     }));
 }
 
@@ -710,7 +721,7 @@ export function GetServerCityDetails(key, lang) {
  */
 export function GetServerDirectory(iface, lang) {
     return $Call.ByID(3341425063, iface, lang).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType68($result);
+        return $$createType70($result);
     }));
 }
 
@@ -765,7 +776,7 @@ export function GetTitleLog(titleID) {
  */
 export function GetTitleStates() {
     return $Call.ByID(2788903497).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType71($result);
+        return $$createType73($result);
     }));
 }
 
@@ -777,7 +788,7 @@ export function GetTitleStates() {
  */
 export function GetTitleStats(titleID) {
     return $Call.ByID(3709698274, titleID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType47($result);
+        return $$createType49($result);
     }));
 }
 
@@ -786,7 +797,7 @@ export function GetTitleStats(titleID) {
  */
 export function GetTitles() {
     return $Call.ByID(94823092).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType74($result);
+        return $$createType76($result);
     }));
 }
 
@@ -797,7 +808,7 @@ export function GetTitles() {
  */
 export function GetTrafficTakeover() {
     return $Call.ByID(250903517).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType75($result);
+        return $$createType77($result);
     }));
 }
 
@@ -808,7 +819,7 @@ export function GetTrafficTakeover() {
  */
 export function GetUpdateStatus() {
     return $Call.ByID(3409829336).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType76($result);
+        return $$createType78($result);
     }));
 }
 
@@ -825,7 +836,7 @@ export function GetVersion() {
  */
 export function GetWireGuardStatus(profileID) {
     return $Call.ByID(1422171317, profileID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType77($result);
+        return $$createType79($result);
     }));
 }
 
@@ -955,7 +966,7 @@ export function LeaveTeam() {
  */
 export function ListMyTickets() {
     return $Call.ByID(1689100492).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType79($result);
+        return $$createType81($result);
     }));
 }
 
@@ -965,7 +976,7 @@ export function ListMyTickets() {
  */
 export function ListPathPings(refresh) {
     return $Call.ByID(1141368899, refresh).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType81($result);
+        return $$createType83($result);
     }));
 }
 
@@ -1051,7 +1062,7 @@ export function OpenLatencyOverlay() {
  */
 export function PingWireGuardConfigs() {
     return $Call.ByID(2440168896).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType82($result);
+        return $$createType84($result);
     }));
 }
 
@@ -1061,7 +1072,7 @@ export function PingWireGuardConfigs() {
  */
 export function PlanLimits() {
     return $Call.ByID(3723209718).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType83($result);
+        return $$createType85($result);
     }));
 }
 
@@ -1072,7 +1083,7 @@ export function PlanLimits() {
  */
 export function PreviewDraftRule(rule) {
     return $Call.ByID(909737028, rule).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType84($result);
+        return $$createType86($result);
     }));
 }
 
@@ -1084,7 +1095,7 @@ export function PreviewDraftRule(rule) {
  */
 export function PricingPlans(currency) {
     return $Call.ByID(2672787099, currency).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType85($result);
+        return $$createType87($result);
     }));
 }
 
@@ -1098,7 +1109,7 @@ export function PricingPlans(currency) {
  */
 export function ProbeNodeRoutes(routes, iface) {
     return $Call.ByID(980278603, routes, iface).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType88($result);
+        return $$createType90($result);
     }));
 }
 
@@ -1110,7 +1121,7 @@ export function ProbeNodeRoutes(routes, iface) {
  */
 export function ProbePath(kind, fromID, toID) {
     return $Call.ByID(838015066, kind, fromID, toID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType80($result);
+        return $$createType82($result);
     }));
 }
 
@@ -1139,7 +1150,7 @@ export function QuitApp() {
  */
 export function Quote(req) {
     return $Call.ByID(3940694183, req).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType89($result);
+        return $$createType91($result);
     }));
 }
 
@@ -1344,7 +1355,7 @@ export function SetAdapterOrder(names) {
  */
 export function SetAllTrafficWatch(watcher, watch) {
     return $Call.ByID(1246307634, watcher, watch).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType91($result);
+        return $$createType93($result);
     }));
 }
 
@@ -1378,7 +1389,7 @@ export function SetAppRoutes(rules) {
  */
 export function SetAppTrafficWatch(watcher, watch) {
     return $Call.ByID(2230539954, watcher, watch).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType93($result);
+        return $$createType95($result);
     }));
 }
 
@@ -1402,6 +1413,16 @@ export function SetClientSettings(settings) {
 }
 
 /**
+ * SetDNSRelay sets the relay DNS lookups go through (Multi Internet page);
+ * "" lets LagZap pick the best one.
+ * @param {string} nodeID
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetDNSRelay(nodeID) {
+    return $Call.ByID(1574341167, nodeID);
+}
+
+/**
  * SetDiscordPresence shows p as the user's Discord status; nil clears it.
  * @param {$models.DiscordPresence | null} p
  * @returns {$CancellablePromise<void>}
@@ -1417,7 +1438,7 @@ export function SetDiscordPresence(p) {
  */
 export function SetGamerTag(name) {
     return $Call.ByID(442699695, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType94($result);
+        return $$createType96($result);
     }));
 }
 
@@ -1460,7 +1481,7 @@ export function SetHelpCenterView(view) {
  */
 export function SetInterfaceMonitorRange(watcher, iface, key, lang) {
     return $Call.ByID(3480031081, watcher, iface, key, lang).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType96($result);
+        return $$createType98($result);
     }));
 }
 
@@ -1522,7 +1543,7 @@ export function SetLoadBalanceWeights(weights) {
  */
 export function SetLocationMonitor(watcher, key, rangeKey, lang, manual) {
     return $Call.ByID(1266297978, watcher, key, rangeKey, lang, manual).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType98($result);
+        return $$createType100($result);
     }));
 }
 
@@ -1554,7 +1575,7 @@ export function SetMeteredInterfaces(names) {
  */
 export function SetNetworkMonitorRange(watcher, key) {
     return $Call.ByID(1699016496, watcher, key).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType100($result);
+        return $$createType102($result);
     }));
 }
 
@@ -1567,7 +1588,7 @@ export function SetNetworkMonitorRange(watcher, key) {
  */
 export function SetOverviewRange(watcher, key) {
     return $Call.ByID(1243669937, watcher, key).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType102($result);
+        return $$createType104($result);
     }));
 }
 
@@ -1670,7 +1691,7 @@ export function StartBootstrapLocalProxy() {
  */
 export function StartDiscordTrial() {
     return $Call.ByID(3750442219).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType103($result);
+        return $$createType105($result);
     }));
 }
 
@@ -1754,7 +1775,7 @@ export function TakeJumpListRoute() {
  */
 export function TestSpecificNode(nodeId) {
     return $Call.ByID(5819569, nodeId).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType61($result);
+        return $$createType63($result);
     }));
 }
 
@@ -1785,7 +1806,7 @@ export function VisitTitle(titleId) {
  */
 export function WatchProfileChart(profileID, rangeKey, iface, connectionID) {
     return $Call.ByID(969705923, profileID, rangeKey, iface, connectionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType105($result);
+        return $$createType107($result);
     }));
 }
 
@@ -1814,85 +1835,87 @@ const $$createType20 = adapter$0.ConnectionLogLine.createFrom;
 const $$createType21 = $Create.Array($$createType20);
 const $$createType22 = adapter$0.DNSQueryRecord.createFrom;
 const $$createType23 = $Create.Array($$createType22);
-const $$createType24 = adapter$0.DeadServerRecord.createFrom;
+const $$createType24 = adapter$0.DNSRelayChoice.createFrom;
 const $$createType25 = $Create.Array($$createType24);
-const $$createType26 = adapter$0.DefaultInterfaceFallback.createFrom;
-const $$createType27 = $Create.Map($Create.Any, $Create.Any);
-const $$createType28 = control$0.Interface.createFrom;
-const $$createType29 = $Create.Nullable($$createType28);
-const $$createType30 = $Create.Array($$createType29);
-const $$createType31 = data$0.Latency.createFrom;
-const $$createType32 = $Create.Nullable($$createType31);
-const $$createType33 = adapter$0.LoadBalanceShare.createFrom;
-const $$createType34 = $Create.Array($$createType33);
-const $$createType35 = $models.NodeGroupInfo.createFrom;
+const $$createType26 = adapter$0.DeadServerRecord.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = adapter$0.DefaultInterfaceFallback.createFrom;
+const $$createType29 = $Create.Map($Create.Any, $Create.Any);
+const $$createType30 = control$0.Interface.createFrom;
+const $$createType31 = $Create.Nullable($$createType30);
+const $$createType32 = $Create.Array($$createType31);
+const $$createType33 = data$0.Latency.createFrom;
+const $$createType34 = $Create.Nullable($$createType33);
+const $$createType35 = adapter$0.LoadBalanceShare.createFrom;
 const $$createType36 = $Create.Array($$createType35);
-const $$createType37 = data$0.Node.createFrom;
-const $$createType38 = $Create.Nullable($$createType37);
-const $$createType39 = $Create.Map($Create.Any, $$createType38);
-const $$createType40 = data$0.Optimize.createFrom;
-const $$createType41 = $Create.Nullable($$createType40);
-const $$createType42 = adapter$0.PlanAccess.createFrom;
+const $$createType37 = $models.NodeGroupInfo.createFrom;
+const $$createType38 = $Create.Array($$createType37);
+const $$createType39 = data$0.Node.createFrom;
+const $$createType40 = $Create.Nullable($$createType39);
+const $$createType41 = $Create.Map($Create.Any, $$createType40);
+const $$createType42 = data$0.Optimize.createFrom;
 const $$createType43 = $Create.Nullable($$createType42);
-const $$createType44 = data$0.ProfileState.createFrom;
+const $$createType44 = adapter$0.PlanAccess.createFrom;
 const $$createType45 = $Create.Nullable($$createType44);
-const $$createType46 = $Create.Map($Create.Any, $$createType45);
-const $$createType47 = adapter$0.LiveStats.createFrom;
-const $$createType48 = data$0.Profile.createFrom;
-const $$createType49 = $Create.Nullable($$createType48);
-const $$createType50 = $Create.Map($Create.Any, $$createType49);
-const $$createType51 = $models.Log.createFrom;
-const $$createType52 = $Create.Array($$createType51);
-const $$createType53 = data$0.Region.createFrom;
-const $$createType54 = $Create.Nullable($$createType53);
-const $$createType55 = $Create.Map($Create.Any, $$createType54);
-const $$createType56 = adapter$0.RouteLevel.createFrom;
-const $$createType57 = $Create.Nullable($$createType56);
-const $$createType58 = $Create.Array($Create.Any);
-const $$createType59 = data$0.RelayRoute.createFrom;
-const $$createType60 = $Create.Nullable($$createType59);
-const $$createType61 = $Create.Map($Create.Any, $$createType60);
-const $$createType62 = data$0.Route.createFrom;
-const $$createType63 = $Create.Nullable($$createType62);
-const $$createType64 = $Create.Array($$createType63);
-const $$createType65 = adapter$0.ServerCityDetails.createFrom;
-const $$createType66 = $Create.Nullable($$createType65);
-const $$createType67 = adapter$0.ServerDirectory.createFrom;
+const $$createType46 = data$0.ProfileState.createFrom;
+const $$createType47 = $Create.Nullable($$createType46);
+const $$createType48 = $Create.Map($Create.Any, $$createType47);
+const $$createType49 = adapter$0.LiveStats.createFrom;
+const $$createType50 = data$0.Profile.createFrom;
+const $$createType51 = $Create.Nullable($$createType50);
+const $$createType52 = $Create.Map($Create.Any, $$createType51);
+const $$createType53 = $models.Log.createFrom;
+const $$createType54 = $Create.Array($$createType53);
+const $$createType55 = data$0.Region.createFrom;
+const $$createType56 = $Create.Nullable($$createType55);
+const $$createType57 = $Create.Map($Create.Any, $$createType56);
+const $$createType58 = adapter$0.RouteLevel.createFrom;
+const $$createType59 = $Create.Nullable($$createType58);
+const $$createType60 = $Create.Array($Create.Any);
+const $$createType61 = data$0.RelayRoute.createFrom;
+const $$createType62 = $Create.Nullable($$createType61);
+const $$createType63 = $Create.Map($Create.Any, $$createType62);
+const $$createType64 = data$0.Route.createFrom;
+const $$createType65 = $Create.Nullable($$createType64);
+const $$createType66 = $Create.Array($$createType65);
+const $$createType67 = adapter$0.ServerCityDetails.createFrom;
 const $$createType68 = $Create.Nullable($$createType67);
-const $$createType69 = data$0.TitleState.createFrom;
+const $$createType69 = adapter$0.ServerDirectory.createFrom;
 const $$createType70 = $Create.Nullable($$createType69);
-const $$createType71 = $Create.Map($Create.Any, $$createType70);
-const $$createType72 = data$0.Title.createFrom;
-const $$createType73 = $Create.Nullable($$createType72);
-const $$createType74 = $Create.Map($Create.Any, $$createType73);
-const $$createType75 = adapter$0.TrafficTakeover.createFrom;
-const $$createType76 = $models.UpdateStatus.createFrom;
-const $$createType77 = adapter$0.WireGuardStatus.createFrom;
-const $$createType78 = $models.MyTicketsResult.createFrom;
-const $$createType79 = $Create.Nullable($$createType78);
-const $$createType80 = adapter$0.PathPingRow.createFrom;
-const $$createType81 = $Create.Array($$createType80);
-const $$createType82 = $Create.Map($Create.Any, $Create.Any);
-const $$createType83 = adapter$0.PlanLimits.createFrom;
-const $$createType84 = adapter$0.DraftPreview.createFrom;
-const $$createType85 = adapter$0.PricingPlansResult.createFrom;
-const $$createType86 = data$0.NodeRoute.createFrom;
-const $$createType87 = $Create.Nullable($$createType86);
-const $$createType88 = $Create.Array($$createType87);
-const $$createType89 = adapter$0.QuoteResult.createFrom;
-const $$createType90 = adapter$0.TrafficConnection.createFrom;
-const $$createType91 = $Create.Array($$createType90);
-const $$createType92 = adapter$0.AppTrafficSnapshot.createFrom;
-const $$createType93 = $Create.Nullable($$createType92);
-const $$createType94 = adapter$0.NameResult.createFrom;
-const $$createType95 = adapter$0.InterfaceMonitorDetail.createFrom;
-const $$createType96 = $Create.Nullable($$createType95);
-const $$createType97 = adapter$0.LocationMonitor.createFrom;
+const $$createType71 = data$0.TitleState.createFrom;
+const $$createType72 = $Create.Nullable($$createType71);
+const $$createType73 = $Create.Map($Create.Any, $$createType72);
+const $$createType74 = data$0.Title.createFrom;
+const $$createType75 = $Create.Nullable($$createType74);
+const $$createType76 = $Create.Map($Create.Any, $$createType75);
+const $$createType77 = adapter$0.TrafficTakeover.createFrom;
+const $$createType78 = $models.UpdateStatus.createFrom;
+const $$createType79 = adapter$0.WireGuardStatus.createFrom;
+const $$createType80 = $models.MyTicketsResult.createFrom;
+const $$createType81 = $Create.Nullable($$createType80);
+const $$createType82 = adapter$0.PathPingRow.createFrom;
+const $$createType83 = $Create.Array($$createType82);
+const $$createType84 = $Create.Map($Create.Any, $Create.Any);
+const $$createType85 = adapter$0.PlanLimits.createFrom;
+const $$createType86 = adapter$0.DraftPreview.createFrom;
+const $$createType87 = adapter$0.PricingPlansResult.createFrom;
+const $$createType88 = data$0.NodeRoute.createFrom;
+const $$createType89 = $Create.Nullable($$createType88);
+const $$createType90 = $Create.Array($$createType89);
+const $$createType91 = adapter$0.QuoteResult.createFrom;
+const $$createType92 = adapter$0.TrafficConnection.createFrom;
+const $$createType93 = $Create.Array($$createType92);
+const $$createType94 = adapter$0.AppTrafficSnapshot.createFrom;
+const $$createType95 = $Create.Nullable($$createType94);
+const $$createType96 = adapter$0.NameResult.createFrom;
+const $$createType97 = adapter$0.InterfaceMonitorDetail.createFrom;
 const $$createType98 = $Create.Nullable($$createType97);
-const $$createType99 = adapter$0.NetworkMonitor.createFrom;
+const $$createType99 = adapter$0.LocationMonitor.createFrom;
 const $$createType100 = $Create.Nullable($$createType99);
-const $$createType101 = adapter$0.OverviewChart.createFrom;
+const $$createType101 = adapter$0.NetworkMonitor.createFrom;
 const $$createType102 = $Create.Nullable($$createType101);
-const $$createType103 = adapter$0.DiscordTrialStart.createFrom;
-const $$createType104 = adapter$0.ProfileChart.createFrom;
-const $$createType105 = $Create.Nullable($$createType104);
+const $$createType103 = adapter$0.OverviewChart.createFrom;
+const $$createType104 = $Create.Nullable($$createType103);
+const $$createType105 = adapter$0.DiscordTrialStart.createFrom;
+const $$createType106 = adapter$0.ProfileChart.createFrom;
+const $$createType107 = $Create.Nullable($$createType106);

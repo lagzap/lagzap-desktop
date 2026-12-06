@@ -15,7 +15,6 @@ const {
   setLanguage,
   setTheme,
   setEnglishTitleNames,
-  setHideGetStarted,
   setLatinNumbers,
   setSuggestions,
   resetHints,
@@ -91,18 +90,6 @@ const themeItems = computed(() =>
         :model-value="settings.latinNumbers ?? false"
         :aria-label="t('$vuetify.settings.latinNumbers')"
         @update:model-value="(value) => void setLatinNumbers(value)"
-      />
-    </SettingRow>
-
-    <!-- Home's "What do you want to play?": its ✕ turns this off. -->
-    <SettingRow
-      :label="t('$vuetify.settings.showGetStarted')"
-      :hint="t('$vuetify.settings.showGetStartedHint')"
-    >
-      <SettingSwitch
-        :model-value="!settings.hideGetStarted"
-        :aria-label="t('$vuetify.settings.showGetStarted')"
-        @update:model-value="(value) => void setHideGetStarted(!value)"
       />
     </SettingRow>
 

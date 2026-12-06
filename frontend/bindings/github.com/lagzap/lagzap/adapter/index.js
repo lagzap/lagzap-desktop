@@ -20,6 +20,7 @@ export {
     ConnectionLogLine,
     ConnectionStatus,
     DNSQueryRecord,
+    DNSRelayChoice,
     DeadServerRecord,
     DefaultInterfaceFallback,
     DetectedTitle,

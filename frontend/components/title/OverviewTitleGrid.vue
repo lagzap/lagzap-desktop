@@ -27,8 +27,9 @@ const sectionLabel = computed(() => {
 </script>
 
 <template>
-  <div v-if="overviewTitles.length" class="overview-titles px-2 pt-3">
-    <div class="text-caption text-medium-emphasis mb-1 px-2">
+  <div v-if="overviewTitles.length" class="overview-titles px-4 pt-3">
+    <div class="overview-titles__card">
+    <div class="overview-titles__label">
       {{ sectionLabel }}
     </div>
     <v-slide-group
@@ -68,6 +69,7 @@ const sectionLabel = computed(() => {
         </NuxtLink>
       </v-slide-group-item>
     </v-slide-group>
+    </div>
   </div>
 </template>
 
@@ -143,6 +145,23 @@ const sectionLabel = computed(() => {
   width: 100%;
   text-align: center;
   line-height: 1.2;
+}
+
+/* The card, as the cards below it on Home. */
+.overview-titles__card {
+  border: thin solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 12px;
+  background: rgba(var(--v-theme-surface), 0.45);
+  padding: 14px 8px 8px;
+}
+
+.overview-titles__label {
+  margin-bottom: 8px;
+  padding-inline: 8px;
+  color: rgba(var(--v-theme-on-surface), 0.5);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 :deep(.v-slide-group__content) {

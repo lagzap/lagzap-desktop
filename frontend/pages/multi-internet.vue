@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
 import { System } from "@wailsio/runtime";
+import CountryFlag from "vue-country-flag-next";
+import { GetDNSRelays } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+import type { DNSRelayChoice } from "~/bindings/github.com/lagzap/lagzap/adapter/models";
 import Container from "~/components/layout/Container.vue";
 import MultiInternetAdapterCard from "~/components/network/multi/MultiInternetAdapterCard.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
@@ -8,7 +11,13 @@ import PillToggle from "~/components/common/PillToggle.vue";
 import { localDigits } from "~/utils/localeFormat";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
-import { useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import { qualityColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import {
+  INTERNET_PING_TARGET_BEST,
+  INTERNET_PING_TARGETS,
+  internetPingTargetLabel,
+  type InternetPingTargetId,
+} from "~/composables/internetPingTargets";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 
 /** Which adapters LagZap uses: the default one, the ones joined together for
@@ -34,7 +43,20 @@ const {
   setInterfaceTcp,
   setInterfaceUdp,
 } = useNetworkAdapterSettings();
-const { settings, setRelayTransportFallback, setPreferredTransport, setVirtualAdapter, setAdapterOrder } = useSettings();
+const {
+  settings,
+  setRelayTransportFallback,
+  setPreferredTransport,
+  setVirtualAdapter,
+  setAdapterOrder,
+  setDnsRelay,
+  setInternetPingTarget,
+} = useSettings();
+/** What each adapter pings to check its internet; Best ping picks per adapter. */
+const internetPingTargetItems = computed(() => [
+  { value: INTERNET_PING_TARGET_BEST, title: internetPingTargetLabel(INTERNET_PING_TARGET_BEST, t) },
+  ...INTERNET_PING_TARGETS.map((item) => ({ value: item.id, title: internetPingTargetLabel(item.id, t) })),
+]);
 /** Preferred Transport Protocol: Auto, TCP or UDP for prevent-disconnect apps. */
 const transportChoices = computed(() =>
   (["auto", "tcp", "udp"] as const).map((v) => ({ value: v, title: t(`$vuetify.settings.route.transport.${v}`) })),
@@ -184,8 +206,12 @@ onUnmounted(onDragEnd);
 const isWindows = System.IsWindows();
 const virtualAdapterBusy = ref(false);
 const virtualAdapterError = ref("");
+// The virtual adapter is paused for now: it can be turned off, not on.
+const virtualAdapterPaused = true;
+const captureCollapsed = ref(true);
+const modeDisabled = (virtual: boolean) => virtualAdapterPaused && virtual;
 async function toggleVirtualAdapter(on: boolean) {
-  if (virtualAdapterBusy.value || (settings.value.virtualAdapter === true) === on) return;
+  if (virtualAdapterBusy.value || (settings.value.virtualAdapter === true) === on || modeDisabled(on)) return;
   virtualAdapterBusy.value = true;
   virtualAdapterError.value = "";
   try {
@@ -212,7 +238,7 @@ const captureModes = computed(() => [
     virtual: true,
     icon: "mdi-lan-connect",
     title: mi("captureVirtual"),
-    badge: "",
+    badge: virtualAdapterPaused ? mi("captureVirtualPaused") : "",
     summary: mi("captureVirtualSummary"),
     pros: [mi("captureVirtualPro1"), mi("captureVirtualPro2")],
     cons: [mi("captureVirtualCon4"), mi("captureVirtualCon1"), mi("captureVirtualCon2"), mi("captureVirtualCon3")],
@@ -229,6 +255,46 @@ const pools = computed(() => [
 const poolsLocked = computed(() => store.planBlocked || planCapsInternets.value);
 function setPool(pool: { auto: { value: boolean } }, on: boolean) {
   if (!poolsLocked.value) pool.auto.value = on;
+}
+
+// The LagZap server DNS lookups go through: Automatic or one the user picks.
+// The list is read again each time it opens, so its pings stay current.
+const { getNodeLabel } = useNodeLocationLabel();
+const dnsRelays = ref<DNSRelayChoice[]>([]);
+async function loadDnsRelays() {
+  try {
+    dnsRelays.value = (await GetDNSRelays()) ?? [];
+  } catch {
+    dnsRelays.value = [];
+  }
+}
+onMounted(loadDnsRelays);
+const dnsRelayItems = computed(() => {
+  const chosen = settings.value.dnsRelay ?? "";
+  const items = dnsRelays.value.map((relay) => ({
+    value: relay.id,
+    title: getNodeLabel(relay.id) || relay.name,
+    country: relay.country,
+    subtitle: relay.available ? "" : mi("dnsRelayNoRoute"),
+    latency: relay.available ? Math.round(relay.latency) : 0,
+  }));
+  if (chosen && !items.some((item) => item.value === chosen)) {
+    items.push({
+      value: chosen,
+      title: getNodeLabel(chosen) || chosen,
+      country: "",
+      subtitle: mi("dnsRelayNoRoute"),
+      latency: 0,
+    });
+  }
+  return [{ value: "", title: mi("dnsRelayAuto"), country: "", subtitle: mi("dnsRelayAutoHint"), latency: 0 }, ...items];
+});
+/** Ping colour by the same bands Go grades internet pings with. */
+function pingColor(ms: number) {
+  if (ms <= 40) return qualityColor("excellent");
+  if (ms <= 80) return qualityColor("good");
+  if (ms <= 150) return qualityColor("fair");
+  return qualityColor("poor");
 }
 
 // Routes per adapter: a stepper per transport; empty means the default.
@@ -422,6 +488,66 @@ const routeSteppers = computed(() => [
                 @update:model-value="(v: 'auto' | 'tcp' | 'udp') => setPreferredTransport(v)"
               />
             </div>
+            <v-divider />
+            <div class="mi-route">
+              <div class="mi-route__text">
+                <div class="text-body-2 font-weight-medium">
+                  {{ t("$vuetify.settings.route.internetPingTarget.selectLabel") }}
+                </div>
+                <div class="text-caption text-medium-emphasis">{{ mi("internetPingTargetHint") }}</div>
+              </div>
+              <v-select
+                :model-value="settings.internetPingTarget"
+                :items="internetPingTargetItems"
+                item-value="value"
+                item-title="title"
+                density="compact"
+                variant="solo-filled"
+                flat
+                hide-details
+                class="mi-dns-relay flex-grow-0"
+                :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
+                @update:model-value="(v: string) => setInternetPingTarget(v as InternetPingTargetId)"
+              />
+            </div>
+            <v-divider />
+            <div class="mi-route">
+              <div class="mi-route__text">
+                <div class="text-body-2 font-weight-medium">{{ mi("dnsRelay") }}</div>
+                <div class="text-caption text-medium-emphasis">{{ mi("dnsRelayHint") }}</div>
+              </div>
+              <v-select
+                :model-value="settings.dnsRelay ?? ''"
+                :items="dnsRelayItems"
+                item-value="value"
+                item-title="title"
+                density="compact"
+                variant="solo-filled"
+                flat
+                hide-details
+                class="mi-dns-relay flex-grow-0"
+                @update:menu="(open: boolean) => open && loadDnsRelays()"
+                @update:model-value="(v: string | null) => setDnsRelay(v ?? '')"
+              >
+                <template #selection="{ item }">
+                  <CountryFlag v-if="item.raw.country" :country="item.raw.country" size="small" />
+                  <span class="ms-1 text-truncate">{{ item.raw.title }}</span>
+                </template>
+                <template #item="{ props: itemProps, item }">
+                  <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined">
+                    <template #prepend>
+                      <CountryFlag v-if="item.raw.country" :country="item.raw.country" size="small" class="me-2" />
+                      <v-icon v-else icon="mdi-auto-fix" size="18" class="me-2" />
+                    </template>
+                    <template v-if="item.raw.latency > 0" #append>
+                      <span class="text-body-2 font-weight-medium lz-num ms-4" :class="`text-${pingColor(item.raw.latency)}`">
+                        {{ localDigits(item.raw.latency) }} ms
+                      </span>
+                    </template>
+                  </v-list-item>
+                </template>
+              </v-select>
+            </div>
             <template v-for="item in pools" :key="item.key">
               <v-divider />
               <div class="mi-route">
@@ -446,66 +572,80 @@ const routeSteppers = computed(() => [
 
         <section v-if="isWindows" class="mi-section mt-8">
           <div class="mi-section__head">
-            <span class="text-subtitle-2">{{ mi("virtualAdapterTitle") }}</span>
+            <button
+              type="button"
+              class="capture-toggle"
+              :aria-expanded="!captureCollapsed"
+              @click="captureCollapsed = !captureCollapsed"
+            >
+              <span class="text-subtitle-2">{{ mi("virtualAdapterTitle") }}</span>
+              <v-icon :icon="captureCollapsed ? 'mdi-chevron-down' : 'mdi-chevron-up'" size="18" />
+            </button>
             <HelpTip :text="mi('virtualAdapterDescription')" />
           </div>
-          <div class="capture-modes" role="radiogroup" :aria-label="mi('virtualAdapterTitle')">
-            <div
-              v-for="mode in captureModes"
-              :key="String(mode.virtual)"
-              class="capture-mode"
-              :class="{
-                'capture-mode--active': virtualOn === mode.virtual,
-                'capture-mode--busy': virtualAdapterBusy,
-              }"
-              role="radio"
-              :aria-checked="virtualOn === mode.virtual"
-              :tabindex="virtualAdapterBusy ? -1 : 0"
-              @click="toggleVirtualAdapter(mode.virtual)"
-              @keydown.space.prevent="toggleVirtualAdapter(mode.virtual)"
-            >
-              <v-progress-linear
-                v-if="virtualAdapterBusy && virtualOn !== mode.virtual"
-                indeterminate
-                color="primary"
-                height="2"
-                absolute
-              />
-              <div class="capture-mode__head">
-                <div class="capture-mode__icon">
-                  <v-icon :icon="mode.icon" size="22" />
-                </div>
-                <div class="capture-mode__title">
-                  <div class="d-flex align-center flex-wrap ga-2">
-                    <span class="text-subtitle-2">{{ mode.title }}</span>
-                    <v-chip v-if="mode.badge" size="x-small" color="primary" variant="tonal">
-                      {{ mode.badge }}
-                    </v-chip>
+          <v-expand-transition>
+            <div v-show="!captureCollapsed">
+              <div class="capture-modes" role="radiogroup" :aria-label="mi('virtualAdapterTitle')">
+                <div
+                  v-for="mode in captureModes"
+                  :key="String(mode.virtual)"
+                  class="capture-mode"
+                  :class="{
+                    'capture-mode--active': virtualOn === mode.virtual,
+                    'capture-mode--busy': virtualAdapterBusy,
+                    'capture-mode--disabled': modeDisabled(mode.virtual),
+                  }"
+                  role="radio"
+                  :aria-checked="virtualOn === mode.virtual"
+                  :aria-disabled="modeDisabled(mode.virtual)"
+                  :tabindex="virtualAdapterBusy || modeDisabled(mode.virtual) ? -1 : 0"
+                  @click="toggleVirtualAdapter(mode.virtual)"
+                  @keydown.space.prevent="toggleVirtualAdapter(mode.virtual)"
+                >
+                  <v-progress-linear
+                    v-if="virtualAdapterBusy && virtualOn !== mode.virtual"
+                    indeterminate
+                    color="primary"
+                    height="2"
+                    absolute
+                  />
+                  <div class="capture-mode__head">
+                    <div class="capture-mode__icon">
+                      <v-icon :icon="mode.icon" size="22" />
+                    </div>
+                    <div class="capture-mode__title">
+                      <div class="d-flex align-center flex-wrap ga-2">
+                        <span class="text-subtitle-2">{{ mode.title }}</span>
+                        <v-chip v-if="mode.badge" size="x-small" :color="mode.virtual ? undefined : 'primary'" variant="tonal">
+                          {{ mode.badge }}
+                        </v-chip>
+                      </div>
+                      <div class="text-caption text-medium-emphasis">{{ mode.summary }}</div>
+                    </div>
+                    <span class="capture-mode__radio" />
                   </div>
-                  <div class="text-caption text-medium-emphasis">{{ mode.summary }}</div>
+                  <ul class="capture-mode__list">
+                    <li v-for="pro in mode.pros" :key="pro">
+                      <v-icon icon="mdi-check-circle" size="16" color="success" />
+                      <span>{{ pro }}</span>
+                    </li>
+                    <li v-for="con in mode.cons" :key="con" class="capture-mode__con">
+                      <v-icon icon="mdi-minus-circle" size="16" color="error" />
+                      <span>{{ con }}</span>
+                    </li>
+                  </ul>
                 </div>
-                <span class="capture-mode__radio" />
               </div>
-              <ul class="capture-mode__list">
-                <li v-for="pro in mode.pros" :key="pro">
-                  <v-icon icon="mdi-check-circle" size="16" color="success" />
-                  <span>{{ pro }}</span>
-                </li>
-                <li v-for="con in mode.cons" :key="con" class="capture-mode__con">
-                  <v-icon icon="mdi-minus-circle" size="16" color="error" />
-                  <span>{{ con }}</span>
-                </li>
-              </ul>
+              <v-alert
+                v-if="virtualAdapterError"
+                type="error"
+                variant="tonal"
+                density="compact"
+                class="mt-3"
+                :text="virtualAdapterError"
+              />
             </div>
-          </div>
-          <v-alert
-            v-if="virtualAdapterError"
-            type="error"
-            variant="tonal"
-            density="compact"
-            class="mt-3"
-            :text="virtualAdapterError"
-          />
+          </v-expand-transition>
         </section>
       </div>
     </Container>
@@ -513,6 +653,10 @@ const routeSteppers = computed(() => [
 </template>
 
 <style scoped>
+.mi-dns-relay {
+  width: 240px;
+  max-width: 50%;
+}
 .multi-internet {
   max-width: 1100px;
 }
@@ -620,6 +764,22 @@ const routeSteppers = computed(() => [
 
 .capture-mode--busy {
   cursor: progress;
+}
+
+.capture-mode--disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.capture-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
 
 .capture-mode__head {

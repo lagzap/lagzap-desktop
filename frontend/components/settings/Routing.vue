@@ -9,13 +9,6 @@ import type {
   RouteIPSetting,
   RouteProtocolSetting,
 } from '~/composables/useSettings'
-import {
-  INTERNET_PING_TARGET_BEST,
-  INTERNET_PING_TARGETS,
-  internetPingTargetLabel,
-  type InternetPingTargetId,
-} from '~/composables/internetPingTargets'
-
 import { usePlanAccess } from '~/composables/usePlanAccess'
 
 const locale = useLocale()
@@ -42,7 +35,6 @@ const {
   setRealtimeOptimization,
   setProxyDnsRequests,
   setAllowLocalRoutes,
-  setInternetPingTarget,
   setGamingPriority,
   getRouteAccuracyOptions,
   getRouteProtocolOptions,
@@ -75,17 +67,6 @@ const ipItems = computed(() =>
     title: t(`$vuetify.settings.route.ip.${item.value}`),
   }))
 )
-
-const internetPingTargetItems = computed(() => [
-  {
-    value: INTERNET_PING_TARGET_BEST,
-    title: internetPingTargetLabel(INTERNET_PING_TARGET_BEST, t),
-  },
-  ...INTERNET_PING_TARGETS.map((item) => ({
-    value: item.id,
-    title: internetPingTargetLabel(item.id, t),
-  })),
-])
 </script>
 
 <template>
@@ -186,22 +167,6 @@ const internetPingTargetItems = computed(() => [
         :model-value="settings.allowLocalRoutes"
         :aria-label="t('$vuetify.settings.route.allowLocalRoutes')"
         @update:model-value="setAllowLocalRoutes"
-      />
-    </SettingRow>
-
-    <SettingRow :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')">
-      <v-select
-        :model-value="settings.internetPingTarget"
-        :items="internetPingTargetItems"
-        item-value="value"
-        item-title="title"
-        density="compact"
-        variant="solo-filled"
-        flat
-        hide-details
-        class="setting-select"
-        :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
-        @update:model-value="setInternetPingTarget($event as InternetPingTargetId)"
       />
     </SettingRow>
 

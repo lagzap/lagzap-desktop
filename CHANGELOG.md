@@ -10,12 +10,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Each internet can have its own speed cap in Bandwidth Control.
 - The free trial offer shows Discord and your browsers, so you can turn them on while you log in.
 - More internet ping targets to choose from.
+- Choose which LagZap server your DNS lookups go through, on the Multi Internet page.
+- Active apps in Quick Access can be shown as a grid or a list, sorted by name or by most recently used.
+- Logging out now asks you to confirm first.
 
 ### Changed
 - Settings has a new layout with clear sections and a search box.
 - Apps that go through LagZap can now have a speed cap too.
 - Connections shows your most used apps first.
 - Plans: each plan card now has its own fixed route level, and Easy Lobby is listed only on Ultimate.
+- The internet ping target is now picked on the Multi Internet page instead of in Settings.
+- Internet cards show live download and upload speed instead of the router ping.
+- "What do you want to play?" on Home now looks like the other cards on Home and can no longer be hidden.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.
@@ -23,6 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - The update notice is now easy to read in the light theme.
 - The beta and free trial offer no longer shows when you already have a plan.
 - Without internet the app no longer signs you out; it keeps trying to connect in the background.
+- The app no longer closes suddenly when a server connection drops in the middle of a request.
 - Improvements and bug fixes.
 
 ## [0.1.3-beta.15] - 2026-11-30
