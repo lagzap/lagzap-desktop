@@ -279,6 +279,23 @@ func (u *upstreams) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// serveAbortable runs h outside the request's own goroutine. ReverseProxy
+// panics with http.ErrAbortHandler when an upstream body breaks off (a
+// cancelled racer does); net/http recovers that only in the handler
+// goroutine, so here it ended the app. It reports aborted instead.
+func serveAbortable(h http.Handler, w http.ResponseWriter, r *http.Request) (aborted bool) {
+	defer func() {
+		if p := recover(); p != nil {
+			if p != http.ErrAbortHandler {
+				panic(p)
+			}
+			aborted = true
+		}
+	}()
+	h.ServeHTTP(w, r)
+	return false
+}
+
 // race sends a read to up to raceWidth upstreams at once (the one in use
 // first) and answers with the first that does not fail; the others are
 // cancelled, and the winner is used next (writes too). A slow upstream then
@@ -308,9 +325,13 @@ func (u *upstreams) race(w http.ResponseWriter, r *http.Request) {
 		})
 		go func() {
 			rec := newBufferedResponse()
-			u.proxies[idx].ServeHTTP(rec, r.WithContext(context.WithValue(ctx, attemptKey{}, a)))
+			aborted := serveAbortable(u.proxies[idx], rec, r.WithContext(context.WithValue(ctx, attemptKey{}, a)))
 			a.timer.Stop()
-			results <- result{idx: idx, rec: rec, failed: a.err != nil || rec.status >= 500, timedOut: a.timedOut.Load(), err: a.err}
+			err := a.err
+			if aborted && err == nil {
+				err = http.ErrAbortHandler
+			}
+			results <- result{idx: idx, rec: rec, failed: err != nil || rec.status >= 500, timedOut: a.timedOut.Load(), err: err}
 		}()
 	}
 	var lost []result
