@@ -28,11 +28,18 @@ const { mobile } = useDisplay();
 const store = useStore();
 
 const { paused, resume } = useLagzapPaused();
-// Bandwidth Control hovered, or its speed pinned (right-click): the speed
-// streams (as on its page) and shows. Pinned is kept on this PC.
+// Bandwidth Control lives in the account menu; pinned, it also shows in the
+// sidebar. There, hovered or its speed pinned (right-click): the speed
+// streams (as on its page) and shows. Both pins are kept on this PC.
+const bandwidthInSidebar = useLocalStorage("lz-nav-bandwidth-pinned", false);
+function toggleBandwidthInSidebar(event: Event) {
+  event.preventDefault();
+  event.stopPropagation();
+  bandwidthInSidebar.value = !bandwidthInSidebar.value;
+}
 const bandwidthHover = ref(false);
 const speedPinned = useLocalStorage("lz-nav-speed-pinned", false);
-const bandwidthHovered = computed(() => bandwidthHover.value || speedPinned.value);
+const bandwidthHovered = computed(() => bandwidthInSidebar.value && (bandwidthHover.value || speedPinned.value));
 let speedStreaming = false;
 watchEffect(() => {
   const on = bandwidthHovered.value;
@@ -95,9 +102,6 @@ const connectionTitles = computed(() => {
   const shown = top.reduce((n, x) => n + x.count, 0);
   return { top, left: ranked.length > 2 ? connectionCount.value - shown : 0 };
 });
-const internetCount = computed(
-  () => store.interfaces.filter((iface) => !!iface.Name).length
-);
 const model = defineModel<boolean>({
   required: false,
   default: false,
@@ -246,6 +250,25 @@ async function confirmExit(restart: boolean) {
                 <span class="text-caption">{{ t('$vuetify.navigation.settings') }}</span>
               </template>
             </v-list-item>
+            <v-list-item prepend-icon="mdi-speedometer" :to="{ name: 'bandwidth-control' }" class="nav-pinnable">
+              <template #title>
+                <span class="text-caption">{{ t('$vuetify.navigation.bandwidthControl') }}</span>
+              </template>
+              <template #append>
+                <v-btn
+                  v-tooltip="bandwidthInSidebar ? t('$vuetify.navigation.unpinFromSidebar') : t('$vuetify.navigation.pinToSidebar')"
+                  :icon="bandwidthInSidebar ? 'mdi-pin' : 'mdi-pin-outline'"
+                  :aria-label="bandwidthInSidebar ? t('$vuetify.navigation.unpinFromSidebar') : t('$vuetify.navigation.pinToSidebar')"
+                  :aria-pressed="bandwidthInSidebar"
+                  size="small"
+                  variant="text"
+                  density="default"
+                  class="nav-pin"
+                  @click="toggleBandwidthInSidebar"
+                  @mousedown.stop
+                />
+              </template>
+            </v-list-item>
             <v-list-item
               prepend-icon="mdi-update"
               :disabled="updateChecking"
@@ -347,7 +370,7 @@ async function confirmExit(restart: boolean) {
         <!-- The internet's ping now: its clicks open its popup and nothing
              else. The chip's menu stops a click from bubbling, but the click
              still followed the item's link (prevented here, before the chip,
-             in the capture phase): on the Internet Status page that fired a
+             in the capture phase): on the Internet Routing page that fired a
              same-page navigation, and the menu closes on navigation. -->
         <template #append>
           <span
@@ -365,6 +388,7 @@ async function confirmExit(restart: boolean) {
         </template>
       </v-list-item>
       <v-list-item
+        v-if="bandwidthInSidebar"
         :to="{ name: 'bandwidth-control' }"
         :title="t('$vuetify.navigation.bandwidthControl')"
         prepend-icon="mdi-speedometer"
@@ -381,18 +405,6 @@ async function confirmExit(restart: boolean) {
             <v-icon icon="mdi-arrow-down" size="12" />{{ formatSpeed(totalDownloadSpeed) }}
           </span>
           <span v-else class="nav-count">{{ localDigits(activeLimitCount) }}</span>
-        </template>
-      </v-list-item>
-      <v-list-item
-        :to="{ name: 'multi-internet' }"
-        :title="t('$vuetify.navigation.multiInternet')"
-        prepend-icon="mdi-call-split"
-        rounded="xl"
-        density="compact"
-      >
-        <template v-if="internetCount > 1" #append>
-          <!-- How many internets: shown only while the item is hovered. -->
-          <span class="nav-count nav-count--hover">{{ localDigits(internetCount) }}</span>
         </template>
       </v-list-item>
       <v-list-item
@@ -483,13 +495,22 @@ async function confirmExit(restart: boolean) {
 /* The LagZap name is the way to Overview. */
 /* A count as plain text after the item, not a filled badge; centred in
    the same 36px column as the apps' dots, chips and locks below. */
-.nav-count--hover {
+
+
+/* The pin shows only while its menu item is hovered or focused. */
+.nav-pin {
+  width: 32px;
+  height: 32px;
+  margin-inline-end: -6px;
+  font-size: 0.9rem;
+  color: rgba(var(--v-theme-on-surface), 0.7);
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity 0.15s;
 }
 
-.v-list-item:hover .nav-count--hover,
-.v-list-item:focus-visible .nav-count--hover {
+.nav-pinnable:hover .nav-pin,
+.nav-pinnable:focus-within .nav-pin,
+.nav-pin:focus-visible {
   opacity: 1;
 }
 

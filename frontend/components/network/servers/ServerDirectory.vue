@@ -8,6 +8,7 @@ import PlanLock from "~/components/plan/PlanLock.vue";
 
 /** Public list of LagZap locations with the ping from your connection.
  * Go measures, labels and sorts; this only renders. */
+defineProps<{ hideTitle?: boolean }>();
 const { t } = useLocale();
 const { directory, iface } = useServerDirectory();
 
@@ -35,7 +36,7 @@ function openCity(key: string) {
 <template>
   <section>
     <div class="d-flex flex-wrap align-center ga-3 mb-1">
-      <div>
+      <div v-if="!hideTitle">
         <div class="text-subtitle-1 font-weight-medium">
           {{ t("$vuetify.networkLatency.servers.title") }}
         </div>

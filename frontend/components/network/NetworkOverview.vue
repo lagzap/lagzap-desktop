@@ -95,7 +95,7 @@ function openBandwidth(open?: string) {
         <div class="network-summary">
           <NuxtLink
             v-if="quality?.best"
-            :to="{ name: 'multi-internet' }"
+            :to="{ name: 'monitoring' }"
             class="network-summary__item network-summary__link"
           >
             <div class="network-summary__label">

@@ -10,16 +10,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Each internet can have its own speed cap in Bandwidth Control.
 - The free trial offer shows Discord and your browsers, so you can turn them on while you log in.
 - More internet ping targets to choose from.
-- Choose which LagZap server your DNS lookups go through, on the Multi Internet page.
+- Choose which LagZap server your DNS lookups go through, on the Internet Routing page.
 - Active apps in Quick Access can be shown as a grid or a list, sorted by name or by most recently used.
 - Logging out now asks you to confirm first.
 
 ### Changed
+- Internet Status and Multi Internet are now one page, Internet Routing.
+- Bandwidth Control moved to the account menu. You can pin it to the sidebar.
 - Settings has a new layout with clear sections and a search box.
 - Apps that go through LagZap can now have a speed cap too.
 - Connections shows your most used apps first.
 - Plans: each plan card now has its own fixed route level, and Easy Lobby is listed only on Ultimate.
-- The internet ping target is now picked on the Multi Internet page instead of in Settings.
+- The internet ping target is now picked on the Internet Routing page instead of in Settings.
 - Internet cards show live download and upload speed instead of the router ping.
 - "What do you want to play?" on Home now looks like the other cards on Home and can no longer be hidden.
 - Titles you turn on stay in the sidebar. Removing one from Recent hides it until you turn it on again.

@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { useLocale } from "vuetify";
+import { useLocale, useTheme } from "vuetify";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
 import { qualityColor } from "~/composables/useNetworkMonitor";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
+import { useHumanSpeed } from "~/composables/helper";
 
 import PlanLock from "~/components/plan/PlanLock.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
 import type { NetworkInterfaceMonitor } from "~/bindings/github.com/lagzap/lagzap/adapter";
 
-/** One adapter on the Multi Internet page: its internet ping, a small chart
- * and the three roles it can take. Pings come from the Monitoring snapshot. */
+/** One adapter on the Internet page: its ping, score, traffic and the roles
+ * it can take. Everything shown comes from the Monitoring snapshot. */
 const props = defineProps<{
   name: string;
   monitor?: NetworkInterfaceMonitor;
   /** The ping chart's ceiling, shared by every adapter's card. */
   pingYMax?: number;
+  trafficYMax?: number;
   /** The moment (Unix ms) any card's chart is hovered: every card shows its
    * ping then, with a cursor line. */
   hoverAt?: number | null;
@@ -51,8 +53,11 @@ const emit = defineEmits<{
   setTcp: [value: number | null];
   setUdp: [value: number | null];
   hover: [at: number | null];
+  open: [];
 }>();
 const { t } = useLocale();
+const theme = useTheme();
+const uploadColor = computed(() => (theme.current.value.dark ? "#B39DDB" : "#7E57C2"));
 
 /** The hovered point of this card's ping chart (null: none or outside it). */
 const hoverIdx = computed(() => {
@@ -67,6 +72,33 @@ function onChartHover(idx: number | null) {
   const n = p?.points?.length ?? 0;
   emit("hover", idx == null || !p?.step ? null : p.end - (n - 1 - idx) * p.step);
 }
+/** The hovered point of this card's traffic chart. */
+const trafficIdx = computed(() => {
+  const tr = props.monitor?.traffic;
+  const n = tr?.down?.length ?? 0;
+  if (props.hoverAt == null || !tr?.step || !n) return null;
+  const idx = Math.round((props.hoverAt - tr.end) / tr.step) + n - 1;
+  return idx >= 0 && idx < n ? idx : null;
+});
+function onTrafficHover(idx: number | null) {
+  const tr = props.monitor?.traffic;
+  const n = tr?.down?.length ?? 0;
+  emit("hover", idx == null || !tr?.step ? null : tr.end - (n - 1 - idx) * tr.step);
+}
+const shownSpeed = computed(() => {
+  const tr = props.monitor?.traffic;
+  if (!tr) return { down: 0, up: 0 };
+  if (props.hoverAt == null) return { down: tr.download || 0, up: tr.upload || 0 };
+  const i = trafficIdx.value;
+  if (i == null) return { down: 0, up: 0 };
+  return { down: Math.max(0, tr.down?.[i] ?? 0), up: Math.max(0, tr.up?.[i] ?? 0) };
+});
+const stats = computed(() => props.monitor?.ping?.stats);
+const down = computed(() => props.monitor?.ping?.quality === "down");
+/** Packet loss replaces the caption while any packet is lost and nothing is hovered. */
+const showLoss = computed(() => props.hoverAt == null && (stats.value?.loss ?? 0) > 0);
+const hoverTime = computed(() => (props.hoverAt == null ? "" : formatTimeOfDay(new Date(props.hoverAt))));
+
 /** The ping shown big: the hovered moment's while hovering, else the latest
  * (0: none or lost). */
 const shownPing = computed(() => {
@@ -203,14 +235,48 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           <PlanLock
             v-if="planLocked"
             :need="unlockInternets ? { option: 'max_internets', value: unlockInternets } : undefined" />
-          <span
-            class="adapter-card__ping text-h6 font-weight-bold lz-num"
-            :class="ping && shownPing > 0 ? `text-${qualityColor(ping.quality)}` : 'text-medium-emphasis'"
+          <v-progress-circular
+            v-if="ping"
+            :model-value="ping.score"
+            :color="qualityColor(ping.quality)"
+            size="34"
+            width="3"
+            class="flex-shrink-0"
           >
-            {{ shownPing > 0 ? localDigits(shownPing) : "—" }}<small class="text-caption text-medium-emphasis ms-1">
-              {{ msUnit() }}
-            </small>
-          </span>
+            <span class="text-caption font-weight-bold">
+              {{ down ? "–" : localDigits(ping.score) }}
+            </span>
+          </v-progress-circular>
+          <v-btn
+            v-tooltip="t('$vuetify.networkLatency.monitor.details')"
+            icon="mdi-chevron-right"
+            size="small"
+            variant="text"
+            density="comfortable"
+            class="adapter-card__open"
+            :aria-label="t('$vuetify.networkLatency.monitor.details')"
+            @click="emit('open')" />
+        </div>
+
+        <div class="d-flex align-end ga-4 mb-1">
+          <div class="adapter-card__ping">
+            <span class="lz-num"><span
+                                   class="text-h5 font-weight-bold"
+                                   :class="ping && shownPing > 0 ? `text-${qualityColor(ping.quality)}` : 'text-medium-emphasis'"
+                                 >{{ shownPing > 0 ? localDigits(shownPing) : "—" }}</span>
+              <span class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
+            <div
+              class="text-caption text-no-wrap lz-num"
+              :class="showLoss ? (stats!.loss >= 1 ? 'text-error' : 'text-warning') : 'text-medium-emphasis'">
+              {{ showLoss ? `${t("$vuetify.networkLatency.monitor.packetLoss")} ${localDigits(stats!.loss.toFixed(1))}%` : hoverTime || t("$vuetify.networkLatency.monitor.internetPing") }}
+            </div>
+          </div>
+          <div
+            v-if="stats"
+            class="adapter-card__jitter text-caption">
+            <span class="text-medium-emphasis">{{ t("$vuetify.networkLatency.jitter") }}</span>
+            <b class="lz-num">{{ localDigits(stats.jitter.toFixed(1)) }} {{ msUnit() }}</b>
+          </div>
         </div>
 
         <Sparkline
@@ -227,6 +293,35 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           class="adapter-card__empty text-caption text-medium-emphasis">
           {{ t("$vuetify.settings.multiInternetPage.noPing") }}
         </div>
+
+        <template v-if="monitor?.traffic">
+          <div class="d-flex align-center ga-4 mt-2 mb-1 text-body-2 lz-num">
+            <span class="d-flex align-center ga-1">
+              <v-icon
+                icon="mdi-arrow-down"
+                size="16"
+                :color="color" />
+              {{ useHumanSpeed(shownSpeed.down) }}
+            </span>
+            <span class="d-flex align-center ga-1">
+              <v-icon
+                icon="mdi-arrow-up"
+                size="16"
+                :color="uploadColor" />
+              {{ useHumanSpeed(shownSpeed.up) }}
+            </span>
+          </div>
+          <Sparkline
+            :series="[
+              { points: monitor.traffic.down ?? [], color, fill: true },
+              { points: monitor.traffic.up ?? [], color: uploadColor },
+            ]"
+            :y-max="trafficYMax || monitor.traffic.y_max"
+            :height="24"
+            :cursor="trafficIdx"
+            @hover="onTrafficHover"
+          />
+        </template>
 
         <div class="adapter-card__modes mt-3">
           <div class="adapter-card__mode">
@@ -313,18 +408,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
                   :text="t('$vuetify.settings.multiInternetPage.meteredHint')" />
               </template>
             </v-checkbox>
-            <!-- Traffic limit: its own page comes later; shown, not usable yet. -->
-            <v-text-field
-              :label="t('$vuetify.settings.multiInternetPage.trafficLimit')"
-              :placeholder="t('$vuetify.settings.multiInternetPage.trafficLimitSoon')"
-              persistent-placeholder
-              prepend-inner-icon="mdi-gauge"
-              variant="outlined"
-              density="compact"
-              hide-details
-              disabled
-              class="mt-3"
-            />
           </div>
         </v-expand-transition>
       </v-card-text>
@@ -376,8 +459,26 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 }
 
 .adapter-card__ping {
+  min-width: 96px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.adapter-card__jitter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-inline-start: auto;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.adapter-card__open {
+  margin-inline-end: -8px;
+}
+
+.v-locale--is-rtl .adapter-card__open {
+  transform: scaleX(-1);
 }
 
 .adapter-card__empty {
@@ -436,15 +537,14 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   cursor: default;
 }
 
-/* One input per row unless the card fits both at a width where the value
- * still shows between the -/+ buttons and the clear button. */
+/* TCP and UDP side by side. */
 .adapter-card__routes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  /* Stacked, UDP gets 0.5rem more room under TCP; side by side is unchanged. */
-  gap: calc(8px + 0.5rem) 8px;
+  gap: 8px;
   padding-top: 20px;
+  min-width: 0;
 }
 
 /* Folded settings sit at the bottom, level across cards. */

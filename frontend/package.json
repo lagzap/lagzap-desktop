@@ -8,7 +8,8 @@
     "build": "nuxt build",
     "production": "nuxt build",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "typecheck": "LZ_NUXT_BUILD_DIR=.nuxt-typecheck nuxi prepare && vue-tsc --noEmit -p .nuxt-typecheck/tsconfig.json"
   },
   "devDependencies": {
     "@nuxt/eslint": "0.4.0",

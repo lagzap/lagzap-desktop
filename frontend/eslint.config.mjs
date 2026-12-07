@@ -2,6 +2,8 @@
 import withNuxt from "./.nuxt/eslint.config.mjs";
 
 export default withNuxt({
+  ignores: [".nuxt-typecheck/**"],
+}, {
   rules: {
     "no-extra-semi": "error",
     "vue/html-indent": [

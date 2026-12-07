@@ -26,6 +26,10 @@ const optimizeDepsInclude = [
 ];
 
 export default defineNuxtConfig({
+  // `bun run typecheck` builds into its own folder, so it never touches the
+  // .nuxt a running dev server watches (that restart crashes Nuxt 3.18).
+  ...(process.env.LZ_NUXT_BUILD_DIR ? { buildDir: process.env.LZ_NUXT_BUILD_DIR } : {}),
+
   // SPA + hash routes: Wails AssetFileServerFS only serves real files; /#/... always hits index.html.
   ssr: false,
   spaLoadingTemplate: false,

@@ -247,7 +247,7 @@ function pickBalance() {
         density="compact"
         rounded="lg"
         class="px-2"
-        to="/multi-internet">
+        to="/monitoring">
         <template #title>
           <span class="text-caption text-medium-emphasis">
             {{ t("$vuetify.title.profile.server.loadBalancePoolHint") }}

@@ -94,7 +94,7 @@ function toggle() {
             size="x-small"
             variant="text"
             density="comfortable"
-            to="/multi-internet"
+            to="/monitoring"
             :aria-label="t('$vuetify.title.profile.multiInternetSettingsLink')"
             @click.stop
           >
