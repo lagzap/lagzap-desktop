@@ -49,7 +49,7 @@ const picks = computed(() => props.selected.filter((name) => name && name !== OF
 const offDefault = computed(() => on.value && picks.value.length === 0);
 /** Not set here, but the Multi Internet settings join several internets:
  * those are used. Following the settings is in the default color, dashed;
- * only on or off set for this app is in the primary color. */
+ * only on or off set for this app is marked. */
 const fromSettings = computed(() => multiInternet.selection.value.filter((name) => props.adapters.includes(name)));
 const inherited = computed(() => !on.value && fromSettings.value.length > 1);
 const enabled = computed(() => (on.value ? picks.value.length > 1 : inherited.value));
@@ -102,7 +102,7 @@ function pick(name: string) {
       <v-chip
         size="x-small"
         variant="tonal"
-        :color="on && enabled ? 'primary' : undefined"
+        :color="on && enabled ? 'on-surface' : undefined"
       >
         {{ t(enabled ? "$vuetify.title.profile.multiInternetEnabled" : "$vuetify.title.profile.multiInternetDisabled") }}
       </v-chip>
@@ -110,19 +110,19 @@ function pick(name: string) {
     <template #state>
       <span
         v-if="offDefault"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ store.defaultInterface
           ? t("$vuetify.title.profile.multiInternetOffDefault", store.defaultInterface)
           : t("$vuetify.title.profile.multiInternetOffDefaultBare") }}
       </span>
       <span
         v-else-if="on && !enabled"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ t("$vuetify.title.profile.multiInternetOffHere", picks[0]) }}
       </span>
       <span
         v-else-if="on"
-        class="text-primary d-flex align-center">
+        class="text-medium-emphasis d-flex align-center">
         <v-icon
           size="14"
           class="me-1">

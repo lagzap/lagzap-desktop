@@ -394,7 +394,9 @@ export const useSettings = (locale?: any, theme?: any) => {
             applyUiPrefs: !hadLocalPrefs,
           })
         }
-        const pingTarget = await GetInternetPingTarget()
+        // The service starts on Best ping until it is told the saved target,
+        // so its answer only counts when nothing was saved here.
+        const pingTarget = result?.internetPingTarget ? '' : await GetInternetPingTarget()
         if (pingTarget) {
           settings.value = {
             ...settings.value,

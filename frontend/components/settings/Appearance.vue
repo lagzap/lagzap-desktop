@@ -3,7 +3,7 @@ import { useLocale, useTheme } from 'vuetify'
 import type { AppThemeSetting } from '~/composables/useSettings'
 import SettingRow from '~/components/settings/SettingRow.vue'
 import SettingSection from '~/components/settings/SettingSection.vue'
-import SettingSegmented from '~/components/settings/SettingSegmented.vue'
+import ChipChoice from '~/components/common/ChipChoice.vue'
 import SettingSwitch from '~/components/settings/SettingSwitch.vue'
 
 const locale = useLocale()
@@ -59,7 +59,7 @@ const themeItems = computed(() =>
     </SettingRow>
 
     <SettingRow :label="t('$vuetify.settings.theme')">
-      <SettingSegmented
+      <ChipChoice
         :model-value="settings.theme"
         :items="themeItems"
         :aria-label="t('$vuetify.settings.theme')"

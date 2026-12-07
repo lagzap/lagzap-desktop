@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
 import RangeTabs from "~/components/network/RangeTabs.vue";
-import { qualityColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import { pingColor, qualityColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import { useHumanSpeed } from "~/composables/helper";
 import type { OverviewRange } from "~/composables/useOverviewChart";
 
-/** Every internet together: ping, jitter, loss, score and speed, with the
- * chart range every card on the page uses. note: one line on how traffic
- * uses the internets. */
-defineProps<{ note?: string }>();
+/** Every internet together: score, ping, jitter, loss and speed, with the
+ * chart range every card on the page uses. The action slot sits at the end. */
 const { t } = useLocale();
 const { monitor, range, ranges, setRange } = useNetworkMonitor();
 const summary = computed(() => monitor.value?.summary);
@@ -34,10 +32,21 @@ const down = computed(() => summary.value?.quality === "down");
     <div
       v-if="summary && interfaces.length"
       class="monitor-summary">
+      <v-progress-circular
+        :model-value="summary.score"
+        :color="qualityColor(summary.quality)"
+        size="56"
+        width="5"
+      >
+        <span class="text-subtitle-1 font-weight-bold">
+          {{ down ? "–" : summary.score }}
+        </span>
+      </v-progress-circular>
+
       <div class="monitor-summary__ping">
         <span class="lz-num"><span
                                class="text-h5 font-weight-bold"
-                               :class="summary.best_ping > 0 ? `text-${qualityColor(summary.quality)}` : 'text-medium-emphasis'"
+                               :class="summary.best_ping > 0 ? `text-${pingColor(summary.best_ping, summary.quality)}` : 'text-medium-emphasis'"
                              >{{ summary.best_ping > 0 ? localDigits(summary.best_ping) : "—" }}</span>
           <span class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
         <div class="text-caption text-medium-emphasis text-no-wrap">
@@ -67,23 +76,11 @@ const down = computed(() => summary.value?.quality === "down");
         </span>
       </div>
 
-      <span
-        v-if="note"
-        class="monitor-summary__note text-caption text-medium-emphasis">
-        {{ note }}
-      </span>
-
-      <v-progress-circular
-        class="monitor-summary__score"
-        :model-value="summary.score"
-        :color="qualityColor(summary.quality)"
-        size="56"
-        width="5"
-      >
-        <span class="text-subtitle-1 font-weight-bold">
-          {{ down ? "–" : summary.score }}
-        </span>
-      </v-progress-circular>
+      <div
+        v-if="$slots.action"
+        class="monitor-summary__action">
+        <slot name="action" />
+      </div>
     </div>
   </section>
 </template>
@@ -123,13 +120,7 @@ const down = computed(() => summary.value?.quality === "down");
   white-space: nowrap;
 }
 
-.monitor-summary__note {
-  flex: 1 1 200px;
-  min-width: 0;
-  line-height: 1.4;
-}
-
-.monitor-summary__score {
+.monitor-summary__action {
   margin-inline-start: auto;
 }
 

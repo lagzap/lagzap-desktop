@@ -2,8 +2,6 @@
 import { useDisplay, useLocale } from "vuetify";
 import Container from "~/components/layout/Container.vue";
 import Appearance from "~/components/settings/Appearance.vue";
-import Routing from "~/components/settings/Routing.vue";
-import BandwidthCaps from "~/components/settings/BandwidthCaps.vue";
 import Privacy from "~/components/settings/Privacy.vue";
 import Startup from "~/components/settings/Startup.vue";
 import ClearDNSCache from "~/components/settings/ClearDNSCache.vue";
@@ -38,8 +36,6 @@ const ADVANCED_ROWS = 3;
 
 const sections = computed(() => [
   { id: "appearance", label: t("$vuetify.settings.appearance") },
-  { id: "routing", label: t("$vuetify.settings.route.routeSettings") },
-  { id: "bandwidth", label: t("$vuetify.navigation.bandwidthControl") },
   { id: "privacy", label: t("$vuetify.settings.privacy.title") },
   { id: "startup", label: t("$vuetify.settings.startup.title") },
   { id: "advanced", label: t("$vuetify.settings.advanced") },
@@ -143,8 +139,6 @@ watch(() => locale.current.value, () => nextTick(countRows));
 
           <div class="settings-content">
             <Appearance />
-            <Routing />
-            <BandwidthCaps />
             <Privacy />
             <Startup />
 
@@ -243,7 +237,7 @@ watch(() => locale.current.value, () => nextTick(countRows));
 
 .settings-layout {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 190px;
   gap: 20px;
   align-items: start;
 }
@@ -253,6 +247,8 @@ watch(() => locale.current.value, () => nextTick(countRows));
 }
 
 .settings-nav {
+  grid-column: 2;
+  grid-row: 1;
   position: sticky;
   top: 12px;
   display: flex;
@@ -299,6 +295,7 @@ watch(() => locale.current.value, () => nextTick(countRows));
 }
 
 .settings-content {
+  grid-row: 1;
   min-width: 0;
 }
 

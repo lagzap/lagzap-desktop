@@ -2,7 +2,7 @@
 import { useLocale } from "vuetify";
 
 // A setting about which internets a profile uses, as a card. Off: dashed, in
-// the default color, its name and state only. On: in the primary color, its
+// the default color, its name and state only. On: solid and tinted, its
 // internets listed inside (InternetRow, the default slot).
 const props = defineProps<{
   on: boolean;
@@ -13,7 +13,7 @@ const props = defineProps<{
   locked?: boolean;
   /** Not switched from its head (no checkbox): its rows choose. */
   noToggle?: boolean;
-  /** Off here, but on through the settings: dashed, in the primary color. */
+  /** Off here, but on through the settings: solid and lightly tinted. */
   inherited?: boolean;
   /** What the head's checkbox shows, when not the same as on (on through
    * the settings, or set here but off). */
@@ -61,7 +61,7 @@ function toggle() {
         v-if="!noToggle"
         class="state-only flex-0-0"
         density="compact"
-        :color="isChecked ? 'primary' : undefined"
+        :color="isChecked ? 'on-surface' : undefined"
         :model-value="isChecked"
         :indeterminate="indeterminate"
         :disabled="locked"
@@ -88,7 +88,7 @@ function toggle() {
         location="top"
         open-delay="200">
         <template #activator="{ props: tip }">
-          <v-btn
+          <v-btn color="on-surface"
             v-bind="tip"
             icon
             size="x-small"
@@ -110,7 +110,7 @@ function toggle() {
         location="top"
         open-delay="200">
         <template #activator="{ props: tip }">
-          <v-btn
+          <v-btn color="on-surface"
             v-bind="tip"
             icon
             size="x-small"
@@ -146,12 +146,12 @@ function toggle() {
   border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.25);
 }
 .internet-card--on {
-  border: 1.5px solid rgba(var(--v-theme-primary), 0.5);
-  background: rgba(var(--v-theme-primary), 0.07);
+  border: 1.5px solid rgba(var(--v-theme-on-surface), 0.5);
+  background: rgba(var(--v-theme-on-surface), 0.07);
 }
 .internet-card--inherited {
-  border-color: rgba(var(--v-theme-primary), 0.5);
-  background: rgba(var(--v-theme-primary), 0.04);
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
+  background: rgba(var(--v-theme-on-surface), 0.04);
 }
 .internet-card--disabled {
   opacity: 0.6;
@@ -203,7 +203,7 @@ function toggle() {
 }
 @keyframes internets-pulse {
   50% {
-    background: rgba(var(--v-theme-primary), 0.22);
+    background: rgba(var(--v-theme-on-surface), 0.22);
   }
 }
 </style>

@@ -173,12 +173,12 @@ onBeforeUnmount(stopListening);
     <template #state>
       <span
         v-if="own && ticked.length === 0"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ p("orderDefaultOnly", store.defaultInterface || p("server.loadBalanceDefaultInternet")) }}
       </span>
       <span
         v-else-if="own"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ orderText(ticked) }}
       </span>
       <span
@@ -234,7 +234,7 @@ onBeforeUnmount(stopListening);
                 v-if="ticked.includes(name)"
                 size="x-small"
                 variant="tonal"
-                :color="ticked[0] === name ? 'primary' : undefined"
+                :color="ticked[0] === name ? 'on-surface' : undefined"
               >
                 {{ ticked[0] === name ? p("roleMain") : p("roleBackup") }}
               </v-chip>
@@ -297,7 +297,7 @@ onBeforeUnmount(stopListening);
 /* Where the dragged row will land: an empty slot. */
 .backup-internets__row--dragging {
   opacity: 0.25;
-  outline: 1px dashed rgba(var(--v-theme-primary), 0.6);
+  outline: 1px dashed rgba(var(--v-theme-on-surface), 0.6);
 }
 .backup-internets__handle {
   cursor: grab;
@@ -318,7 +318,7 @@ onBeforeUnmount(stopListening);
   border-radius: 8px;
   pointer-events: none;
   background: rgb(var(--v-theme-surface-bright, var(--v-theme-surface)));
-  border: 1px solid rgba(var(--v-theme-primary), 0.6);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.6);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   transform: scale(1.02);
 }

@@ -32,7 +32,7 @@ const speedText = computed(() =>
         variant="tonal"
         rounded="pill"
         class="me-3"
-        :color="share?.manual ? 'primary' : undefined"
+        :color="share?.manual ? 'on-surface' : undefined"
         :prepend-icon="share?.manual ? 'mdi-tune-variant' : 'mdi-auto-fix'"
         @click.stop
       >
@@ -57,7 +57,7 @@ const speedText = computed(() =>
           :step="1"
           show-ticks="always"
           tick-size="2"
-          color="primary"
+          color="on-surface"
           density="compact"
           hide-details
           thumb-label
@@ -69,7 +69,7 @@ const speedText = computed(() =>
           size="small"
           variant="tonal"
           prepend-icon="mdi-auto-fix"
-          :color="share?.manual ? undefined : 'primary'"
+          :color="share?.manual ? undefined : 'on-surface'"
           v-tooltip="t('$vuetify.title.profile.server.loadBalanceAutoHint')"
           @click="emit('set', 0); open = false"
         >

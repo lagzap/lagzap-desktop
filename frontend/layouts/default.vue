@@ -9,6 +9,7 @@ import TeamInvitePopup from "~/components/team/TeamInvitePopup.vue";
 import ActiveTitleLimit from "~/components/title/ActiveTitleLimit.vue";
 import AccessOfferDialog from "~/components/plan/AccessOfferDialog.vue";
 import CloudStatusCard from "~/components/layout/CloudStatusCard.vue";
+import { localDigits } from "~/utils/localeFormat";
 
 const { mobile } = useDisplay();
 const { t } = useLocale();
@@ -77,10 +78,19 @@ onMounted(async () => {
 const optimize = computed(() => store.optimizeProgress);
 const showOptimizePanel = computed(() => store.optimizing && !!optimize.value);
 
+/** The run has started but no analysis yet: the service first rechecks
+ * the internets. */
+const checkingInternet = computed(() => {
+  const o = optimize.value as any;
+  if (!o || o.is_complete) return false;
+  const counts = [o.probe_total, o.probe_completed, o.verify_total, o.verify_completed, o.progress];
+  return (o.phase || "probe") === "probe" && counts.every((n) => !Number(n ?? 0));
+});
+
 /** Probe + verify counts finished, but backend has not set is_complete yet. */
 const findingBestPaths = computed(() => {
   const o = optimize.value as any;
-  if (!o || o.is_complete) return false;
+  if (!o || o.is_complete || checkingInternet.value) return false;
 
   const measureTotal = Number(o.probe_total ?? o.probeTotal ?? 0);
   const measureDone = Number(o.probe_completed ?? o.probeCompleted ?? 0);
@@ -144,7 +154,13 @@ const globalProgress = computed(() => {
   return 0;
 });
 
+/** No percentage yet: the bars spin. */
+const progressUnknown = computed(() => checkingInternet.value || findingBestPaths.value);
+
 const phaseLabel = computed(() => {
+  if (checkingInternet.value) {
+    return t("$vuetify.routeAnalysis.checkingInternet");
+  }
   if (findingBestPaths.value) {
     return t("$vuetify.routeAnalysis.findingBestPaths");
   }
@@ -155,6 +171,18 @@ const phaseLabel = computed(() => {
 });
 
 const interfaceRows = computed(() => optimize.value?.interfaces ?? []);
+
+/** The run's two steps, each pending, running or done. */
+const optimizeSteps = computed(() => {
+  const phase = optimize.value?.phase || "probe";
+  const verifyStarted = phase === "verify" || phase === "done" || findingBestPaths.value;
+  const allDone = phase === "done" || !!optimize.value?.is_complete || findingBestPaths.value;
+  return [
+    { key: "check", label: t("$vuetify.routeAnalysis.checkingInternet"), state: checkingInternet.value ? "running" : "done" },
+    { key: "probe", label: t("$vuetify.routeAnalysis.phaseAnalyzing"), state: checkingInternet.value ? "pending" : verifyStarted ? "done" : "running" },
+    { key: "verify", label: t("$vuetify.routeAnalysis.phaseVerifying"), state: allDone ? "done" : verifyStarted ? "running" : "pending" },
+  ];
+});
 
 function minimizeOptimize() {
   store.optimizeMinimized = true;
@@ -199,11 +227,12 @@ function expandOptimize() {
           class="me-2"
           size="18"
           width="2"
-          :model-value="findingBestPaths ? undefined : globalProgress"
-          :indeterminate="findingBestPaths"
+          color="on-surface"
+          :model-value="progressUnknown ? undefined : globalProgress"
+          :indeterminate="progressUnknown"
         />
-        <template v-if="findingBestPaths">
-          {{ t("$vuetify.routeAnalysis.findingBestPaths") }}
+        <template v-if="progressUnknown">
+          {{ phaseLabel }}
         </template>
         <template v-else>
           {{
@@ -227,78 +256,100 @@ function expandOptimize() {
         max-width="420"
         style="--wails-draggable: drag"
       >
-        <v-card-item class="pb-1">
-          <template #prepend>
-            <v-avatar size="32">
-              <LagzapLogo />
-            </v-avatar>
-          </template>
-          <v-card-title class="text-subtitle-1">{{
-            t("$vuetify.routeAnalysis.title")
-          }}</v-card-title>
-          <template #append>
-            <v-btn
-              icon="mdi-window-minimize"
-              size="small"
-              variant="text"
-              :aria-label="t('$vuetify.routeAnalysis.minimize')"
-              @click="minimizeOptimize"
-            />
-          </template>
-        </v-card-item>
+        <div class="optimize-panel__head">
+          <v-avatar size="28">
+            <LagzapLogo />
+          </v-avatar>
+          <div class="optimize-panel__title">
+            <div class="text-subtitle-2 font-weight-bold">
+              {{ t("$vuetify.routeAnalysis.title") }}
+            </div>
+            <div class="text-caption text-medium-emphasis">
+              {{ phaseLabel }}
+            </div>
+          </div>
+          <span
+            v-if="!progressUnknown"
+            class="optimize-panel__pct lz-num">
+            {{ localDigits(Math.round(globalProgress)) }}%
+          </span>
+          <v-btn
+            icon="mdi-window-minimize"
+            size="small"
+            variant="text"
+            density="comfortable"
+            :aria-label="t('$vuetify.routeAnalysis.minimize')"
+            @click="minimizeOptimize"
+          />
+        </div>
 
-        <v-divider />
+        <div class="px-4 pb-4">
+          <v-progress-linear
+            color="on-surface"
+            bg-opacity="0.12"
+            height="4"
+            rounded
+            :indeterminate="progressUnknown"
+            :model-value="globalProgress"
+          />
 
-        <v-card-text class="pt-3">
-          <template v-if="findingBestPaths">
-            <div class="text-center py-2">
+          <div class="optimize-steps">
+            <div
+              v-for="step in optimizeSteps"
+              :key="step.key"
+              class="optimize-steps__item"
+              :class="`optimize-steps__item--${step.state}`">
+              <v-icon
+                v-if="step.state === 'done'"
+                icon="mdi-check-circle"
+                color="success"
+                size="16" />
               <v-progress-circular
+                v-else-if="step.state === 'running'"
                 indeterminate
-                color="primary"
-                size="36"
-                width="3"
-                class="mb-3"
-              />
-              <div class="text-body-2 font-weight-medium">
-                {{ t("$vuetify.routeAnalysis.findingBestPaths") }}
-              </div>
+                color="on-surface"
+                size="14"
+                width="2" />
+              <v-icon
+                v-else
+                icon="mdi-circle-outline"
+                size="16" />
+              <span class="text-caption">
+                {{ step.label }}
+              </span>
             </div>
-          </template>
-          <template v-else>
-            <div class="d-flex align-center justify-space-between mb-1">
-              <span class="text-caption text-medium-emphasis">{{ phaseLabel }}</span>
-              <span class="text-caption font-weight-medium">{{ Math.round(globalProgress) }}%</span>
-            </div>
-            <v-progress-linear
-              color="primary"
-              height="8"
-              rounded
-              :model-value="globalProgress"
-              class="mb-4"
-            />
+          </div>
 
+          <div
+            v-if="interfaceRows.length"
+            class="optimize-ifaces">
             <div
               v-for="iface in interfaceRows"
               :key="iface.name"
-              class="mb-3"
-            >
-              <div class="d-flex align-center justify-space-between mb-1">
-                <span class="text-body-2">{{
-                  iface.name || t("$vuetify.routeAnalysis.defaultInterface")
-                }}</span>
-                <span class="text-caption font-weight-medium"
-                  >{{ Math.round(iface.progress ?? 0) }}%</span
-                >
+              class="optimize-ifaces__row">
+              <div class="d-flex align-center ga-2 mb-1">
+                <v-icon
+                  :icon="iface.phase === 'done' ? 'mdi-check' : 'mdi-lan'"
+                  :color="iface.phase === 'done' ? 'success' : undefined"
+                  size="16"
+                  class="optimize-ifaces__icon" />
+                <span class="text-body-2 text-truncate flex-grow-1">
+                  {{ iface.name || t("$vuetify.routeAnalysis.defaultInterface") }}
+                </span>
+                <span class="text-caption text-medium-emphasis lz-num">
+                  {{ localDigits(Math.round(iface.progress ?? 0)) }}%
+                </span>
               </div>
               <v-progress-linear
-                :color="iface.phase === 'done' ? 'success' : 'primary'"
-                height="6"
+                :color="iface.phase === 'done' ? 'success' : 'on-surface'"
+                bg-opacity="0.1"
+                height="3"
                 rounded
                 :model-value="iface.progress ?? 0"
               />
             </div>
-          </template>
-        </v-card-text>
+          </div>
+        </div>
       </v-card>
     </Teleport>
   </v-app>
@@ -317,6 +368,52 @@ function expandOptimize() {
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.55),
     0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+
+.optimize-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 12px 12px 16px;
+}
+
+.optimize-panel__title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.optimize-panel__pct {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.optimize-steps {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.optimize-steps__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.optimize-steps__item--pending {
+  opacity: 0.5;
+}
+
+.optimize-ifaces {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.optimize-ifaces__icon {
+  opacity: 0.7;
 }
 
 .optimize-fab {

@@ -13,6 +13,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Choose which LagZap server your DNS lookups go through, on the Internet Routing page.
 - Active apps in Quick Access can be shown as a grid or a list, sorted by name or by most recently used.
 - Logging out now asks you to confirm first.
+- You can ping your own IP address (IPv4 or IPv6) as the internet ping target.
+- Right-click Internet Routing in the sidebar to Optimize or open Bandwidth Control.
 
 ### Changed
 - Internet Status and Multi Internet are now one page, Internet Routing.
@@ -25,6 +27,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Internet cards show live download and upload speed instead of the router ping.
 - "What do you want to play?" on Home now looks like the other cards on Home and can no longer be hidden.
 - Titles you turn on stay in the sidebar. Removing one from Recent hides it until you turn it on again.
+- Optimize has a one-minute wait between runs. Its progress panel has a cleaner look and starts with "Checking your internet".
+- With only one internet, Internet Routing still shows its card and the traffic options, set to the default.
+- Profile settings is wider, shows profiles as tabs and uses chips instead of switches, with calmer colours.
+- Time ranges on charts (1m, 5m…) are small chips.
+- Popups and menus no longer have the neon border.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.
@@ -34,6 +41,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Without internet the app no longer signs you out; it keeps trying to connect in the background.
 - The app no longer closes suddenly when a server connection drops in the middle of a request.
 - Improvements and bug fixes.
+- The internet ping target you choose is kept after a restart.
+- An internet you turn back on in Windows shows up again without running Optimize.
+- Internet ping numbers use the same colours everywhere.
 
 ## [0.1.3-beta.15] - 2026-11-30
 

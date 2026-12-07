@@ -1,58 +1,30 @@
 <script lang="ts" setup>
 import { useLocale } from 'vuetify'
-import SettingRow from '~/components/settings/SettingRow.vue'
-import SettingSection from '~/components/settings/SettingSection.vue'
-import SettingSegmented from '~/components/settings/SettingSegmented.vue'
-import SettingSwitch from '~/components/settings/SettingSwitch.vue'
-import type {
-  RouteAccuracySetting,
-  RouteIPSetting,
-  RouteProtocolSetting,
-} from '~/composables/useSettings'
+import OptionRow from '~/components/common/OptionRow.vue'
+import type { RouteIPSetting, RouteProtocolSetting } from '~/composables/useSettings'
 import { usePlanAccess } from '~/composables/usePlanAccess'
 
+/** Route options on the Internet Routing page, in its option-row style. */
 const locale = useLocale()
 const { t } = locale
 
-// Basic route level: no live route switching, accuracy up to Medium (Go
-// enforces it too). Advanced and up unlock both.
+// Basic route level: no live route switching (Go enforces it too). Advanced
+// and up unlock it.
 const plan = usePlanAccess()
 const basicPlan = computed(() => !plan.admin.value && plan.limits.value?.max_hops === 1)
-const ACCURACY_ORDER: RouteAccuracySetting[] = ['veryLow', 'low', 'medium', 'high']
-const allowedAccuracy = (value: RouteAccuracySetting) =>
-  !basicPlan.value || ACCURACY_ORDER.indexOf(value) <= ACCURACY_ORDER.indexOf('medium')
-const shownAccuracy = computed(() => {
-  const value = settings.value.routeAccuracy
-  return value && !allowedAccuracy(value) ? 'medium' : value
-})
 const unlockAdvanced = () => plan.openUpgrade({ option: 'max_hops', value: 2 })
 
 const {
   settings,
-  setRouteAccuracy,
   setRouteProtocol,
   setRouteIp,
   setRealtimeOptimization,
   setProxyDnsRequests,
   setAllowLocalRoutes,
   setGamingPriority,
-  getRouteAccuracyOptions,
   getRouteProtocolOptions,
   getRouteIpOptions,
 } = useSettings(locale)
-
-const accuracyItems = computed(() =>
-  getRouteAccuracyOptions().map((item) => {
-    const value = item.value as RouteAccuracySetting
-    const allowed = allowedAccuracy(value)
-    return {
-      value,
-      title: t(`$vuetify.settings.route.accuracy.${value}`),
-      disabled: !allowed,
-      locked: !allowed,
-    }
-  })
-)
 
 const protocolItems = computed(() =>
   getRouteProtocolOptions().map((item) => ({
@@ -70,20 +42,8 @@ const ipItems = computed(() =>
 </script>
 
 <template>
-  <SettingSection
-    id="routing"
-    :title="t('$vuetify.settings.route.routeSettings')"
-  >
-    <SettingRow :label="t('$vuetify.settings.route.routeOptimizationAccuracy')">
-      <SettingSegmented
-        :model-value="shownAccuracy"
-        :items="accuracyItems"
-        :aria-label="t('$vuetify.settings.route.accuracy.label')"
-        @update:model-value="setRouteAccuracy"
-      />
-    </SettingRow>
-
-    <SettingRow :label="t('$vuetify.settings.route.networkProtocol')">
+  <div class="option-list">
+    <OptionRow :label="t('$vuetify.settings.route.networkProtocol')">
       <v-select
         :model-value="settings.routeProtocol"
         :items="protocolItems"
@@ -93,13 +53,14 @@ const ipItems = computed(() =>
         variant="solo-filled"
         flat
         hide-details
-        class="setting-select"
+        class="option-select"
         :aria-label="t('$vuetify.settings.route.networkProtocol')"
         @update:model-value="setRouteProtocol($event as RouteProtocolSetting)"
       />
-    </SettingRow>
+    </OptionRow>
+    <v-divider />
 
-    <SettingRow :label="t('$vuetify.settings.route.ipVersion')">
+    <OptionRow :label="t('$vuetify.settings.route.ipVersion')">
       <v-select
         :model-value="settings.routeIp"
         :items="ipItems"
@@ -109,29 +70,33 @@ const ipItems = computed(() =>
         variant="solo-filled"
         flat
         hide-details
-        class="setting-select"
+        class="option-select"
         :aria-label="t('$vuetify.settings.route.ipVersion')"
         @update:model-value="setRouteIp($event as RouteIPSetting)"
       />
-    </SettingRow>
+    </OptionRow>
+    <v-divider />
 
-    <SettingRow :label="t('$vuetify.settings.route.realTimeOptimization')">
-      <SettingSwitch
+    <OptionRow :label="t('$vuetify.settings.route.realTimeOptimization')">
+      <v-switch
         :model-value="basicPlan ? false : settings.realtimeOptimization"
         :aria-label="t('$vuetify.settings.route.realTimeOptimization')"
         :disabled="basicPlan"
-        @update:model-value="setRealtimeOptimization"
+        density="compact"
+        hide-details
+        inset
+        @update:model-value="(on) => setRealtimeOptimization(!!on)"
       />
       <template
         v-if="basicPlan"
         #below
       >
-        <div class="setting-lock">
+        <div class="option-lock">
           <v-icon
             icon="mdi-lock"
             size="13"
           />
-          <span class="setting-lock__text">
+          <span class="option-lock__text">
             {{ t('$vuetify.settings.route.basicLimit') }}
           </span>
           <v-btn
@@ -139,52 +104,70 @@ const ipItems = computed(() =>
             variant="tonal"
             color="amber"
             prepend-icon="mdi-cart-outline"
-            class="setting-lock__btn"
+            class="option-lock__btn"
             @click="unlockAdvanced"
           >
             {{ t('$vuetify.plan.unlock') }}
           </v-btn>
         </div>
       </template>
-    </SettingRow>
+    </OptionRow>
+    <v-divider />
 
-    <SettingRow
+    <OptionRow
       :label="t('$vuetify.settings.route.proxyDnsRequests')"
       :hint="t('$vuetify.settings.route.proxyDnsRequestsHint')"
     >
-      <SettingSwitch
+      <v-switch
         :model-value="settings.proxyDnsRequests"
         :aria-label="t('$vuetify.settings.route.proxyDnsRequests')"
-        @update:model-value="setProxyDnsRequests"
+        density="compact"
+        hide-details
+        inset
+        @update:model-value="(on) => setProxyDnsRequests(!!on)"
       />
-    </SettingRow>
+    </OptionRow>
+    <v-divider />
 
-    <SettingRow
+    <OptionRow
       :label="t('$vuetify.settings.route.allowLocalRoutes')"
       :hint="t('$vuetify.settings.route.allowLocalRoutesHint')"
     >
-      <SettingSwitch
+      <v-switch
         :model-value="settings.allowLocalRoutes"
         :aria-label="t('$vuetify.settings.route.allowLocalRoutes')"
-        @update:model-value="setAllowLocalRoutes"
+        density="compact"
+        hide-details
+        inset
+        @update:model-value="(on) => setAllowLocalRoutes(!!on)"
       />
-    </SettingRow>
+    </OptionRow>
+    <v-divider />
 
-    <SettingRow
+    <OptionRow
       :label="t('$vuetify.settings.route.gamingPriority')"
       :hint="t('$vuetify.settings.route.gamingPriorityHint')"
     >
-      <SettingSwitch
+      <v-switch
         :model-value="settings.gamingPriority"
         :aria-label="t('$vuetify.settings.route.gamingPriority')"
-        @update:model-value="setGamingPriority"
+        density="compact"
+        hide-details
+        inset
+        @update:model-value="(on) => setGamingPriority(!!on)"
       />
-    </SettingRow>
-  </SettingSection>
+    </OptionRow>
+  </div>
 </template>
 
 <style scoped>
-.setting-lock {
+.option-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.option-lock {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -193,11 +176,11 @@ const ipItems = computed(() =>
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
-.setting-lock__text {
+.option-lock__text {
   flex: 1 1 auto;
 }
 
-.setting-lock__btn {
+.option-lock__btn {
   letter-spacing: normal;
   text-transform: none;
 }

@@ -5,7 +5,7 @@ import Container from "~/components/layout/Container.vue";
 import LiveChart from "~/components/network/LiveChart.vue";
 import RangeTabs from "~/components/network/RangeTabs.vue";
 import { interfaceBaseColor } from "~/composables/useLatencyMetrics";
-import { qualityColor, useLocationMonitor } from "~/composables/useNetworkMonitor";
+import { pingColor, useLocationMonitor } from "~/composables/useNetworkMonitor";
 import type { OverviewRange } from "~/composables/useOverviewChart";
 import type { LiveLatencyChart } from "~/types/liveChart";
 
@@ -109,7 +109,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
             <div class="loc-metrics">
               <div class="loc-metric">
                 <span class="loc-label">{{ t("$vuetify.networkLatency.location.bestPing") }}</span>
-                <span v-if="best?.ping" class="lz-num" :class="`text-${qualityColor(best.quality)}`">
+                <span v-if="best?.ping" class="lz-num" :class="`text-${pingColor(best.ping, best.quality)}`">
                   {{ localDigits(best.ping) }}<small> {{ msUnit() }}</small>
                 </span>
                 <span v-else>—</span>
@@ -223,7 +223,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                   <span
                     v-if="r.available"
                     class="text-body-2 font-weight-medium loc-row__value"
-                    :class="`text-${qualityColor(r.quality)}`"
+                    :class="`text-${pingColor(r.ping, r.quality)}`"
                   >{{ formatMs(r.ping) }}</span>
                   <v-icon v-else icon="mdi-close-circle-outline" color="error" size="18" class="flex-shrink-0" />
                 </div>
@@ -256,7 +256,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                     <span
                       v-if="conn.ping"
                       class="text-body-2 font-weight-medium loc-row__value"
-                      :class="`text-${qualityColor(conn.quality)}`"
+                      :class="`text-${pingColor(conn.ping, conn.quality)}`"
                     >{{ formatMs(conn.ping) }}</span>
                     <span v-else class="text-caption text-medium-emphasis loc-row__value">—</span>
                   </div>

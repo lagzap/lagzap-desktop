@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useLocale, useTheme } from "vuetify";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
-import { qualityColor } from "~/composables/useNetworkMonitor";
+import { pingColor, qualityColor } from "~/composables/useNetworkMonitor";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
 import { useHumanSpeed } from "~/composables/helper";
 
 import PlanLock from "~/components/plan/PlanLock.vue";
-import HelpTip from "~/components/settings/HelpTip.vue";
+import OptionRow from "~/components/common/OptionRow.vue";
 import type { NetworkInterfaceMonitor } from "~/bindings/github.com/lagzap/lagzap/adapter";
 
 /** One adapter on the Internet page: its ping, score, traffic and the roles
@@ -43,6 +43,8 @@ const props = defineProps<{
   unlockInternets?: number;
   /** The plan's route limit for the inputs. */
   routeMax?: number;
+  /** The only internet: no games slider, load balancing or more settings. */
+  single?: boolean;
 }>();
 const emit = defineEmits<{
   setDefault: [on: boolean];
@@ -135,6 +137,7 @@ const canUseGames = computed(() => !(props.planLocked && !props.inMulti));
 const canStandbyGames = computed(() => !(props.planLocked && !props.inBackup));
 const canLeaveGames = computed(() => !(props.inMulti && !props.canLeaveMulti) && !(props.inBackup && !props.canLeaveBackup));
 const gamesLocked = computed(() => props.planLocked && !props.inMulti && !props.inBackup);
+const gamesDisabled = computed(() => gamesLocked.value || (!canLeaveGames.value && gamesStep.value !== 0));
 const gamesTicks = computed(() => ({
   0: t(`${P}.cardOff`),
   1: t(`${P}.cardStandby`),
@@ -250,6 +253,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           <v-btn
             v-tooltip="t('$vuetify.networkLatency.monitor.details')"
             icon="mdi-chevron-right"
+            color="on-surface"
             size="small"
             variant="text"
             density="comfortable"
@@ -262,7 +266,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           <div class="adapter-card__ping">
             <span class="lz-num"><span
                                    class="text-h5 font-weight-bold"
-                                   :class="ping && shownPing > 0 ? `text-${qualityColor(ping.quality)}` : 'text-medium-emphasis'"
+                                   :class="ping && shownPing > 0 ? `text-${pingColor(shownPing, ping.quality)}` : 'text-medium-emphasis'"
                                  >{{ shownPing > 0 ? localDigits(shownPing) : "—" }}</span>
               <span class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
             <div
@@ -323,40 +327,61 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           />
         </template>
 
-        <div class="adapter-card__modes mt-3">
+        <div
+          v-if="!single"
+          class="adapter-card__modes mt-3">
           <div class="adapter-card__mode">
             <span class="adapter-card__mode-label">
               {{ t(`${P}.cardGames`) }}
             </span>
-            <v-slider
-              :model-value="gamesStep"
-              :min="0"
-              :max="2"
-              :step="1"
-              :disabled="gamesLocked || (!canLeaveGames && gamesStep !== 0)"
-              :ticks="gamesTicks"
-              show-ticks="always"
-              tick-size="3"
-              track-size="3"
-              thumb-size="14"
-              hide-details
-              density="compact"
-              class="adapter-card__slider"
-              @update:model-value="setGames(Number($event))" />
+            <v-tooltip
+              :text="t(`${P}.cardMainLocked`)"
+              :disabled="!(gamesDisabled && isDefault)"
+              location="top"
+              open-delay="200">
+              <template #activator="{ props: tip }">
+                <div v-bind="tip">
+                  <v-slider
+                    :model-value="gamesStep"
+                    :min="0"
+                    :max="2"
+                    :step="1"
+                    :disabled="gamesDisabled"
+                    :ticks="gamesTicks"
+                    show-ticks="always"
+                    tick-size="3"
+                    track-size="2"
+                    color="on-surface"
+                    thumb-size="14"
+                    hide-details
+                    density="compact"
+                    class="adapter-card__slider"
+                    @update:model-value="setGames(Number($event))" />
+                </div>
+              </template>
+            </v-tooltip>
           </div>
-          <v-checkbox
-            :model-value="downloadsOn"
-            :disabled="downloadsLocked"
-            :label="t(`${P}.cardDownloads`)"
-            density="compact"
-            hide-details
-            class="adapter-card__downloads"
-            @update:model-value="setDownloads" />
+          <div
+            v-if="!single"
+            class="adapter-card__option mt-2">
+            <OptionRow
+              :label="t(`${P}.cardLoadBalance`)"
+              :hint="t(`${P}.cardDownloads`)">
+              <v-switch
+                :model-value="downloadsOn"
+                :disabled="downloadsLocked"
+                :aria-label="t(`${P}.cardLoadBalance`)"
+                density="compact"
+                hide-details
+                inset
+                @update:model-value="setDownloads" />
+            </OptionRow>
+          </div>
         </div>
 
         <v-expand-transition>
           <div
-            v-if="expanded"
+            v-if="expanded && !single"
             class="adapter-card__more">
             <div
               v-if="routes"
@@ -392,28 +417,28 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
                 @update:model-value="emit('setUdp', $event)"
               />
             </div>
-            <v-checkbox
-              :model-value="!!metered"
-              density="compact"
-              hide-details
-              class="mt-3"
-              @update:model-value="emit('setMetered', !!$event)"
-            >
-              <template #label>
-                <span class="text-body-2">
-                  {{ t("$vuetify.settings.multiInternetPage.markMetered") }}
-                </span>
-                <HelpTip
-                  class="ms-1"
-                  :text="t('$vuetify.settings.multiInternetPage.meteredHint')" />
-              </template>
-            </v-checkbox>
+            <div
+              class="adapter-card__option mt-3"
+              :class="{ 'adapter-card__option--on': metered }">
+              <OptionRow
+                :label="t('$vuetify.settings.multiInternetPage.markMetered')"
+                :hint="t('$vuetify.settings.multiInternetPage.meteredHint')">
+                <v-switch
+                  :model-value="!!metered"
+                  :aria-label="t('$vuetify.settings.multiInternetPage.markMetered')"
+                  density="compact"
+                  hide-details
+                  inset
+                  @update:model-value="emit('setMetered', !!$event)" />
+              </OptionRow>
+            </div>
           </div>
         </v-expand-transition>
       </v-card-text>
     </v-card>
     <!-- On the bottom border, styled like the drag grip on the top one. -->
     <button
+      v-if="!single"
       v-tooltip="expanded ? t('$vuetify.settings.multiInternetPage.lessSettings') : t('$vuetify.settings.multiInternetPage.moreSettings')"
       type="button"
       class="adapter-card__toggle"
@@ -512,25 +537,51 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   gap: 8px;
 }
 
-.adapter-card__downloads {
-  margin-top: 12px;
+.adapter-card__option {
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
+  border-radius: 10px;
+  background: transparent;
+  transition: border-color 0.15s, background 0.15s;
 }
 
-.adapter-card__downloads :deep(.v-label) {
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  padding-top: 3px;
-  opacity: 0.85;
+.adapter-card__option--on {
+  border-color: rgba(var(--v-theme-on-surface), 0.7);
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .adapter-card__slider {
   margin-top: -4px;
   padding-top: 0;
+  padding-inline: 12px;
+}
+
+/* The bright colours below would hide a locked slider; dim it instead. */
+.adapter-card__slider.v-input--disabled {
+  opacity: 0.5;
 }
 
 .adapter-card__slider :deep(.v-slider-track__tick-label) {
   font-size: 0.7rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+.adapter-card__slider :deep(.v-slider-thumb) {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.adapter-card__slider :deep(.v-slider-track__fill) {
+  background: rgb(var(--v-theme-on-surface));
+  opacity: 1;
+}
+
+.adapter-card__slider :deep(.v-slider-track__background) {
+  background: rgba(var(--v-theme-on-surface), 0.3);
+  opacity: 1;
+}
+
+.adapter-card__slider :deep(.v-slider-track__tick) {
+  background: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .adapter-card__main--locked {
@@ -580,8 +631,8 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 
 .adapter-card-wrap:hover .adapter-card__toggle,
 .adapter-card__toggle:focus-visible {
-  color: rgb(var(--v-theme-primary));
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  color: rgba(var(--v-theme-on-surface), 0.87);
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
 .adapter-card__chevron {

@@ -95,8 +95,9 @@ button,
   }
 }
 
-.v-card--topborder::before,
-.v-overlay__content > .v-card::before {
+// The neon top line is for the main content only: popups, dialogs and
+// menus stay plain.
+.v-card--topborder::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -105,11 +106,10 @@ button,
   background: linear-gradient(90deg, transparent, #e6d785, transparent);
 }
 
-.v-overlay__content > .v-card{
-  outline: thin solid hsla(51, 66%, 71%, 0.15) !important;
-}
-
-.v-switch__thumb {
+// The knob keeps its own color; only the track takes the switch's color.
+// Theme colors (warning, info, primary) come as a bg-* class with
+// !important, so this needs more weight than one class.
+.v-switch .v-selection-control .v-switch__thumb {
   background-color: rgb(var(--v-theme-secondary)) !important;
 }
 

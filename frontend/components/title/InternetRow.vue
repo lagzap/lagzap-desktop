@@ -23,7 +23,7 @@ const { t } = useLocale();
 function pick() {
   if (!props.disabled) emit("pick");
 }
-const color = computed(() => (props.missing ? "warning" : "primary"));
+const color = computed(() => (props.missing ? "warning" : "on-surface"));
 </script>
 
 <template>

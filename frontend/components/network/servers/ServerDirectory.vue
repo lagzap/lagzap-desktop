@@ -2,8 +2,8 @@
 import CountryFlag from "vue-country-flag-next";
 import { useLocale } from "vuetify";
 import ContinentIcon from "~/components/icons/ContinentIcon.vue";
-import { qualityColor } from "~/composables/useNetworkMonitor";
 import { useServerDirectory } from "~/composables/useServerDirectory";
+import { pingColor } from "~/composables/useNetworkMonitor";
 import PlanLock from "~/components/plan/PlanLock.vue";
 
 /** Public list of LagZap locations with the ping from your connection.
@@ -49,7 +49,6 @@ function openCity(key: string) {
         v-if="(directory?.interfaces?.length ?? 0) > 1"
         v-model="iface"
         mandatory
-        selected-class="text-primary"
       >
         <v-chip value="" variant="tonal" size="small" filter>
           {{ t("$vuetify.networkLatency.servers.bestConnection") }}
@@ -67,7 +66,7 @@ function openCity(key: string) {
       </v-chip-group>
     </div>
 
-    <v-chip-group v-model="region" mandatory selected-class="text-primary" show-arrows class="mb-2">
+    <v-chip-group v-model="region" mandatory show-arrows class="mb-2">
       <v-chip value="all" variant="tonal" filter>
         {{ t("$vuetify.network.allRegions") }}
       </v-chip>
@@ -83,7 +82,7 @@ function openCity(key: string) {
           <v-avatar size="20" class="me-2"><ContinentIcon :tag="r.tag" /></v-avatar>
         </template>
         {{ r.name }}
-        <span v-if="r.ping" class="ms-2 text-caption" :class="`text-${qualityColor(r.quality)}`">
+        <span v-if="r.ping" class="ms-2 text-caption" :class="`text-${pingColor(r.ping, r.quality)}`">
           {{ formatMs(r.ping) }}
         </span>
       </v-chip>
@@ -110,7 +109,6 @@ function openCity(key: string) {
                 v-if="city.in_use"
                 icon="mdi-transit-connection-variant"
                 size="14"
-                color="primary"
                 v-tooltip="t('$vuetify.networkLatency.servers.usedByGames')"
               />
               <PlanLock v-if="city.locked" :size="14" />
@@ -122,7 +120,7 @@ function openCity(key: string) {
           <span
             v-if="city.ping"
             class="city-card__ping text-body-1 font-weight-bold lz-num"
-            :class="`text-${qualityColor(city.quality)}`"
+            :class="`text-${pingColor(city.ping, city.quality)}`"
           >
             {{ localDigits(city.ping) }}<small class="text-caption ms-1">{{ msUnit() }}</small>
           </span>

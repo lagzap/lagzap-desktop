@@ -1,4 +1,6 @@
 export const INTERNET_PING_TARGET_BEST = 'bestPing' as const
+export const INTERNET_PING_TARGET_CUSTOM = 'custom' as const
+const CUSTOM_PREFIX = 'custom:'
 
 export const INTERNET_PING_TARGETS = [
   { id: 'pisgaman', ipv4: '5.202.100.100', ipv6: '' },
@@ -20,12 +22,41 @@ export const INTERNET_PING_TARGETS = [
 ] as const
 
 export type InternetPingPresetId = (typeof INTERNET_PING_TARGETS)[number]['id']
-export type InternetPingTargetId = typeof INTERNET_PING_TARGET_BEST | InternetPingPresetId
+export type CustomInternetPingTargetId = `custom:${string}`
+export type InternetPingTargetId = typeof INTERNET_PING_TARGET_BEST | InternetPingPresetId | CustomInternetPingTargetId
+
+/** The address of a "custom:<ip>" target, or '' for any other target. */
+export function customPingAddress(id: string | undefined): string {
+  return id?.startsWith(CUSTOM_PREFIX) ? id.slice(CUSTOM_PREFIX.length) : ''
+}
+
+/** A usable IPv4 or IPv6 address the user typed, trimmed, or '' when it is not one. */
+export function parseCustomPingAddress(input: string): string {
+  const value = input.trim()
+  const v4 = value.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+  if (v4) {
+    const parts = v4.slice(1).map(Number)
+    if (parts.some((n) => n > 255) || parts[0] === 0 || parts[0] === 127 || parts[0]! >= 224) return ''
+    return parts.join('.')
+  }
+  if (value.includes(':') && /^[0-9a-fA-F:.]+$/.test(value) && value !== '::' && value !== '::1') {
+    try {
+      return new URL(`http://[${value}]/`).hostname.slice(1, -1)
+    } catch {
+      return ''
+    }
+  }
+  return ''
+}
+
+export function customPingTarget(address: string): CustomInternetPingTargetId {
+  return `${CUSTOM_PREFIX}${address}`
+}
 
 export const DEFAULT_INTERNET_PING_TARGET: InternetPingTargetId = INTERNET_PING_TARGET_BEST
 
 export function isInternetPingPreset(id: InternetPingTargetId): id is InternetPingPresetId {
-  return id !== INTERNET_PING_TARGET_BEST
+  return id !== INTERNET_PING_TARGET_BEST && !customPingAddress(id)
 }
 
 export function internetPingTargetLabel(
@@ -35,10 +66,18 @@ export function internetPingTargetLabel(
   if (id === INTERNET_PING_TARGET_BEST) {
     return t('$vuetify.settings.route.internetPingTarget.presets.bestPing')
   }
+  const custom = customPingAddress(id)
+  if (custom) {
+    return `${t('$vuetify.settings.route.internetPingTarget.presets.custom')} (${custom})`
+  }
   return t(`$vuetify.settings.route.internetPingTarget.presets.${id}`)
 }
 
 export function internetPingTargetAddress(id: InternetPingTargetId): string {
+  const custom = customPingAddress(id)
+  if (custom) {
+    return custom
+  }
   if (!isInternetPingPreset(id)) {
     return ''
   }

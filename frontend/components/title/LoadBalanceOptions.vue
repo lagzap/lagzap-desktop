@@ -118,7 +118,7 @@ function pickBalance() {
     <template
       v-if="!following"
       #action>
-      <v-btn
+      <v-btn color="on-surface"
         v-tooltip="t('$vuetify.title.profile.followSettings')"
         size="x-small"
         variant="tonal"
@@ -145,7 +145,7 @@ function pickBalance() {
       </span>
       <span
         v-else-if="balancing"
-        class="text-primary d-flex align-center">
+        class="text-medium-emphasis d-flex align-center">
         <v-icon
           size="14"
           class="me-1">
@@ -160,7 +160,7 @@ function pickBalance() {
       </span>
       <span
         v-else-if="single"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ t("$vuetify.title.profile.server.allTrafficVia", single) }}
       </span>
       <span

@@ -1,23 +1,32 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
 import { System } from "@wailsio/runtime";
-import CountryFlag from "vue-country-flag-next";
-import { GetDNSRelays, StartOptimizing, GetOptimizeProgress } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+import FlagImg from "~/components/common/FlagImg.vue";
+import { GetDNSRelays } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+import { useOptimize } from "~/composables/useOptimize";
 import type { DNSRelayChoice } from "~/bindings/github.com/lagzap/lagzap/adapter/models";
+import type { RouteAccuracySetting } from "~/composables/useSettings";
 import Container from "~/components/layout/Container.vue";
 import MultiInternetAdapterCard from "~/components/network/multi/MultiInternetAdapterCard.vue";
 import NetworkSummaryCard from "~/components/network/monitor/NetworkSummaryCard.vue";
+import Routing from "~/components/settings/Routing.vue";
+import BandwidthCaps from "~/components/settings/BandwidthCaps.vue";
 import ServerDirectory from "~/components/network/servers/ServerDirectory.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
-import PillToggle from "~/components/common/PillToggle.vue";
+import ChipChoice from "~/components/common/ChipChoice.vue";
+import OptionRow from "~/components/common/OptionRow.vue";
 import { localDigits } from "~/utils/localeFormat";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
-import { qualityColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import { pingColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import {
   INTERNET_PING_TARGET_BEST,
+  INTERNET_PING_TARGET_CUSTOM,
   INTERNET_PING_TARGETS,
+  customPingAddress,
+  customPingTarget,
   internetPingTargetLabel,
+  parseCustomPingAddress,
   type InternetPingTargetId,
 } from "~/composables/internetPingTargets";
 import { usePlanAccess } from "~/composables/usePlanAccess";
@@ -25,8 +34,7 @@ import { usePlanAccess } from "~/composables/usePlanAccess";
 /** The Internet page: how every internet is doing (summary, one card per
  * adapter, LagZap servers) and how LagZap uses them (the default one, the
  * ones joined together for Multi Internet, backups, routes and DNS). */
-const locale = useLocale();
-const { t } = locale;
+const { t } = useLocale();
 const {
   defaultInterfaceOverride,
   defaultInterface,
@@ -54,16 +62,85 @@ const {
   setAdapterOrder,
   setDnsRelay,
   setInternetPingTarget,
+  setRouteAccuracy,
 } = useSettings();
 /** What each adapter pings to check its internet; Best ping picks per adapter. */
 const internetPingTargetItems = computed(() => [
   { value: INTERNET_PING_TARGET_BEST, title: internetPingTargetLabel(INTERNET_PING_TARGET_BEST, t) },
   ...INTERNET_PING_TARGETS.map((item) => ({ value: item.id, title: internetPingTargetLabel(item.id, t) })),
+  {
+    value: INTERNET_PING_TARGET_CUSTOM,
+    title: customPingAddress(settings.value.internetPingTarget)
+      ? internetPingTargetLabel(settings.value.internetPingTarget!, t)
+      : t("$vuetify.settings.route.internetPingTarget.presets.custom"),
+  },
 ]);
+/** Custom IP: the field shows while Custom is picked, and a valid address
+ * becomes the target when the user presses Enter or leaves the field. */
+const customPingPicked = ref(!!customPingAddress(settings.value.internetPingTarget));
+const customPingInput = ref(customPingAddress(settings.value.internetPingTarget));
+const customPingError = ref(false);
+const internetPingSelectValue = computed(() =>
+  customPingPicked.value ? INTERNET_PING_TARGET_CUSTOM : settings.value.internetPingTarget,
+);
+watch(
+  () => settings.value.internetPingTarget,
+  (id) => {
+    const addr = customPingAddress(id);
+    if (addr) {
+      customPingPicked.value = true;
+      customPingInput.value = addr;
+    }
+  },
+);
+function pickInternetPingTarget(v: string) {
+  if (v === INTERNET_PING_TARGET_CUSTOM) {
+    customPingPicked.value = true;
+    customPingError.value = false;
+    if (customPingInput.value) applyCustomPing();
+    return;
+  }
+  customPingPicked.value = false;
+  void setInternetPingTarget(v as InternetPingTargetId);
+}
+function applyCustomPing() {
+  const addr = parseCustomPingAddress(customPingInput.value);
+  customPingError.value = !addr && customPingInput.value.trim() !== "";
+  if (!addr) return;
+  customPingInput.value = addr;
+  if (settings.value.internetPingTarget !== customPingTarget(addr)) {
+    void setInternetPingTarget(customPingTarget(addr));
+  }
+}
 /** Preferred Transport Protocol: Auto, TCP or UDP for prevent-disconnect apps. */
 const transportChoices = computed(() =>
   (["auto", "tcp", "udp"] as const).map((v) => ({ value: v, title: t(`$vuetify.settings.route.transport.${v}`) })),
 );
+// How deep route analysis goes. The Basic route level stops at Medium (Go
+// enforces it too); Advanced and up unlock High.
+const ACCURACY_ORDER: RouteAccuracySetting[] = ["veryLow", "low", "medium", "high"];
+const basicRouteLevel = computed(() => !plan.admin.value && plan.limits.value?.max_hops === 1);
+const accuracyAllowed = (value: RouteAccuracySetting) =>
+  !basicRouteLevel.value || ACCURACY_ORDER.indexOf(value) <= ACCURACY_ORDER.indexOf("medium");
+const accuracyStep = computed(() => {
+  const value = settings.value.routeAccuracy ?? "low";
+  return ACCURACY_ORDER.indexOf(accuracyAllowed(value) ? value : "medium");
+});
+const accuracyTicks = computed(() =>
+  Object.fromEntries(ACCURACY_ORDER.map((value, step) => [step, t(`$vuetify.settings.route.accuracy.${value}`)])),
+);
+/** A step the route level doesn't allow snaps back and offers the upgrade. */
+const accuracyResets = ref(0);
+function setAccuracyStep(step: number) {
+  const value = ACCURACY_ORDER[step];
+  if (!value || step === accuracyStep.value) return;
+  if (!accuracyAllowed(value)) {
+    accuracyResets.value++;
+    plan.openUpgrade({ option: "max_hops", value: 2 });
+    return;
+  }
+  void setRouteAccuracy(value);
+}
 const { monitor, colorOf, scale } = useNetworkMonitor();
 /** The moment any adapter's ping chart is hovered: every card shows it. */
 const pingHoverAt = ref<number | null>(null);
@@ -281,6 +358,10 @@ const downloadItems = computed<TrafficOption[]>(() => [
   { value: "default", title: mi("downloadDefault"), hint: mi("downloadDefaultHint"), icon: "mdi-circle-small" },
 ]);
 /** One row per kind of traffic, each choice a tile with what it does. */
+/** With one internet every row is its Main internet only option, locked. */
+function shownTraffic(value: string) {
+  return names.value.length === 1 ? "default" : value;
+}
 const trafficRows = computed(() => [
   {
     key: "realtime",
@@ -299,23 +380,6 @@ const trafficRows = computed(() => [
     set: (v: string) => setDownloadMode(v as DownloadMode),
   },
 ]);
-const trafficSummary = computed(() => {
-  const all = names.value.length;
-  const usable = maxInternets.value > 0 ? Math.min(all, maxInternets.value) : all;
-  const spread = names.value.filter((name) => !isMetered(name)).length;
-  const realtime =
-    realtimeMode.value === "all"
-      ? t("$vuetify.settings.multiInternetPage.summaryAll", localDigits(usable))
-      : realtimeMode.value === "standby"
-        ? mi("summaryStandby")
-        : mi("summaryDefault");
-  const download =
-    downloadMode.value === "split"
-      ? t("$vuetify.settings.multiInternetPage.summarySplit", localDigits(Math.min(spread, usable)))
-      : mi("summaryDownloadDefault");
-  return `${realtime} ${download}`;
-});
-
 // The LagZap server DNS lookups go through: Automatic or one the user picks.
 // The list is read again each time it opens, so its pings stay current.
 const { getNodeLabel } = useNodeLocationLabel();
@@ -349,89 +413,9 @@ const dnsRelayItems = computed(() => {
   return [{ value: "", title: mi("dnsRelayAuto"), country: "", subtitle: mi("dnsRelayAutoHint"), latency: 0 }, ...items];
 });
 /** Ping colour by the same bands Go grades internet pings with. */
-function pingColor(ms: number) {
-  if (ms <= 40) return qualityColor("excellent");
-  if (ms <= 80) return qualityColor("good");
-  if (ms <= 150) return qualityColor("fair");
-  return qualityColor("poor");
-}
 
-async function optimize() {
-  store.optimizeMinimized = false;
-  store.optimizeProgress = {
-    total_tests: 100,
-    completed_tests: 0,
-    is_complete: false,
-    progress: 0,
-    phase: "probe",
-    probe_total: 0,
-    probe_completed: 0,
-    verify_total: 0,
-    verify_completed: 0,
-    interfaces: [],
-  } as any;
-
-  await StartOptimizing();
-
-  // Poll RPC — Wails may wrap event payloads; this keeps the bar moving.
-  // Ignore a premature is_complete until we've seen real work from this run
-  // (stale completed snapshot from the previous optimize used to flash the panel).
-  // Do not touch optimizeMinimized here — progress events used to force-expand.
-  let sawLiveWork = false;
-  const deadline = Date.now() + 180_000;
-  while (Date.now() < deadline) {
-    try {
-      const progress = await GetOptimizeProgress();
-      if (progress) {
-        const probeTotal =
-          progress.probe_total ?? (progress as any).probeTotal ?? 0;
-        const probeDone =
-          progress.probe_completed ?? (progress as any).probeCompleted ?? 0;
-        const verifyTotal =
-          progress.verify_total ?? (progress as any).verifyTotal ?? 0;
-        const verifyDone =
-          progress.verify_completed ?? (progress as any).verifyCompleted ?? 0;
-        const pct = progress.progress ?? 0;
-        if (probeTotal > 0 || probeDone > 0 || verifyTotal > 0 || verifyDone > 0 || pct > 0) {
-          sawLiveWork = true;
-        }
-        const isComplete = !!(
-          progress.is_complete ?? (progress as any).isComplete
-        );
-        if (isComplete && !sawLiveWork) {
-          await new Promise((r) => setTimeout(r, 250));
-          continue;
-        }
-        store.optimizeProgress = {
-          total_tests:
-            progress.total_tests ?? (progress as any).totalTests ?? 100,
-          completed_tests:
-            progress.completed_tests ?? (progress as any).completedTests ?? 0,
-          is_complete: isComplete,
-          progress: pct,
-          phase: progress.phase || "probe",
-          probe_total: probeTotal,
-          probe_completed: probeDone,
-          verify_total: verifyTotal,
-          verify_completed: verifyDone,
-          interfaces: progress.interfaces ?? [],
-        } as any;
-        if (isComplete) {
-          break;
-        }
-      }
-    } catch {
-      // ignore transient RPC errors
-    }
-    if (
-      !store.optimizing &&
-      (store.optimizeProgress as any)?.probe_total > 0
-    ) {
-      break;
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-}
+/** Optimize, its one-minute cooldown and label (shared with the sidebar). */
+const { optimize, cooldownLeft, optimizeLabel } = useOptimize();
 
 // Routes per adapter: a stepper per transport; empty means the default.
 const routeSteppers = computed(() => [
@@ -476,9 +460,20 @@ const routeSteppers = computed(() => [
       </template>
 
       <div class="multi-internet pa-4 pb-16">
-        <NetworkSummaryCard
-          class="mb-6"
-          :note="names.length > 1 ? trafficSummary : ''" />
+        <NetworkSummaryCard class="mb-6">
+          <template #action>
+            <v-btn
+              prepend-icon="mdi-fire"
+              size="large"
+              color="on-surface"
+              variant="tonal"
+              :loading="store.optimizing"
+              :disabled="cooldownLeft > 0 && !store.optimizing"
+              :text="optimizeLabel"
+              @click="optimize()"
+            />
+          </template>
+        </NetworkSummaryCard>
         <v-alert
           v-if="planCapsInternets"
           type="info"
@@ -488,7 +483,10 @@ const routeSteppers = computed(() => [
           :text="t('$vuetify.settings.multiInternetPage.planInternets', localDigits(maxInternets))"
         />
 
-        <div v-if="names.length" class="multi-internet__grid">
+        <div
+          v-if="names.length"
+          class="multi-internet__grid"
+          :class="{ 'multi-internet__grid--single': names.length === 1 }">
           <div
             v-for="(name, index) in orderedNames"
             :key="name"
@@ -499,7 +497,11 @@ const routeSteppers = computed(() => [
             }"
             :data-adapter="name"
           >
-            <v-tooltip location="top" :text="mi('orderTip')" open-delay="400">
+            <v-tooltip
+              v-if="orderedNames.length > 1"
+              location="top"
+              :text="mi('orderTip')"
+              open-delay="400">
               <template #activator="{ props: tip }">
                 <div
                   v-bind="tip"
@@ -538,6 +540,7 @@ const routeSteppers = computed(() => [
               :plan-locked="planLocked(index)"
               :unlock-internets="index + 1"
               :route-max="routeMax"
+              :single="orderedNames.length === 1"
               @set-default="setDefault(name, $event)"
               @set-multi="multiInternet.toggle(name, $event)"
               @set-backup="backupInterfaces.toggle(name, $event)"
@@ -558,14 +561,14 @@ const routeSteppers = computed(() => [
             <span class="text-subtitle-2">{{ mi("trafficTitle") }}</span>
             <HelpTip :text="mi('trafficDescription')" />
           </div>
-          <v-alert
-            v-if="names.length === 1"
-            type="info"
-            variant="tonal"
-            density="compact"
-            :text="t('$vuetify.settings.multiInternetPage.singleNote')"
-          />
-          <div v-else class="lz-panel traffic-panel">
+          <div class="lz-panel traffic-panel">
+            <v-alert
+              v-if="names.length === 1"
+              type="info"
+              variant="tonal"
+              density="compact"
+              :text="t('$vuetify.settings.multiInternetPage.singleNote')"
+            />
             <template v-for="(row, i) in trafficRows" :key="row.key">
               <v-divider v-if="i" />
               <div>
@@ -582,9 +585,9 @@ const routeSteppers = computed(() => [
                     type="button"
                     role="radio"
                     class="traffic-tile"
-                    :class="{ 'traffic-tile--on': row.value === item.value }"
-                    :aria-checked="row.value === item.value"
-                    :disabled="poolsLocked"
+                    :class="{ 'traffic-tile--on': shownTraffic(row.value) === item.value }"
+                    :aria-checked="shownTraffic(row.value) === item.value"
+                    :disabled="poolsLocked || names.length === 1"
                     @click="row.set(item.value)"
                   >
                     <v-icon :icon="item.icon" size="20" class="traffic-tile__icon" />
@@ -630,64 +633,82 @@ const routeSteppers = computed(() => [
                   <div class="text-caption text-medium-emphasis">{{ step.hint }}</div>
                 </div>
                 <div class="mi-stepper" :class="{ 'mi-stepper--disabled': store.planBlocked }">
-                  <v-btn
-                    icon="mdi-minus"
-                    size="small"
-                    variant="text"
-                    density="comfortable"
-                    :disabled="store.planBlocked || step.value <= 0"
-                    @click="step.set(step.value - 1)"
-                  />
                   <span class="mi-stepper__value lz-num">{{ localDigits(step.value) }}</span>
-                  <v-btn
-                    icon="mdi-plus"
-                    size="small"
-                    variant="text"
-                    density="comfortable"
-                    :disabled="store.planBlocked || step.value >= routeMax"
-                    @click="step.set(step.value + 1)"
+                  <v-number-input
+                    :model-value="step.value"
+                    :min="0"
+                    :max="routeMax"
+                    :disabled="store.planBlocked"
+                    :aria-label="step.label"
+                    variant="outlined"
+                    hide-details
+                    hide-input
+                    @update:model-value="(v: number | null) => v != null && v !== step.value && step.set(v)"
                   />
                 </div>
               </div>
             </div>
             <v-divider />
-            <div class="mi-route">
-              <div class="mi-route__text">
-                <div class="text-body-2 font-weight-medium">{{ t("$vuetify.settings.route.transportFallback") }}</div>
-                <div class="text-caption text-medium-emphasis">{{ t("$vuetify.settings.route.transportFallbackHint") }}</div>
-              </div>
+            <OptionRow
+              :label="t('$vuetify.settings.route.routeOptimizationAccuracy')"
+              :hint="t('$vuetify.settings.route.routeOptimizationAccuracyHint')">
+              <v-slider
+                :key="accuracyResets"
+                :model-value="accuracyStep"
+                :min="0"
+                :max="3"
+                :step="1"
+                :ticks="accuracyTicks"
+                show-ticks="always"
+                tick-size="3"
+                track-size="2"
+                thumb-size="14"
+                color="on-surface"
+                hide-details
+                density="compact"
+                class="depth-slider"
+                :aria-label="t('$vuetify.settings.route.accuracy.label')"
+                @update:model-value="(v: number) => setAccuracyStep(Math.round(v))"
+              >
+                <template #tick-label="{ tick }">
+                  <span class="d-inline-flex align-center ga-1">
+                    {{ tick.label }}
+                    <v-icon
+                      v-if="!accuracyAllowed(ACCURACY_ORDER[tick.value]!)"
+                      icon="mdi-lock"
+                      size="11" />
+                  </span>
+                </template>
+              </v-slider>
+            </OptionRow>
+            <v-divider />
+            <OptionRow
+              :label="t('$vuetify.settings.route.transportFallback')"
+              :hint="t('$vuetify.settings.route.transportFallbackHint')">
               <v-switch
                 :model-value="settings.relayTransportFallback"
-                color="primary"
                 density="compact"
                 hide-details
                 inset
-                class="flex-grow-0"
                 @update:model-value="(on) => setRelayTransportFallback(!!on)"
               />
-            </div>
+            </OptionRow>
             <v-divider />
-            <div class="mi-route">
-              <div class="mi-route__text">
-                <div class="text-body-2 font-weight-medium">{{ t("$vuetify.settings.route.preferredTransport") }}</div>
-                <div class="text-caption text-medium-emphasis">{{ t("$vuetify.settings.route.preferredTransportHint") }}</div>
-              </div>
-              <PillToggle
+            <OptionRow
+              :label="t('$vuetify.settings.route.preferredTransport')"
+              :hint="t('$vuetify.settings.route.preferredTransportHint')">
+              <ChipChoice
                 :model-value="settings.preferredTransport ?? 'auto'"
                 :items="transportChoices"
                 @update:model-value="(v: 'auto' | 'tcp' | 'udp') => setPreferredTransport(v)"
               />
-            </div>
+            </OptionRow>
             <v-divider />
-            <div class="mi-route">
-              <div class="mi-route__text">
-                <div class="text-body-2 font-weight-medium">
-                  {{ t("$vuetify.settings.route.internetPingTarget.selectLabel") }}
-                </div>
-                <div class="text-caption text-medium-emphasis">{{ mi("internetPingTargetHint") }}</div>
-              </div>
+            <OptionRow
+              :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
+              :hint="mi('internetPingTargetHint')">
               <v-select
-                :model-value="settings.internetPingTarget"
+                :model-value="internetPingSelectValue"
                 :items="internetPingTargetItems"
                 item-value="value"
                 item-title="title"
@@ -695,17 +716,37 @@ const routeSteppers = computed(() => [
                 variant="solo-filled"
                 flat
                 hide-details
-                class="mi-dns-relay flex-grow-0"
+                class="option-select"
                 :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
-                @update:model-value="(v: string) => setInternetPingTarget(v as InternetPingTargetId)"
+                @update:model-value="pickInternetPingTarget"
               />
-            </div>
+              <template #below>
+                <div
+                  v-if="customPingPicked"
+                  class="d-flex justify-end mt-2">
+                  <v-text-field
+                    v-model="customPingInput"
+                    :label="t('$vuetify.settings.route.internetPingTarget.customLabel')"
+                    :error-messages="customPingError ? t('$vuetify.settings.route.internetPingTarget.customInvalid') : undefined"
+                    :hide-details="!customPingError"
+                    placeholder="203.0.113.10"
+                    density="compact"
+                    variant="solo-filled"
+                    flat
+                    dir="ltr"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="option-select"
+                    @keydown.enter="applyCustomPing"
+                    @blur="applyCustomPing"
+                  />
+                </div>
+              </template>
+            </OptionRow>
             <v-divider />
-            <div class="mi-route">
-              <div class="mi-route__text">
-                <div class="text-body-2 font-weight-medium">{{ mi("dnsRelay") }}</div>
-                <div class="text-caption text-medium-emphasis">{{ mi("dnsRelayHint") }}</div>
-              </div>
+            <OptionRow
+              :label="mi('dnsRelay')"
+              :hint="mi('dnsRelayHint')">
               <v-select
                 :model-value="settings.dnsRelay ?? ''"
                 :items="dnsRelayItems"
@@ -715,19 +756,36 @@ const routeSteppers = computed(() => [
                 variant="solo-filled"
                 flat
                 hide-details
-                class="mi-dns-relay flex-grow-0"
+                class="option-select"
                 @update:menu="(open: boolean) => open && loadDnsRelays()"
                 @update:model-value="(v: string | null) => setDnsRelay(v ?? '')"
               >
                 <template #selection="{ item }">
-                  <CountryFlag v-if="item.raw.country" :country="item.raw.country" size="small" />
-                  <span class="ms-1 text-truncate">{{ item.raw.title }}</span>
+                  <span class="d-inline-flex align-center ga-2 min-w-0">
+                    <FlagImg
+                      v-if="item.raw.country"
+                      :country="item.raw.country"
+                      :height="14" />
+                    <v-icon
+                      v-else
+                      icon="mdi-auto-fix"
+                      size="18" />
+                    <span class="text-truncate">{{ item.raw.title }}</span>
+                  </span>
                 </template>
                 <template #item="{ props: itemProps, item }">
                   <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined">
                     <template #prepend>
-                      <CountryFlag v-if="item.raw.country" :country="item.raw.country" size="small" class="me-2" />
-                      <v-icon v-else icon="mdi-auto-fix" size="18" class="me-2" />
+                      <span class="dns-relay__lead me-3">
+                        <FlagImg
+                          v-if="item.raw.country"
+                          :country="item.raw.country"
+                          :height="14" />
+                        <v-icon
+                          v-else
+                          icon="mdi-auto-fix"
+                          size="18" />
+                      </span>
                     </template>
                     <template v-if="item.raw.latency > 0" #append>
                       <span class="text-body-2 font-weight-medium lz-num ms-4" :class="`text-${pingColor(item.raw.latency)}`">
@@ -737,14 +795,57 @@ const routeSteppers = computed(() => [
                   </v-list-item>
                 </template>
               </v-select>
-            </div>
+            </OptionRow>
           </div>
         </section>
 
         <v-expansion-panels
-          v-if="isWindows"
           flat
           class="mi-more mt-8">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2">
+                {{ t("$vuetify.settings.route.routeSettings") }}
+              </span>
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <Routing />
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
+        <v-expansion-panels
+          flat
+          class="mi-more mt-3">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2">
+                {{ t("$vuetify.navigation.bandwidthControl") }}
+              </span>
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <BandwidthCaps />
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
+        <v-expansion-panels
+          flat
+          class="mi-more mt-3">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2 me-2">{{ t("$vuetify.networkLatency.servers.title") }}</span>
+              <HelpTip
+                :text="t('$vuetify.networkLatency.servers.subtitle')"
+                @click.stop />
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <ServerDirectory hide-title />
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
+        <v-expansion-panels
+          v-if="isWindows"
+          flat
+          class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
               <span class="text-subtitle-2 me-2">{{ mi("virtualAdapterTitle") }}</span>
@@ -773,7 +874,6 @@ const routeSteppers = computed(() => [
                     <v-progress-linear
                       v-if="virtualAdapterBusy && virtualOn !== mode.virtual"
                       indeterminate
-                      color="primary"
                       height="2"
                       absolute
                     />
@@ -784,7 +884,7 @@ const routeSteppers = computed(() => [
                       <div class="capture-mode__title">
                         <div class="d-flex align-center flex-wrap ga-2">
                           <span class="text-subtitle-2">{{ mode.title }}</span>
-                          <v-chip v-if="mode.badge" size="x-small" :color="mode.virtual ? undefined : 'primary'" variant="tonal">
+                          <v-chip v-if="mode.badge" size="x-small" variant="tonal">
                             {{ mode.badge }}
                           </v-chip>
                         </div>
@@ -815,49 +915,52 @@ const routeSteppers = computed(() => [
             </v-expansion-panel-text>
           </v-expansion-panel>
         </v-expansion-panels>
-        <v-expansion-panels
-          flat
-          class="mi-more mt-3">
-          <v-expansion-panel>
-            <v-expansion-panel-title>
-              <span class="text-subtitle-2 me-2">{{ t("$vuetify.networkLatency.servers.title") }}</span>
-              <HelpTip
-                :text="t('$vuetify.networkLatency.servers.subtitle')"
-                @click.stop />
-            </v-expansion-panel-title>
-            <v-expansion-panel-text>
-              <ServerDirectory hide-title />
-            </v-expansion-panel-text>
-          </v-expansion-panel>
-        </v-expansion-panels>
-        <v-fab
-          v-if="!store.optimizing"
-          prepend-icon="mdi-fire"
-          appear
-          size="large"
-          color="primary"
-          variant="elevated"
-          :style="{
-            position: 'fixed',
-            bottom: '16px',
-            [locale.isRtl.value ? 'left' : 'right']: '16px',
-            zIndex: 10000,
-          }"
-          :text="t('$vuetify.networkLatency.servers.optimize')"
-          @click="optimize()"
-        />
       </div>
     </Container>
   </div>
 </template>
 
 <style scoped>
-.mi-dns-relay {
-  width: 240px;
-  max-width: 50%;
-}
 .multi-internet {
   max-width: 1100px;
+}
+
+/* Flags and the Automatic icon share one width so names line up. */
+.dns-relay__lead {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+}
+
+.depth-slider {
+  width: 280px;
+  max-width: 50vw;
+  flex: none;
+  padding-inline: 12px;
+}
+
+.depth-slider :deep(.v-slider-track__tick-label) {
+  font-size: 0.7rem;
+  color: rgba(var(--v-theme-on-surface), 0.8);
+}
+
+.depth-slider :deep(.v-slider-thumb) {
+  color: rgb(var(--v-theme-on-surface));
+}
+
+.depth-slider :deep(.v-slider-track__fill) {
+  background: rgb(var(--v-theme-on-surface));
+  opacity: 1;
+}
+
+.depth-slider :deep(.v-slider-track__background) {
+  background: rgba(var(--v-theme-on-surface), 0.3);
+  opacity: 1;
+}
+
+.depth-slider :deep(.v-slider-track__tick) {
+  background: rgba(var(--v-theme-on-surface), 0.6);
 }
 
 .mi-section__head {
@@ -933,6 +1036,10 @@ const routeSteppers = computed(() => [
   opacity: 0.5;
 }
 
+.traffic-tile--on:disabled {
+  opacity: 0.85;
+}
+
 .traffic-tile__icon {
   margin-top: 1px;
   opacity: 0.6;
@@ -953,10 +1060,8 @@ const routeSteppers = computed(() => [
 .mi-stepper {
   display: inline-flex;
   align-items: center;
+  gap: 12px;
   flex: none;
-  padding: 2px;
-  border-radius: 999px;
-  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .mi-stepper--disabled {
@@ -964,16 +1069,20 @@ const routeSteppers = computed(() => [
 }
 
 .mi-stepper__value {
-  min-width: 32px;
-  text-align: center;
-  font-size: 1rem;
+  min-width: 24px;
+  text-align: end;
+  font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+.mi-stepper :deep(.v-number-input) {
+  flex: none;
+}
+
 /* Adapter switching: two radio cards. */
 .capture-mode:focus-visible {
-  outline: 2px solid rgb(var(--v-theme-primary));
+  outline: 2px solid rgba(var(--v-theme-on-surface), 0.87);
   outline-offset: 2px;
 }
 
@@ -990,8 +1099,8 @@ const routeSteppers = computed(() => [
 }
 
 .capture-mode--active .capture-mode__icon {
-  background: rgba(var(--v-theme-primary), 0.15);
-  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-on-surface), 0.15);
+  color: rgba(var(--v-theme-on-surface), 0.87);
 }
 
 .capture-modes {
@@ -1020,8 +1129,8 @@ const routeSteppers = computed(() => [
 }
 
 .capture-mode--active {
-  border-color: rgba(var(--v-theme-primary), 0.6);
-  background: rgba(var(--v-theme-primary), 0.06);
+  border-color: rgba(var(--v-theme-on-surface), 0.6);
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .capture-mode--busy {
@@ -1075,10 +1184,10 @@ const routeSteppers = computed(() => [
 }
 
 .capture-mode--active .capture-mode__radio {
-  border-color: rgb(var(--v-theme-primary));
+  border-color: rgba(var(--v-theme-on-surface), 0.87);
   box-shadow:
     inset 0 0 0 3px rgb(var(--v-theme-surface)),
-    inset 0 0 0 10px rgb(var(--v-theme-primary));
+    inset 0 0 0 10px rgba(var(--v-theme-on-surface), 0.87);
 }
 
 .capture-mode__list {
@@ -1121,7 +1230,7 @@ const routeSteppers = computed(() => [
 }
 
 .adapter-slot--drop {
-  box-shadow: 0 0 0 2px rgb(var(--v-theme-primary));
+  box-shadow: 0 0 0 2px rgba(var(--v-theme-on-surface), 0.87);
 }
 
 /* Grip at the top centre: a drag handle and the order number. Always
@@ -1151,8 +1260,8 @@ const routeSteppers = computed(() => [
 
 .adapter-slot:hover .adapter-slot__grip,
 .adapter-slot--dragging .adapter-slot__grip {
-  color: rgb(var(--v-theme-primary));
-  border-color: rgba(var(--v-theme-primary), 0.5);
+  color: rgba(var(--v-theme-on-surface), 0.87);
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
 }
 
 .adapter-slot__grip:active {
@@ -1161,11 +1270,23 @@ const routeSteppers = computed(() => [
 
 .multi-internet__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   /* Rows leave room for each card's grip (top) and chevron (bottom). */
   gap: 32px 12px;
   padding-top: 10px;
   padding-bottom: 10px;
+}
+
+/* One internet takes the full width. */
+.multi-internet__grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Vuetify's xs breakpoint: one card per row. */
+@media (max-width: 599.98px) {
+  .multi-internet__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
 

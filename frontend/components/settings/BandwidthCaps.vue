@@ -4,9 +4,7 @@ import AppLimitDialog from "~/components/network/bandwidth/AppLimitDialog.vue";
 import { untilText } from "~/components/network/bandwidth/until";
 import { deleteLimit, highTrafficLimit, limitActiveNow, nowMs, saveLimit } from "~/composables/useBandwidthControl";
 import { formatSpeed } from "~/utils/localeFormat";
-import SettingRow from "~/components/settings/SettingRow.vue";
-import SettingSection from "~/components/settings/SettingSection.vue";
-import SettingSwitch from "~/components/settings/SettingSwitch.vue";
+import OptionRow from "~/components/common/OptionRow.vue";
 
 /** The cap every high-traffic profile LagZap routes (launchers, downloads)
  * gets unless it sets its own. Kept on this PC (IndexedDB) like the other
@@ -34,49 +32,50 @@ function toggle(enabled: boolean | null) {
 </script>
 
 <template>
-  <SettingSection id="bandwidth" :title="t('$vuetify.navigation.bandwidthControl')">
-    <SettingRow
-      :label="bc('highTrafficSetting')"
-      :hint="bc('highTrafficSettingHint')"
+  <OptionRow
+    :label="bc('highTrafficSetting')"
+    :hint="bc('highTrafficSettingHint')"
+  >
+    <v-chip
+      :color="highTrafficLimit && limitActiveNow(highTrafficLimit) ? 'warning' : undefined"
+      size="small"
+      variant="tonal"
+      label
+      class="option-cap-chip"
     >
-      <v-chip
-        :color="highTrafficLimit && limitActiveNow(highTrafficLimit) ? 'warning' : undefined"
-        size="small"
-        variant="tonal"
-        label
-        class="setting-cap-chip"
-      >
-        {{ label }}
-      </v-chip>
-      <SettingSwitch
-        v-if="highTrafficLimit"
-        :model-value="highTrafficLimit.enabled"
-        :aria-label="bc('highTrafficSetting')"
-        @update:model-value="toggle"
-      />
-      <v-btn
-        size="small"
-        variant="tonal"
-        @click="dialog = true"
-      >
-        {{ highTrafficLimit ? bc('editCap') : bc('addCap') }}
-      </v-btn>
-    </SettingRow>
-
-    <AppLimitDialog
-      v-model="dialog"
-      path=""
-      :name="bc('highTraffic')"
-      :limit="highTrafficLimit"
-      fixed="high_traffic"
-      @save="saveLimit"
-      @remove="deleteLimit"
+      {{ label }}
+    </v-chip>
+    <v-switch
+      v-if="highTrafficLimit"
+      :model-value="highTrafficLimit.enabled"
+      :aria-label="bc('highTrafficSetting')"
+      density="compact"
+      hide-details
+      inset
+      @update:model-value="toggle"
     />
-  </SettingSection>
+    <v-btn
+      size="small"
+      variant="tonal"
+      @click="dialog = true"
+    >
+      {{ highTrafficLimit ? bc('editCap') : bc('addCap') }}
+    </v-btn>
+  </OptionRow>
+
+  <AppLimitDialog
+    v-model="dialog"
+    path=""
+    :name="bc('highTraffic')"
+    :limit="highTrafficLimit"
+    fixed="high_traffic"
+    @save="saveLimit"
+    @remove="deleteLimit"
+  />
 </template>
 
 <style scoped>
-.setting-cap-chip {
+.option-cap-chip {
   max-width: 200px;
   border-radius: 8px;
 }

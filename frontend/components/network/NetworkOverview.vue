@@ -212,22 +212,6 @@ function openBandwidth(open?: string) {
           </NuxtLink>
         </div>
 
-        <v-alert
-          v-if="store.internetStatus === 'offline'"
-          type="warning"
-          variant="tonal"
-          density="compact"
-          class="mt-3"
-          :text="t('$vuetify.status.offlineHint')"
-        />
-        <v-alert
-          v-else-if="store.internetStatus === 'reconnecting'"
-          type="info"
-          variant="tonal"
-          density="compact"
-          class="mt-3"
-          :text="t('$vuetify.status.internetReconnecting')"
-        />
       </div>
 
       <div v-if="!simple" class="overview-live__card">

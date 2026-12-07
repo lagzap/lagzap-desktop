@@ -3,9 +3,8 @@ import { useLocale } from "vuetify";
 import PillToggle from "~/components/common/PillToggle.vue";
 
 /** A setting an app follows from the global one (or its game's) unless it
- * sets its own. The pills always show the value in use: in the default color
- * while it follows, in the primary color once set for this app — then a
- * reset button takes it back to following. Picking a value sets it for this
+ * sets its own. The chips always show the value in use; once it is set for
+ * this app a reset button takes it back to following. Picking a value sets it for this
  * app, even the same one the global has. */
 const props = defineProps<{
   label: string;
@@ -80,7 +79,7 @@ const items = computed(() =>
         location="top"
         open-delay="200">
         <template #activator="{ props: tip }">
-          <v-btn
+          <v-btn color="on-surface"
             v-bind="tip"
             icon
             size="x-small"
@@ -99,7 +98,6 @@ const items = computed(() =>
       <PillToggle
         v-model="choice"
         :items="items"
-        :color="custom ? 'primary' : undefined"
         :disabled="disabled" />
     </div>
   </div>

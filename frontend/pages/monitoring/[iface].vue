@@ -5,7 +5,7 @@ import Container from "~/components/layout/Container.vue";
 import LiveChart from "~/components/network/LiveChart.vue";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
 import RangeTabs from "~/components/network/RangeTabs.vue";
-import { gatewayCeiling, qualityColor, useInterfaceMonitor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import { gatewayCeiling, qualityColor, pingColor, useInterfaceMonitor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import { useHumanSpeed } from "~/composables/helper";
 import type { OverviewRange } from "~/composables/useOverviewChart";
 import type { LiveLatencyChart } from "~/types/liveChart";
@@ -170,14 +170,14 @@ function routeLabel(via?: string[] | null): string {
                 <div>
                   <div class="iface-hero__label">{{ t("$vuetify.networkLatency.monitor.internetPing") }}</div>
                   <div>
-                    <span class="lz-num"><span class="text-h3 font-weight-bold" :class="`text-${qualityColor(ping.quality)}`">
+                    <span class="lz-num"><span class="text-h3 font-weight-bold" :class="`text-${pingColor(ping.now, ping.quality)}`">
                       {{ ping.now > 0 ? localDigits(ping.now) : "—" }}
                     </span>
                     <span class="text-body-2 text-medium-emphasis ms-1">
                       {{ ping.now > 0 ? msUnit() : t("$vuetify.networkLatency.monitor.timeout") }}
                     </span></span>
                   </div>
-                  <div class="text-body-2 font-weight-medium" :class="`text-${qualityColor(ping.quality)}`">
+                  <div class="text-body-2 font-weight-medium">
                     {{ t(`$vuetify.networkLatency.monitor.qualityWord.${ping.quality || "down"}`) }}
                   </div>
                 </div>
@@ -252,13 +252,12 @@ function routeLabel(via?: string[] | null): string {
               <div class="iface-gateway__now">
                 <span class="lz-num"><span
                   class="text-h4 font-weight-bold"
-                  :class="gateway.quality ? `text-${qualityColor(gateway.quality)}` : ''"
+                  :class="gateway.quality ? `text-${pingColor(gateway.now, gateway.quality)}` : ''"
                 >{{ gateway.now > 0 ? gatewayMs(gateway.now) : "—" }}</span>
                 <span class="text-body-2 text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
                 <div
                   v-if="gateway.quality"
-                  class="text-body-2 font-weight-medium"
-                  :class="`text-${qualityColor(gateway.quality)}`">
+                  class="text-body-2 font-weight-medium">
                   {{ t(`$vuetify.networkLatency.monitor.qualityWord.${gateway.quality}`) }}
                 </div>
               </div>
@@ -326,7 +325,7 @@ function routeLabel(via?: string[] | null): string {
                   <span
                     v-if="r.ping"
                     class="text-body-2 font-weight-bold flex-shrink-0"
-                    :class="`text-${qualityColor(r.quality)}`"
+                    :class="`text-${pingColor(r.ping, r.quality)}`"
                   >{{ formatMs(r.ping) }}</span>
                 </div>
               </div>
@@ -348,12 +347,12 @@ function routeLabel(via?: string[] | null): string {
                   <div class="iface-bar">
                     <div
                       class="iface-bar__fill"
-                      :class="`bg-${qualityColor(srv.quality)}`"
+                      :class="`bg-${pingColor(srv.latency, srv.quality)}`"
                       :style="{ width: `${Math.max(4, (srv.latency / slowest) * 100)}%` }"
                     />
                   </div>
                   <span class="text-caption text-medium-emphasis text-uppercase flex-shrink-0">{{ srv.network }}</span>
-                  <span class="text-body-2 font-weight-medium iface-row__ping" :class="`text-${qualityColor(srv.quality)}`">
+                  <span class="text-body-2 font-weight-medium iface-row__ping" :class="`text-${pingColor(srv.latency, srv.quality)}`">
                     {{ formatMs(srv.latency) }}
                   </span>
                 </div>

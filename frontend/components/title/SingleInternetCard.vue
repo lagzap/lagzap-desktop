@@ -62,7 +62,7 @@ const broken = (name: string) => isMissing(name) || isDown(name);
       </span>
       <span
         v-else-if="selected"
-        class="text-primary">
+        class="text-medium-emphasis">
         {{ s("allTrafficVia", selected) }}
       </span>
       <span

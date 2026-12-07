@@ -12,6 +12,7 @@ import TitleIcon from "~/components/title/TitleIcon.vue";
 import { formatSpeed, localDigits } from "~/utils/localeFormat";
 import { useLocalStorage } from "@vueuse/core";
 import { useMonitoringStore } from "~/stores/monitoring";
+import { useOptimize } from "~/composables/useOptimize";
 import { activeLimitCount, totalDownloadSpeed, watchBandwidth } from "~/composables/useBandwidthControl";
 import { openAdminTools } from "~/composables/useAdminToolsWindow";
 import { useAppClosing } from "~/composables/useAppClosing";
@@ -55,6 +56,21 @@ onBeforeUnmount(() => {
 function setBandwidthHovered(on: boolean) {
   bandwidthHover.value = on;
 }
+// Right-click on Internet Routing: Optimize and Bandwidth Control, at the
+// pointer.
+const { optimize, cooldownLeft, optimizeLabel } = useOptimize();
+const routingMenu = ref(false);
+const routingMenuAt = ref<[number, number]>([0, 0]);
+function openRoutingMenu(event: MouseEvent) {
+  event.preventDefault();
+  routingMenuAt.value = [event.clientX, event.clientY];
+  routingMenu.value = true;
+}
+function optimizeFromMenu() {
+  routingMenu.value = false;
+  void optimize();
+}
+
 function toggleSpeedPinned(event: MouseEvent) {
   event.preventDefault();
   speedPinned.value = !speedPinned.value;
@@ -65,12 +81,30 @@ const syncText = computed(() => {
   if (!store.appReady || !store.syncProblem) return "";
   return t(store.syncProblem.failed ? "$vuetify.service.syncFailed" : "$vuetify.service.syncRetrying");
 });
-const switchLoading = computed(() =>
-  store.ndisToggling ? true : syncText.value ? "warning" : false
+// The cloud link shows on the switch itself: amber while offline, blue with
+// a spinning ring while reconnecting; hovering it explains what that means.
+const cloudText = computed(() => {
+  if (store.internetStatus === "offline") return t("$vuetify.status.offlineSwitchHint");
+  if (store.internetStatus === "reconnecting") return t("$vuetify.status.reconnectingSwitchHint");
+  return "";
+});
+const switchColor = computed(() => {
+  if (store.error) return "red";
+  if (store.internetStatus === "offline") return "warning";
+  if (store.internetStatus === "reconnecting") return "info";
+  return "green";
+});
+const switchLoading = computed(() => {
+  if (store.ndisToggling) return true;
+  if (syncText.value) return "warning";
+  if (store.internetStatus === "reconnecting") return "info";
+  return false;
+});
+/** The popup on the main switch: its state, and why it is coloured. */
+const switchState = computed(() =>
+  t(store.ndisRunning ? "$vuetify.accountStatus.running" : "$vuetify.accountStatus.paused"),
 );
-const switchTooltip = computed(
-  () => syncText.value || t(store.ndisRunning ? "$vuetify.accountStatus.running" : "$vuetify.accountStatus.paused")
-);
+const switchDetail = computed(() => syncText.value || cloudText.value);
 async function onRoutingToggle(wantOn: boolean | null) {
   if (wantOn == null || wantOn === store.ndisRunning || store.ndisToggling) return;
   try {
@@ -194,19 +228,41 @@ async function confirmExit(restart: boolean) {
             <template #append>
               <!-- LagZap's main switch: running, or paused (everything goes
                    direct). -->
-              <v-switch
-                v-tooltip:bottom="switchTooltip"
-                :model-value="store.ndisRunning"
-                hide-details
-                density="compact"
-                :color="store.error ? 'red' : 'green'"
-                :disabled="!store.serviceReady || store.loading || store.ndisToggling"
-                :loading="switchLoading"
-                :aria-label="t(store.ndisRunning ? '$vuetify.accountStatus.running' : '$vuetify.accountStatus.paused')"
-                :aria-description="syncText || undefined"
-                class="nav-main-switch flex-grow-0"
-                @update:model-value="onRoutingToggle"
-              />
+              <v-menu
+                open-on-hover
+                location="bottom"
+                :open-delay="200"
+                :close-on-content-click="false"
+                max-width="280">
+                <template #activator="{ props: info }">
+                  <span
+                    v-bind="info"
+                    class="d-inline-flex">
+                    <v-switch
+                      :model-value="store.ndisRunning"
+                      hide-details
+                      density="compact"
+                      :color="switchColor"
+                      :disabled="!store.serviceReady || store.loading || store.ndisToggling"
+                      :loading="switchLoading"
+                      :aria-label="t(store.ndisRunning ? '$vuetify.accountStatus.running' : '$vuetify.accountStatus.paused')"
+                      :aria-description="syncText || cloudText || undefined"
+                      class="nav-main-switch flex-grow-0"
+                      @update:model-value="onRoutingToggle"
+                    />
+                  </span>
+                </template>
+                <v-card class="pa-3">
+                  <div class="text-body-2 font-weight-medium">
+                    {{ switchState }}
+                  </div>
+                  <div
+                    v-if="switchDetail"
+                    class="text-caption text-medium-emphasis mt-1">
+                    {{ switchDetail }}
+                  </div>
+                </v-card>
+              </v-menu>
             </template>
           </v-list-item>
         </template>
@@ -366,6 +422,7 @@ async function confirmExit(restart: boolean) {
         prepend-icon="mdi-chart-line"
         rounded="xl"
         density="compact"
+        @contextmenu="openRoutingMenu"
       >
         <!-- The internet's ping now: its clicks open its popup and nothing
              else. The chip's menu stops a click from bubbling, but the click
@@ -387,6 +444,26 @@ async function confirmExit(restart: boolean) {
           </span>
         </template>
       </v-list-item>
+      <v-menu
+        v-model="routingMenu"
+        :target="routingMenuAt"
+        location="bottom start"
+        min-width="200">
+        <v-list density="compact">
+          <v-list-item
+            prepend-icon="mdi-fire"
+            :title="store.optimizing ? t('$vuetify.routeAnalysis.title') : optimizeLabel"
+            :disabled="store.optimizing || cooldownLeft > 0"
+            @click="optimizeFromMenu"
+          />
+          <v-list-item
+            prepend-icon="mdi-speedometer"
+            :title="t('$vuetify.navigation.bandwidthControl')"
+            :to="{ name: 'bandwidth-control' }"
+            @click="routingMenu = false"
+          />
+        </v-list>
+      </v-menu>
       <v-list-item
         v-if="bandwidthInSidebar"
         :to="{ name: 'bandwidth-control' }"

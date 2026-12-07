@@ -365,9 +365,9 @@ onMounted(async () => {
 <template>
   <v-menu
     v-model="dialogOpen"
-    min-width="350"
-    width="400"
-    max-width="500"
+    min-width="420"
+    width="480"
+    max-width="600"
     scrollable
     :close-on-content-click="false"
     :target="bare ? target ?? undefined : undefined"
@@ -383,7 +383,7 @@ onMounted(async () => {
       <v-badge
         :model-value="orphanedInterfaces.length > 0 || hasCustomSettings"
         location="bottom left"
-        :color="orphanedInterfaces.length > 0 ? 'warning' : 'primary'"
+        :color="orphanedInterfaces.length > 0 ? 'warning' : 'on-surface'"
         dot
       >
         <v-tooltip
@@ -396,28 +396,39 @@ onMounted(async () => {
       </v-btn>
     </template>
     <v-card>
-      <v-card-title class="d-flex align-center justify-center ga-2">
-        <!-- On the title page: whose settings these are, a chip each to
-             switch between them. -->
-        <v-chip-group
-          v-if="profiles && profiles.length > 1"
+      <!-- On the title page: whose settings these are, a Material tab each
+           (secondary tabs: neutral, an underline on the open one). -->
+      <template v-if="profiles && profiles.length > 1">
+        <v-tabs
           :model-value="profile.id"
-          mandatory
-          selected-class="text-primary"
+          color="on-surface"
+          show-arrows
+          center-active
           class="route-settings__profiles"
           @update:model-value="(id: unknown) => id && emit('pick', String(id))"
         >
-          <v-chip v-for="p in profiles" :key="p.id" :value="p.id" variant="tonal" size="small">
+          <v-tab
+            v-for="p in profiles"
+            :key="p.id"
+            :value="p.id"
+            class="text-none">
             <!-- Its settings differ from the global ones. -->
             <span
               v-if="profileOverrides(p, p.id === titleProfileId)"
               v-tooltip="overridesText(profileOverrideKinds(p, p.id === titleProfileId))"
-              class="override-dot me-1"
+              class="override-dot me-2"
             />
             {{ store.localized(p.name) }}
-          </v-chip>
-        </v-chip-group>
-        <span v-else>{{ titleScope ? String(store.localized(profile.name) || "") : t("$vuetify.title.profile.settings") }}</span>
+          </v-tab>
+        </v-tabs>
+        <v-divider />
+      </template>
+      <v-card-title
+        v-else
+        class="d-flex align-center justify-center ga-2">
+        <span>
+          {{ titleScope ? String(store.localized(profile.name) || "") : t("$vuetify.title.profile.settings") }}
+        </span>
       </v-card-title>
 
       <v-card-text>
@@ -437,7 +448,7 @@ onMounted(async () => {
                   {{ showAdvancedRouteOptions ? "" : t("$vuetify.title.profile.smartRoutes") }}
                 </span>
                 <div class="d-flex align-center">
-                  <v-btn
+                  <v-btn color="on-surface"
                     v-if="!showAdvancedRouteOptions"
                     variant="text"
                     size="small"
@@ -447,7 +458,7 @@ onMounted(async () => {
                   >
                     {{ t("$vuetify.title.profile.routeOptionsAdvanced") }}
                   </v-btn>
-                  <v-btn
+                  <v-btn color="on-surface"
                     v-else
                     variant="text"
                     size="small"
@@ -459,7 +470,7 @@ onMounted(async () => {
                   </v-btn>
                   <v-tooltip location="top" max-width="280">
                     <template #activator="{ props: tipProps }">
-                      <v-btn
+                      <v-btn color="on-surface"
                         v-bind="tipProps"
                         icon
                         variant="text"
@@ -484,8 +495,8 @@ onMounted(async () => {
               <template v-if="!showAdvancedRouteOptions">
                 <v-number-input
                   v-model="totalRouteCap"
-                  :base-color="profileUsesCustomRoutes ? 'primary' : undefined"
-                  :color="profileUsesCustomRoutes ? 'primary' : undefined"
+                  :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
+                  :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
                   :hint="t('$vuetify.title.profile.routesHint')"
                   persistent-hint
                   variant="outlined"
@@ -506,8 +517,8 @@ onMounted(async () => {
                     <v-number-input
                       :key="`tcp-${resolvedUdpDisplay}`"
                       v-model="tcpRoutes"
-                      :base-color="profileUsesCustomRoutes ? 'primary' : undefined"
-                      :color="profileUsesCustomRoutes ? 'primary' : undefined"
+                      :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
+                      :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
                       :label="t('$vuetify.title.profile.tcpRoutes')"
                       variant="outlined"
                       density="comfortable"
@@ -523,8 +534,8 @@ onMounted(async () => {
                     <v-number-input
                       :key="`udp-${resolvedTcpDisplay}`"
                       v-model="udpRoutes"
-                      :base-color="profileUsesCustomRoutes ? 'primary' : undefined"
-                      :color="profileUsesCustomRoutes ? 'primary' : undefined"
+                      :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
+                      :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
                       :label="t('$vuetify.title.profile.udpRoutes')"
                       variant="outlined"
                       density="comfortable"
@@ -689,7 +700,7 @@ onMounted(async () => {
   flex: 1 1 auto;
   min-width: 0;
 }
-/* The profiles' chips, centered over the settings. */
+/* The profiles' tabs, centered over the settings. */
 .route-settings__profiles :deep(.v-slide-group__content) {
   justify-content: center;
 }

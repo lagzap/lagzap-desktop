@@ -3,8 +3,8 @@ import { useLocale } from "vuetify";
 import OverrideSetting from "~/components/common/OverrideSetting.vue";
 
 /** An on/off setting that follows a global value unless this app sets its
- * own (OverrideSetting): On and Off show the value in use, in the primary
- * color once set for this app, with a reset back to following. null is
+ * own (OverrideSetting): On and Off show the value in use, with a reset
+ * back to following once set for this app. null is
  * "follow the global". */
 const props = defineProps<{
   label: string;

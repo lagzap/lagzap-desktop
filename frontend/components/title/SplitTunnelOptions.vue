@@ -65,14 +65,14 @@ const label = computed(() =>
       <v-checkbox-btn
         class="me-2 state-only"
         density="compact"
-        color="primary"
+        color="on-surface"
         :model-value="on"
         :indeterminate="!on && inherited"
       />
     </template>
     <template #title>
       <v-avatar size="24" rounded="0">
-        <v-icon :color="on ? 'primary' : undefined">mdi-call-split</v-icon>
+        <v-icon :color="on ? 'on-surface' : undefined">mdi-call-split</v-icon>
       </v-avatar>
       <span class="text-caption ms-2">
         {{ label }}
@@ -90,7 +90,7 @@ const label = computed(() =>
       <span v-else class="text-caption text-medium-emphasis">
         {{ multi ? t("$vuetify.title.profile.server.multiInternetOff") : t("$vuetify.title.profile.server.splitTunnelOff") }}
       </span>
-      <v-btn
+      <v-btn color="on-surface"
         v-if="open"
         icon
         size="x-small"
@@ -119,7 +119,7 @@ const label = computed(() =>
           v-if="checkboxes"
           class="me-2 state-only"
           density="compact"
-          :color="missing.includes(name) ? 'warning' : 'primary'"
+          :color="missing.includes(name) ? 'warning' : 'on-surface'"
           :model-value="isPicked(name)"
         />
         <v-radio
@@ -127,7 +127,7 @@ const label = computed(() =>
           hide-details
           class="me-2 state-only"
           density="compact"
-          :color="missing.includes(name) ? 'warning' : 'primary'"
+          :color="missing.includes(name) ? 'warning' : 'on-surface'"
           :model-value="isPicked(name)"
         />
       </template>
@@ -152,7 +152,7 @@ const label = computed(() =>
 }
 /* Tinted while it is on. */
 .split-tunnel--on {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 /* Opened from a tip's Set up: a pulse of the theme color. */
@@ -161,7 +161,7 @@ const label = computed(() =>
 }
 @keyframes internets-pulse {
   50% {
-    background: rgba(var(--v-theme-primary), 0.22);
+    background: rgba(var(--v-theme-on-surface), 0.22);
   }
 }
 </style>

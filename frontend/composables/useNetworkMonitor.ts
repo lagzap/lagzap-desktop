@@ -75,6 +75,19 @@ export function qualityColor(quality?: string): string {
   }
 }
 
+/** Vuetify color for any ping (internet, gateway or LagZap server): green
+ * under 100ms, then lime, yellow, amber, red, and purple from 500ms, like the
+ * ping charts. */
+export function pingColor(ms?: number, quality?: string): string {
+  if (quality === "down" || !ms || ms <= 0) return "error";
+  if (ms < 100) return "success";
+  if (ms < 120) return "light-green";
+  if (ms < 150) return "yellow";
+  if (ms < 200) return "amber";
+  if (ms < 500) return "error";
+  return "purple";
+}
+
 export function useNetworkMonitor() {
   const theme = useTheme();
   // Colors follow name order so a connection keeps its color everywhere.

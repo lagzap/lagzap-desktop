@@ -311,11 +311,11 @@ const handshakeAgo = computed(() => {
 <template>
   <v-list-item v-if="!panel" :class="['wireguard', { 'wireguard--on': on }]" :disabled="disabled" @click="toggle">
     <template #prepend>
-      <v-checkbox-btn class="me-2 state-only" density="compact" color="primary" :model-value="on" />
+      <v-checkbox-btn class="me-2 state-only" density="compact" color="on-surface" :model-value="on" />
     </template>
     <template #title>
       <v-avatar size="24" rounded="0">
-        <v-icon :color="on ? 'primary' : undefined">mdi-tunnel-outline</v-icon>
+        <v-icon :color="on ? 'on-surface' : undefined">mdi-tunnel-outline</v-icon>
       </v-avatar>
       <span class="text-caption ms-2">{{ t("$vuetify.title.profile.wireguard.title") }}</span>
     </template>
@@ -325,7 +325,7 @@ const handshakeAgo = computed(() => {
         <span class="text-truncate">{{ selected.name }}</span>
       </span>
       <v-chip size="x-small" variant="tonal" :color="chip.color" class="me-1">{{ chip.text }}</v-chip>
-      <v-btn
+      <v-btn color="on-surface"
         icon
         size="x-small"
         variant="text"
@@ -354,7 +354,7 @@ const handshakeAgo = computed(() => {
           <v-radio
             hide-details
             density="compact"
-            color="primary"
+            color="on-surface"
             class="state-only flex-grow-0"
             :model-value="config.id === shownId"
           />
@@ -455,7 +455,7 @@ const handshakeAgo = computed(() => {
       </div>
       <div v-if="on && selected && status.error" class="text-caption text-error mt-2">{{ status.error }}</div>
 
-      <v-btn
+      <v-btn color="on-surface"
         v-if="hasConfigs && !adding && !panel"
         size="small"
         variant="tonal"
@@ -490,13 +490,13 @@ const handshakeAgo = computed(() => {
         <div class="d-flex align-center ga-2 mt-2">
           <span class="text-caption text-medium-emphasis flex-grow-1">{{ t("$vuetify.title.profile.wireguard.dropHint") }}</span>
           <input ref="fileInput" type="file" accept=".conf,text/plain" hidden @change="onBrowsed" />
-          <v-btn size="small" variant="tonal" prepend-icon="mdi-folder-open-outline" class="text-none" @click="fileInput?.click()">
+          <v-btn color="on-surface" size="small" variant="tonal" prepend-icon="mdi-folder-open-outline" class="text-none" @click="fileInput?.click()">
             {{ t("$vuetify.title.profile.wireguard.browse") }}
           </v-btn>
-          <v-btn v-if="adding && !panel" size="small" variant="text" @click="adding = false">
+          <v-btn color="on-surface" v-if="adding && !panel" size="small" variant="text" @click="adding = false">
             {{ t("$vuetify.title.profile.wireguard.cancel") }}
           </v-btn>
-          <v-btn size="small" color="primary" variant="flat" :loading="saving" :disabled="!text.trim()" @click="save">
+          <v-btn size="small" color="on-surface" variant="flat" :loading="saving" :disabled="!text.trim()" @click="save">
             {{ t("$vuetify.title.profile.wireguard.save") }}
           </v-btn>
         </div>
@@ -516,7 +516,7 @@ const handshakeAgo = computed(() => {
   pointer-events: none;
 }
 .wireguard--on {
-  background: rgba(var(--v-theme-primary), 0.06);
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 .wireguard__picked {
   display: inline-flex;
@@ -548,8 +548,8 @@ const handshakeAgo = computed(() => {
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 .wireguard__config--picked {
-  border-color: rgba(var(--v-theme-primary), 0.5);
-  background: rgba(var(--v-theme-primary), 0.06);
+  border-color: rgba(var(--v-theme-on-surface), 0.5);
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 .wireguard__facts {
   display: grid;
@@ -579,8 +579,8 @@ const handshakeAgo = computed(() => {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .wireguard__drop--over {
-  border-color: rgb(var(--v-theme-primary));
-  background: rgba(var(--v-theme-primary), 0.06);
+  border-color: rgb(var(--v-theme-on-surface));
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 .wireguard__text :deep(textarea) {
   font-family: ui-monospace, monospace;

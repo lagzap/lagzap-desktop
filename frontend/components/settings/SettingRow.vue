@@ -68,7 +68,7 @@ onBeforeUnmount(() => section?.unregister(id));
 .setting-row__main {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
 }
 
 .setting-row__text {
@@ -86,7 +86,7 @@ onBeforeUnmount(() => section?.unregister(id));
   margin-top: 2px;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(var(--v-theme-on-surface), 0.55);
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
 }
 
 .setting-row__control {
@@ -97,30 +97,11 @@ onBeforeUnmount(() => section?.unregister(id));
   gap: 8px;
 }
 
-/* Compact field like the mockup: page-coloured fill, thin border. */
+/* The same filled field as Internet Routing. */
 .setting-row__control :deep(.setting-select) {
-  width: 200px;
+  width: 240px;
+  max-width: 50vw;
   flex: none;
-}
-
-.setting-row__control :deep(.setting-select .v-field) {
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-radius: 10px;
-  background: rgb(var(--v-theme-background));
-  box-shadow: none;
-  font-size: 0.8125rem;
-  --v-input-control-height: 32px;
-}
-
-.setting-row__control :deep(.setting-select .v-field__input) {
-  min-height: 32px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  font-size: 0.8125rem;
-}
-
-.setting-row__control :deep(.setting-select .v-field__overlay) {
-  display: none;
 }
 
 .setting-row__control :deep(.v-btn) {

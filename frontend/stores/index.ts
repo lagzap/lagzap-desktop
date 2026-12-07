@@ -194,6 +194,8 @@ export const useStore = defineStore("index", () => {
   const optimizeProgress = ref<Optimize | null>(null);
   /** Route analysis shows as its small button unless opened. */
   const optimizeMinimized = ref(true);
+  /** When the Optimize button works again (ms since epoch). */
+  const optimizeCooldownUntil = ref(0);
   /** Bumped on each optimize start/event so a stale "clear after complete" timer
    * cannot wipe a newly started run. */
   let optimizeClearGeneration = 0;
@@ -874,11 +876,14 @@ export const useStore = defineStore("index", () => {
 
   const updateInterfaces = async () => {
     const [newDefaultInterface, newInterfaces] = await GetInterfaces()
-    if (newDefaultInterface === null || newInterfaces === null) {
-      return;
+    // The default can be unset for a moment while an adapter comes or goes:
+    // keep the last one, but still take the new list.
+    if (newDefaultInterface) {
+      defaultInterface.value = newDefaultInterface.Name;
     }
-    defaultInterface.value = newDefaultInterface.Name;
-    interfaces.value = newInterfaces;
+    if (newInterfaces) {
+      interfaces.value = newInterfaces;
+    }
     
     // Update unavailable interfaces for all profiles
     Object.keys(profileStates.value).forEach(profileId => {
@@ -1590,6 +1595,7 @@ export const useStore = defineStore("index", () => {
     optimizing,
     optimizeProgress,
     optimizeMinimized,
+    optimizeCooldownUntil,
     serviceReady,
     ndisRunning,
     titles,

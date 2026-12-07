@@ -48,7 +48,7 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
       >
         {{ t("$vuetify.title.multiInternetHint.viewPlans") }}
       </v-btn>
-      <v-btn
+      <v-btn color="on-surface"
         v-if="dismissable"
         icon="mdi-close"
         size="small"
@@ -69,9 +69,9 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
   align-items: center;
   gap: 12px;
   padding: 12px 10px 12px 14px;
-  border: thin dashed rgba(var(--v-theme-primary), 0.35);
+  border: thin dashed rgba(var(--v-theme-on-surface), 0.35);
   border-radius: 12px;
-  background: rgba(var(--v-theme-primary), 0.05);
+  background: rgba(var(--v-theme-on-surface), 0.05);
 }
 
 .multipath-hint__badge {
@@ -81,8 +81,8 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: rgba(var(--v-theme-primary), 0.15);
-  color: rgb(var(--v-theme-primary));
+  background: rgba(var(--v-theme-on-surface), 0.15);
+  color: rgb(var(--v-theme-on-surface));
 }
 
 .multipath-hint__text {

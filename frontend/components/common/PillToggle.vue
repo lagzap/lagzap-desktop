@@ -1,8 +1,10 @@
 <script setup lang="ts" generic="T extends string">
-/** Joined round pills to pick one value, the style of the charts' 1m … 60m
- * range switch. color tints the chosen pill (a theme color). */
+/** Pick one value with Material filter chips (tonal, with a check on the
+ * chosen one), like ChipChoice. color tints the chosen chip (a theme color).
+ * A locked item can't be picked and shows a lock. Clicking the chosen chip
+ * runs its onClick. */
 defineProps<{
-  items: { value: T; title: string; icon?: string; onClick?: () => void }[];
+  items: { value: T; title: string; icon?: string; locked?: boolean; onClick?: () => void }[];
   disabled?: boolean;
   color?: string;
 }>();
@@ -15,67 +17,37 @@ function pick(item: { value: T; onClick?: () => void }) {
 </script>
 
 <template>
-  <div
+  <v-chip-group
+    :model-value="value"
+    filter
+    mandatory
+    :disabled="disabled"
     class="pill-toggle"
-    :class="{ 'pill-toggle--disabled': disabled }"
-    role="radiogroup">
-    <button
+  >
+    <v-chip
       v-for="item in items"
       :key="item.value"
-      type="button"
-      role="radio"
-      class="pill-toggle__pill"
-      :class="{ 'pill-toggle__pill--active': value === item.value }"
-      :style="value === item.value && color ? { background: `rgba(var(--v-theme-${color}), 0.18)`, color: `rgb(var(--v-theme-${color}))` } : undefined"
-      :aria-checked="value === item.value"
-      :disabled="disabled"
+      :value="item.value"
+      :color="value === item.value ? color : undefined"
+      :disabled="disabled || item.locked"
+      :prepend-icon="item.icon"
+      variant="tonal"
+      size="small"
       @click="pick(item)"
     >
-      <v-icon
-        v-if="item.icon"
-        :icon="item.icon"
-        size="14" />
       {{ item.title }}
-    </button>
-  </div>
+      <v-icon
+        v-if="item.locked"
+        icon="mdi-lock"
+        size="12"
+        end />
+    </v-chip>
+  </v-chip-group>
 </template>
 
 <style scoped>
 .pill-toggle {
-  display: inline-flex;
-  flex-wrap: wrap;
-  border: 2px solid rgba(var(--v-theme-on-surface), 0.22);
-  border-radius: 999px;
-  padding: 2px;
-}
-
-.pill-toggle--disabled {
-  opacity: 0.5;
-}
-
-.pill-toggle__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
-  padding: 2px 10px;
-  color: rgba(var(--v-theme-on-surface), 0.62);
-  font-size: 0.75rem;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  transition: background 120ms ease, color 120ms ease;
-}
-
-.pill-toggle__pill:disabled {
-  cursor: default;
-}
-.pill-toggle__pill--active {
-  background: rgba(var(--v-theme-on-surface), 0.12);
-  color: rgba(var(--v-theme-on-surface), 0.92);
-  font-weight: 600;
+  flex-wrap: nowrap;
+  padding: 0;
 }
 </style>
