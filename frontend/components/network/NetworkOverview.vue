@@ -22,6 +22,17 @@ const scoreAccent = computed(() => getScoreAccent(quality.value?.score ?? 0, isD
 const jitterAccent = computed(() => getJitterAccent(quality.value?.jitter ?? 0, isDark.value));
 const lossAccent = computed(() => getLossAccent(quality.value?.loss ?? 0, isDark.value));
 
+/** Nothing on yet: one plain verdict instead of the figures and the graph. */
+const simple = computed(() => store.appReady && !(store.titles ?? []).some((title) => store.isTitleActive(title.id)));
+const verdictKey = computed(() => {
+  const score = quality.value?.score ?? 0;
+  if (!quality.value?.best) return "";
+  return score >= 80 ? "great" : score >= 70 ? "okay" : "weak";
+});
+
+/** The verdict in the score's own colours; warning below them. */
+const verdictStyle = computed(() => ({ color: scoreAccent.value ?? "rgb(var(--v-theme-warning))" }));
+
 function metricValueStyle(accent: string | null) {
   return accent ? { color: accent } : undefined;
 }
@@ -55,7 +66,29 @@ function openBandwidth(open?: string) {
     <OverviewTitleGrid />
 
     <div class="overview-live px-4 mt-3">
-      <div v-if="showLive" class="overview-live__card">
+      <div v-if="simple" class="overview-live__card overview-live__simple">
+        <div class="flex-grow-1">
+          <div class="overview-live__card-label mb-1">
+            {{ t("$vuetify.networkLatency.simple.label") }}
+          </div>
+          <template v-if="verdictKey">
+            <div class="text-subtitle-1 font-weight-medium" :style="verdictStyle">
+              {{ t(`$vuetify.networkLatency.simple.${verdictKey}`) }}
+            </div>
+            <div class="text-body-2 text-medium-emphasis">
+              {{ t("$vuetify.networkLatency.simple.hint", [formatMs(quality?.latency, "--")]) }}
+            </div>
+          </template>
+          <div v-else class="text-body-2 text-medium-emphasis">
+            {{ t("$vuetify.networkLatency.simple.checking") }}
+          </div>
+        </div>
+        <v-btn size="small" variant="tonal" color="on-surface" class="text-none" :to="{ name: 'monitoring' }">
+          {{ t("$vuetify.networkLatency.simple.details") }}
+        </v-btn>
+      </div>
+
+      <div v-else-if="showLive" class="overview-live__card">
         <div class="overview-live__card-label">
           {{ t("$vuetify.networkLatency.networkQuality") }}
         </div>
@@ -197,7 +230,7 @@ function openBandwidth(open?: string) {
         />
       </div>
 
-      <div class="overview-live__card">
+      <div v-if="!simple" class="overview-live__card">
         <OverviewChart v-if="showLive" :chart-height="chartHeight" />
         <div v-else-if="store.appReady" class="text-center text-grey py-6">
           <v-icon icon="mdi-chart-line-variant" size="large" class="mb-2" />
@@ -234,6 +267,12 @@ function openBandwidth(open?: string) {
   border-radius: 12px;
   background: rgba(var(--v-theme-surface), 0.45);
   padding: 14px 16px 12px;
+}
+
+.overview-live__simple {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
 .overview-live__card--flush {

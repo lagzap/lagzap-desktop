@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - The internet ping target is now picked on the Multi Internet page instead of in Settings.
 - Internet cards show live download and upload speed instead of the router ping.
 - "What do you want to play?" on Home now looks like the other cards on Home and can no longer be hidden.
+- Titles you turn on stay in the sidebar. Removing one from Recent hides it until you turn it on again.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.

@@ -3,6 +3,7 @@ import { useLocale } from "vuetify";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
 import { qualityColor } from "~/composables/useNetworkMonitor";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
+
 import PlanLock from "~/components/plan/PlanLock.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
 import type { NetworkInterfaceMonitor } from "~/bindings/github.com/lagzap/lagzap/adapter";
@@ -94,202 +95,255 @@ const ispTip = computed(() => {
   return m?.isp ? (m.asn ? `${m.isp} · AS${m.asn}` : m.isp) : "";
 });
 
-const roles = computed(() => [
-  {
-    key: "default",
-    icon: "mdi-star",
-    label: t("$vuetify.settings.multiInternetPage.default"),
-    on: props.isDefault,
-    // Clicking the operating system's own pick does nothing.
-    locked: props.isDefault && !props.defaultPinned,
-    tip: props.isDefault
-      ? props.defaultPinned
-        ? t("$vuetify.settings.multiInternetPage.defaultResetTip")
-        : t("$vuetify.settings.multiInternetPage.defaultSystemTip")
-      : t("$vuetify.settings.multiInternetPage.defaultTip"),
-    set: (on: boolean) => emit("setDefault", on),
-  },
-  {
-    key: "multi",
-    icon: "mdi-call-split",
-    label: t("$vuetify.settings.multiInternetPage.multi"),
-    on: props.inMulti,
-    locked: (props.inMulti && !props.canLeaveMulti) || (props.planLocked && !props.inMulti),
-    tip: props.planLocked && !props.inMulti
-      ? t("$vuetify.plan.lockedTip")
-      : props.inMulti && !props.canLeaveMulti
-        ? t("$vuetify.settings.multiInternetPage.lastTip")
-        : t("$vuetify.settings.multiInternetPage.multiTip"),
-    set: (on: boolean) => emit("setMulti", on),
-  },
-  {
-    key: "backup",
-    icon: "mdi-shield-check-outline",
-    label: t("$vuetify.settings.multiInternetPage.backup"),
-    on: props.inBackup,
-    locked: (props.inBackup && !props.canLeaveBackup) || (props.planLocked && !props.inBackup),
-    tip: props.planLocked && !props.inBackup
-      ? t("$vuetify.plan.lockedTip")
-      : props.inBackup && !props.canLeaveBackup
-        ? t("$vuetify.settings.multiInternetPage.lastTip")
-        : t("$vuetify.settings.multiInternetPage.backupTip"),
-    set: (on: boolean) => emit("setBackup", on),
-  },
-  {
-    key: "loadBalance",
-    icon: "mdi-scale-balance",
-    label: t("$vuetify.settings.multiInternetPage.loadBalance"),
-    on: props.inLoadBalance && !props.metered,
-    locked: !!props.metered || (props.inLoadBalance && !props.canLeaveLoadBalance) || (props.planLocked && !props.inLoadBalance),
-    tip: props.metered
-      ? t("$vuetify.settings.multiInternetPage.meteredLoadBalanceTip")
-      : props.planLocked && !props.inLoadBalance
-      ? t("$vuetify.plan.lockedTip")
-      : props.inLoadBalance && !props.canLeaveLoadBalance
-        ? t("$vuetify.settings.multiInternetPage.lastTip")
-        : t("$vuetify.settings.multiInternetPage.loadBalanceTip"),
-    set: (on: boolean) => emit("setLoadBalance", on),
-  },
-]);
+const P = "$vuetify.settings.multiInternetPage";
+
+/** Games and calls: 0 Off, 1 Standby (Backup), 2 Used (Multi Internet). */
+const gamesStep = computed(() => (props.inMulti ? 2 : props.inBackup ? 1 : 0));
+const canUseGames = computed(() => !(props.planLocked && !props.inMulti));
+const canStandbyGames = computed(() => !(props.planLocked && !props.inBackup));
+const canLeaveGames = computed(() => !(props.inMulti && !props.canLeaveMulti) && !(props.inBackup && !props.canLeaveBackup));
+const gamesLocked = computed(() => props.planLocked && !props.inMulti && !props.inBackup);
+const gamesTicks = computed(() => ({
+  0: t(`${P}.cardOff`),
+  1: t(`${P}.cardStandby`),
+  2: t(`${P}.cardUsed`),
+}));
+function setGames(step: number) {
+  if (step === gamesStep.value) return;
+  if (step === 2 && !canUseGames.value) return;
+  if (step === 1 && !canStandbyGames.value) return;
+  if (gamesStep.value === 2 && !props.canLeaveMulti) return;
+  if (gamesStep.value === 1 && !props.canLeaveBackup) return;
+  if (step === 2) {
+    if (props.inBackup) emit("setBackup", false);
+    emit("setMulti", true);
+  } else if (step === 1) {
+    if (props.inMulti) emit("setMulti", false);
+    emit("setBackup", true);
+  } else {
+    if (props.inMulti) emit("setMulti", false);
+    if (props.inBackup) emit("setBackup", false);
+  }
+}
+
+/** Downloads: spread (Load balance) or not. Metered adapters never spread. */
+const canSpreadDownloads = computed(() => !props.metered && !(props.planLocked && !props.inLoadBalance));
+const downloadsOn = computed(() => props.inLoadBalance && !props.metered);
+const downloadsLocked = computed(() => !canSpreadDownloads.value || (downloadsOn.value && !props.canLeaveLoadBalance));
+function setDownloads(on: boolean | null) {
+  const next = !!on;
+  if (next === downloadsOn.value) return;
+  if (next && !canSpreadDownloads.value) return;
+  if (!next && !props.canLeaveLoadBalance) return;
+  emit("setLoadBalance", next);
+}
+
+/** Main: the default internet. Windows' own pick can't be clicked off. */
+const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 </script>
 
 <template>
   <div class="adapter-card-wrap">
-  <v-card class="adapter-card" rounded="lg" variant="flat">
-    <div class="adapter-card__accent" :style="{ background: color }" />
-    <v-card-text class="adapter-card__body pa-4">
-      <div class="d-flex align-center ga-2 mb-2">
-        <v-icon :icon="icon" :color="color" size="20" />
-        <span class="text-subtitle-1 font-weight-medium text-truncate flex-shrink-0 adapter-card__name">{{ name }}</span>
-        <span v-if="monitor?.isp" class="text-caption text-medium-emphasis text-truncate" v-tooltip="ispTip">{{ monitor.isp }}</span>
-        <v-chip v-if="metered" color="warning" size="x-small" variant="tonal" prepend-icon="mdi-cash-clock">
-          {{ t("$vuetify.settings.multiInternetPage.metered") }}
-        </v-chip>
-        <v-chip v-if="offline" color="error" size="x-small" variant="tonal">
-          {{ t("$vuetify.networkLatency.monitor.statusNoInternet") }}
-        </v-chip>
-        <v-spacer />
-        <PlanLock v-if="planLocked" :need="unlockInternets ? { option: 'max_internets', value: unlockInternets } : undefined" />
-        <span
-          class="adapter-card__ping text-h6 font-weight-bold lz-num"
-          :class="ping && shownPing > 0 ? `text-${qualityColor(ping.quality)}` : 'text-medium-emphasis'"
-        >
-          {{ shownPing > 0 ? localDigits(shownPing) : "—" }}<small class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</small>
-        </span>
-      </div>
-
-      <Sparkline
-        v-if="ping?.points?.length"
-        :series="[{ points: ping.points, color, fill: true }]"
-        :y-max="pingYMax || ping.y_max"
-        :height="40"
-        :cursor="hoverIdx"
-        mark-lost
-        @hover="onChartHover"
-      />
-      <div v-else class="adapter-card__empty text-caption text-medium-emphasis">
-        {{ t("$vuetify.settings.multiInternetPage.noPing") }}
-      </div>
-
-      <div class="adapter-card__roles mt-3">
-        <v-tooltip v-for="role in roles" :key="role.key" location="bottom" max-width="280" open-delay="300">
-          <template #activator="{ props: tip }">
-            <v-chip
-              v-bind="tip"
-              :prepend-icon="role.icon"
-              :color="role.on ? 'primary' : undefined"
-              :class="{ 'adapter-card__role--off': !role.on, 'adapter-card__role--locked': role.locked }"
-              variant="tonal"
-              size="small"
-              rounded="pill"
-              @click="!role.locked && role.set(!role.on)"
-            >
-              {{ role.label }}
-              <template #append>
-                <!-- The slot keeps its width when off, so a chip is the same
-                     size either way and every card wraps its chips alike. -->
-                <span class="adapter-card__check">
-                  <v-icon v-if="role.on" icon="mdi-check" size="15" />
-                </span>
-              </template>
-            </v-chip>
-          </template>
-          {{ role.tip }}
-        </v-tooltip>
-      </div>
-
-      <v-expand-transition>
-        <div v-if="expanded" class="adapter-card__more">
-        <div v-if="routes" class="adapter-card__routes">
-          <v-number-input
-            :model-value="routes.tcp"
-            :label="t('$vuetify.settings.multiInternetPage.tcp')"
-            :placeholder="String(routes.tcpDefault)"
-            :min="0"
-            :max="routeMax ?? MAX_ROUTES"
-            persistent-placeholder
-            control-variant="split"
-            variant="outlined"
-            density="compact"
-            hide-details
-            clearable
-            inset
-            @update:model-value="emit('setTcp', $event)"
-          />
-          <v-number-input
-            :model-value="routes.udp"
-            :label="t('$vuetify.settings.multiInternetPage.udp')"
-            :placeholder="String(routes.udpDefault)"
-            :min="0"
-            :max="routeMax ?? MAX_ROUTES"
-            persistent-placeholder
-            control-variant="split"
-            variant="outlined"
-            density="compact"
-            hide-details
-            clearable
-            inset
-            @update:model-value="emit('setUdp', $event)"
-          />
+    <v-card
+      class="adapter-card"
+      rounded="lg"
+      variant="flat">
+      <div
+        class="adapter-card__accent"
+        :style="{ background: color }" />
+      <v-card-text class="adapter-card__body pa-4">
+        <div class="d-flex align-center ga-2 mb-2">
+          <v-icon
+            :icon="icon"
+            :color="color"
+            size="20" />
+          <span class="text-subtitle-1 font-weight-medium text-truncate flex-shrink-0 adapter-card__name">
+            {{ name }}
+          </span>
+          <span
+            v-if="monitor?.isp"
+            v-tooltip="ispTip"
+            class="text-caption text-medium-emphasis text-truncate">
+            {{ monitor.isp }}
+          </span>
+          <v-chip
+            v-if="metered"
+            color="warning"
+            size="x-small"
+            variant="tonal"
+            prepend-icon="mdi-cash-clock">
+            {{ t("$vuetify.settings.multiInternetPage.metered") }}
+          </v-chip>
+          <v-chip
+            v-if="offline"
+            color="error"
+            size="x-small"
+            variant="tonal">
+            {{ t("$vuetify.networkLatency.monitor.statusNoInternet") }}
+          </v-chip>
+          <v-chip
+            v-if="isDefault"
+            size="x-small"
+            variant="tonal"
+            prepend-icon="mdi-star"
+            :disabled="mainLocked"
+            :class="{ 'adapter-card__main--locked': mainLocked }"
+            @click="!mainLocked && emit('setDefault', false)">
+            {{ t(`${P}.cardMain`) }}
+          </v-chip>
+          <v-chip
+            v-else
+            size="x-small"
+            variant="tonal"
+            prepend-icon="mdi-star-outline"
+            @click="emit('setDefault', true)">
+            {{ t(`${P}.cardSetMain`) }}
+          </v-chip>
+          <v-spacer />
+          <PlanLock
+            v-if="planLocked"
+            :need="unlockInternets ? { option: 'max_internets', value: unlockInternets } : undefined" />
+          <span
+            class="adapter-card__ping text-h6 font-weight-bold lz-num"
+            :class="ping && shownPing > 0 ? `text-${qualityColor(ping.quality)}` : 'text-medium-emphasis'"
+          >
+            {{ shownPing > 0 ? localDigits(shownPing) : "—" }}<small class="text-caption text-medium-emphasis ms-1">
+              {{ msUnit() }}
+            </small>
+          </span>
         </div>
-        <v-checkbox
-          :model-value="!!metered"
-          density="compact"
-          hide-details
-          class="mt-3"
-          @update:model-value="emit('setMetered', !!$event)"
-        >
-          <template #label>
-            <span class="text-body-2">{{ t("$vuetify.settings.multiInternetPage.markMetered") }}</span>
-            <HelpTip class="ms-1" :text="t('$vuetify.settings.multiInternetPage.meteredHint')" />
-          </template>
-        </v-checkbox>
-        <!-- Traffic limit: its own page comes later; shown, not usable yet. -->
-        <v-text-field
-          :label="t('$vuetify.settings.multiInternetPage.trafficLimit')"
-          :placeholder="t('$vuetify.settings.multiInternetPage.trafficLimitSoon')"
-          persistent-placeholder
-          prepend-inner-icon="mdi-gauge"
-          variant="outlined"
-          density="compact"
-          hide-details
-          disabled
-          class="mt-3"
+
+        <Sparkline
+          v-if="ping?.points?.length"
+          :series="[{ points: ping.points, color, fill: true }]"
+          :y-max="pingYMax || ping.y_max"
+          :height="40"
+          :cursor="hoverIdx"
+          mark-lost
+          @hover="onChartHover"
         />
+        <div
+          v-else
+          class="adapter-card__empty text-caption text-medium-emphasis">
+          {{ t("$vuetify.settings.multiInternetPage.noPing") }}
         </div>
-      </v-expand-transition>
-    </v-card-text>
-  </v-card>
-  <!-- On the bottom border, styled like the drag grip on the top one. -->
-  <button
-    type="button"
-    class="adapter-card__toggle"
-    :aria-expanded="expanded"
-    v-tooltip="expanded ? t('$vuetify.settings.multiInternetPage.lessSettings') : t('$vuetify.settings.multiInternetPage.moreSettings')"
-    @click="expanded = !expanded"
-  >
-    <v-icon size="16" class="adapter-card__chevron" :class="{ 'adapter-card__chevron--up': expanded }">mdi-chevron-down</v-icon>
-  </button>
+
+        <div class="adapter-card__modes mt-3">
+          <div class="adapter-card__mode">
+            <span class="adapter-card__mode-label">
+              {{ t(`${P}.cardGames`) }}
+            </span>
+            <v-slider
+              :model-value="gamesStep"
+              :min="0"
+              :max="2"
+              :step="1"
+              :disabled="gamesLocked || (!canLeaveGames && gamesStep !== 0)"
+              :ticks="gamesTicks"
+              show-ticks="always"
+              tick-size="3"
+              track-size="3"
+              thumb-size="14"
+              hide-details
+              density="compact"
+              class="adapter-card__slider"
+              @update:model-value="setGames(Number($event))" />
+          </div>
+          <v-checkbox
+            :model-value="downloadsOn"
+            :disabled="downloadsLocked"
+            :label="t(`${P}.cardDownloads`)"
+            density="compact"
+            hide-details
+            class="adapter-card__downloads"
+            @update:model-value="setDownloads" />
+        </div>
+
+        <v-expand-transition>
+          <div
+            v-if="expanded"
+            class="adapter-card__more">
+            <div
+              v-if="routes"
+              class="adapter-card__routes">
+              <v-number-input
+                :model-value="routes.tcp"
+                :label="t('$vuetify.settings.multiInternetPage.tcp')"
+                :placeholder="String(routes.tcpDefault)"
+                :min="0"
+                :max="routeMax ?? MAX_ROUTES"
+                persistent-placeholder
+                control-variant="split"
+                variant="outlined"
+                density="compact"
+                hide-details
+                clearable
+                inset
+                @update:model-value="emit('setTcp', $event)"
+              />
+              <v-number-input
+                :model-value="routes.udp"
+                :label="t('$vuetify.settings.multiInternetPage.udp')"
+                :placeholder="String(routes.udpDefault)"
+                :min="0"
+                :max="routeMax ?? MAX_ROUTES"
+                persistent-placeholder
+                control-variant="split"
+                variant="outlined"
+                density="compact"
+                hide-details
+                clearable
+                inset
+                @update:model-value="emit('setUdp', $event)"
+              />
+            </div>
+            <v-checkbox
+              :model-value="!!metered"
+              density="compact"
+              hide-details
+              class="mt-3"
+              @update:model-value="emit('setMetered', !!$event)"
+            >
+              <template #label>
+                <span class="text-body-2">
+                  {{ t("$vuetify.settings.multiInternetPage.markMetered") }}
+                </span>
+                <HelpTip
+                  class="ms-1"
+                  :text="t('$vuetify.settings.multiInternetPage.meteredHint')" />
+              </template>
+            </v-checkbox>
+            <!-- Traffic limit: its own page comes later; shown, not usable yet. -->
+            <v-text-field
+              :label="t('$vuetify.settings.multiInternetPage.trafficLimit')"
+              :placeholder="t('$vuetify.settings.multiInternetPage.trafficLimitSoon')"
+              persistent-placeholder
+              prepend-inner-icon="mdi-gauge"
+              variant="outlined"
+              density="compact"
+              hide-details
+              disabled
+              class="mt-3"
+            />
+          </div>
+        </v-expand-transition>
+      </v-card-text>
+    </v-card>
+    <!-- On the bottom border, styled like the drag grip on the top one. -->
+    <button
+      v-tooltip="expanded ? t('$vuetify.settings.multiInternetPage.lessSettings') : t('$vuetify.settings.multiInternetPage.moreSettings')"
+      type="button"
+      class="adapter-card__toggle"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      <v-icon
+        size="16"
+        class="adapter-card__chevron"
+        :class="{ 'adapter-card__chevron--up': expanded }">
+        mdi-chevron-down
+      </v-icon>
+    </button>
   </div>
 </template>
 
@@ -332,17 +386,53 @@ const roles = computed(() => [
   align-items: center;
 }
 
-.adapter-card__roles {
+.adapter-card__modes {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.adapter-card__role--off {
-  opacity: 0.6;
+.adapter-card__mode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 
-.adapter-card__role--locked {
+.adapter-card__mode-label {
+  font-size: 0.75rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.adapter-card__switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.adapter-card__downloads {
+  margin-top: 12px;
+}
+
+.adapter-card__downloads :deep(.v-label) {
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  padding-top: 3px;
+  opacity: 0.85;
+}
+
+.adapter-card__slider {
+  margin-top: -4px;
+  padding-top: 0;
+}
+
+.adapter-card__slider :deep(.v-slider-track__tick-label) {
+  font-size: 0.7rem;
+  color: rgba(var(--v-theme-on-surface), 0.6);
+}
+
+.adapter-card__main--locked {
   cursor: default;
 }
 
@@ -402,31 +492,4 @@ const roles = computed(() => [
   transform: rotate(180deg);
 }
 
-/* The check slides in on the right and pops once when a role turns on. */
-.adapter-card__check {
-  display: inline-flex;
-  width: 19px;
-  padding-inline-start: 4px;
-}
-
-.adapter-card__check .v-icon {
-  animation: role-check-pop 260ms cubic-bezier(0.3, 1.4, 0.6, 1) both;
-}
-
-@keyframes role-check-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.3) rotate(-30deg);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) rotate(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .adapter-card__check .v-icon {
-    animation: none;
-  }
-}
 </style>

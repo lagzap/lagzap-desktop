@@ -6,6 +6,7 @@ import {
   useSettings,
 } from "~/composables/useSettings";
 import { displayAlert } from "~/composables/alert";
+import { useKeptTitles } from "~/composables/useKeptTitles";
 import { useLocale } from "vuetify";
 
 export const OVERVIEW_TITLE_GRID_LIMIT = 10;
@@ -111,11 +112,10 @@ export function useFavoriteTitles() {
     await setFavoriteTitleIds(next);
   };
 
-  const hasAnyVisit = computed(() =>
-    store.titles.some(
-      (title) => (store.titleStates[title.id]?.visited_at || 0) > 0
-    )
-  );
+  const { isHiddenFromRecent } = useKeptTitles();
+  const visitedRecently = (title: Title) =>
+    (store.titleStates[title.id]?.visited_at || 0) > 0 && !isHiddenFromRecent(title.id);
+  const hasAnyVisit = computed(() => store.titles.some(visitedRecently));
 
   const overviewSource = computed((): OverviewTitleSource => {
     if (favoriteTitles.value.length > 0) {
@@ -133,9 +133,7 @@ export function useFavoriteTitles() {
     }
     if (overviewSource.value === "recent") {
       return [...store.titles]
-        .filter(
-          (title) => (store.titleStates[title.id]?.visited_at || 0) > 0
-        )
+        .filter(visitedRecently)
         .sort(
           (a, b) =>
             (store.titleStates[b.id]?.visited_at || 0) -

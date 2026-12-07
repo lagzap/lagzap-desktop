@@ -11,6 +11,7 @@ import { useSettings } from "~/composables/useSettings";
 import { useFavoritePick } from "~/composables/useFavoritePick";
 import { useMonitoringStore } from "~/stores/monitoring";
 import { useLocalStorage } from "@vueuse/core";
+import { useKeptTitles } from "~/composables/useKeptTitles";
 
 const { t } = useLocale();
 const store = useStore();
@@ -43,9 +44,17 @@ const activeSortOptions = computed(() => [
   { value: "name" as const, title: t("$vuetify.navigation.sortName") },
   { value: "recent" as const, title: t("$vuetify.navigation.sortRecent") },
 ]);
+const { isKept, noteActive } = useKeptTitles();
+watch(
+  () => (store.titles ?? []).filter((title) => store.isTitleActive(title.id)).map((title) => title.id),
+  (ids) => noteActive(ids),
+  { immediate: true },
+);
 const activeTitles = computed(() => {
   const pinned = new Set(favoriteTitles.value.map((title) => title.id));
-  const list = (store.titles ?? []).filter((title) => store.isTitleActive(title.id) && !pinned.has(title.id));
+  const list = (store.titles ?? []).filter(
+    (title) => (store.isTitleActive(title.id) || isKept(title.id)) && !pinned.has(title.id),
+  );
   const name = (title: Title) => store.titleName(title.name) ?? "";
   if (activeSort.value === "recent") {
     const used = (title: Title) => store.titleStates[title.id]?.visited_at ?? 0;
@@ -99,13 +108,19 @@ const showFavoritesHeader = computed(() => localFavorites.value.length > 0);
 /** Add App or Game, first in Active's list: except in the favorites grid
  * while it still has room (the grid has its own + tile). In Active's grid it
  * is the last tile. */
+const emptyActive = computed(() => activeTitles.value.length === 0);
+/** Nothing on: always the list, so the wide Add App or Game shows. */
+const activeAsGrid = computed(() => activeGrid.value && !emptyActive.value);
 const showAddRow = computed(
-  () => !activeGrid.value && (!canPinMore.value || !grid.value || !showFavoritesHeader.value),
+  () => !activeAsGrid.value && (!canPinMore.value || !grid.value || !showFavoritesHeader.value),
 );
 const showActiveSection = computed(
-  () => showAddRow.value || activeGrid.value || activeTitles.value.length > 0,
+  () => showAddRow.value || activeAsGrid.value || activeTitles.value.length > 0,
 );
-const activeSection = computed(() => ({ label: t("$vuetify.navigation.active"), titles: activeTitles.value }));
+const activeSection = computed(() => ({
+  label: t(emptyActive.value ? "$vuetify.navigation.activeEmpty" : "$vuetify.navigation.active"),
+  titles: activeTitles.value,
+}));
 
 const favoritesListEl = ref<HTMLElement | null>(null);
 const localFavorites = ref<Title[]>([]);
@@ -474,7 +489,7 @@ onBeforeUnmount(() => {
         </v-btn>
       </div>
 
-      <div v-if="activeGrid" class="qa-fav-grid-wrap">
+      <div v-if="activeAsGrid" class="qa-fav-grid-wrap">
         <div
           v-for="title in activeSection.titles"
           :key="`active-tile-${title.id}`"
@@ -497,8 +512,8 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="qa-fav-state tat"
-            :class="titlePaused(title.id) ? 'qa-fav-state--paused' : 'qa-fav-state--on'"
-            :aria-label="t('$vuetify.title.profile.statusOnShort')"
+            :class="titlePaused(title.id) ? 'qa-fav-state--paused' : store.isTitleActive(title.id) ? 'qa-fav-state--on' : 'qa-fav-state--off'"
+            :aria-label="t(store.isTitleActive(title.id) ? '$vuetify.title.profile.statusOnShort' : '$vuetify.title.profile.statusOff')"
             :disabled="!store.appReady"
             @click.stop="toggleTitle(title)"
           />

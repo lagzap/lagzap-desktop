@@ -246,16 +246,49 @@ const captureModes = computed(() => [
 ]);
 const virtualOn = computed(() => settings.value.virtualAdapter === true);
 
-// Every adapter in each pool, set in Settings.
-const pools = computed(() => [
-  { key: "multi", pool: multiInternet, title: mi("multi"), hint: mi("autoMultiHint") },
-  { key: "backup", pool: backupInterfaces, title: mi("backup"), hint: mi("autoBackupHint") },
-  { key: "loadBalance", pool: loadBalance, title: mi("loadBalance"), hint: mi("autoLoadBalanceHint") },
-]);
+// How each kind of traffic uses the internets: one choice per row, set on the
+// shared pools (every adapter for Multi Internet, the backups, load balancing).
 const poolsLocked = computed(() => store.planBlocked || planCapsInternets.value);
-function setPool(pool: { auto: { value: boolean } }, on: boolean) {
-  if (!poolsLocked.value) pool.auto.value = on;
+type RealtimeMode = "all" | "standby" | "default";
+type DownloadMode = "split" | "default";
+const realtimeMode = computed<RealtimeMode>(() =>
+  multiInternet.auto.value ? "all" : backupInterfaces.auto.value ? "standby" : "default",
+);
+const downloadMode = computed<DownloadMode>(() => (loadBalance.auto.value ? "split" : "default"));
+function setRealtimeMode(mode: RealtimeMode) {
+  if (poolsLocked.value) return;
+  multiInternet.auto.value = mode === "all";
+  backupInterfaces.auto.value = mode === "standby";
 }
+function setDownloadMode(mode: DownloadMode) {
+  if (poolsLocked.value) return;
+  loadBalance.auto.value = mode === "split";
+}
+const realtimeItems = computed<{ value: RealtimeMode; title: string }[]>(() => [
+  { value: "all", title: mi("realtimeAll") },
+  { value: "standby", title: mi("realtimeStandby") },
+  { value: "default", title: mi("realtimeDefault") },
+]);
+const downloadItems = computed<{ value: DownloadMode; title: string }[]>(() => [
+  { value: "split", title: mi("downloadSplit") },
+  { value: "default", title: mi("downloadDefault") },
+]);
+const trafficSummary = computed(() => {
+  const all = names.value.length;
+  const usable = maxInternets.value > 0 ? Math.min(all, maxInternets.value) : all;
+  const spread = names.value.filter((name) => !isMetered(name)).length;
+  const realtime =
+    realtimeMode.value === "all"
+      ? t("$vuetify.settings.multiInternetPage.summaryAll", localDigits(usable))
+      : realtimeMode.value === "standby"
+        ? mi("summaryStandby")
+        : mi("summaryDefault");
+  const download =
+    downloadMode.value === "split"
+      ? t("$vuetify.settings.multiInternetPage.summarySplit", localDigits(Math.min(spread, usable)))
+      : mi("summaryDownloadDefault");
+  return `${realtime} ${download}`;
+});
 
 // The LagZap server DNS lookups go through: Automatic or one the user picks.
 // The list is read again each time it opens, so its pings stay current.
@@ -409,6 +442,42 @@ const routeSteppers = computed(() => [
           {{ t("$vuetify.networkLatency.monitor.noInterfaces") }}
         </div>
 
+        <section class="mi-section mt-8">
+          <div class="mi-section__head">
+            <span class="text-subtitle-2">{{ mi("trafficTitle") }}</span>
+            <HelpTip :text="mi('trafficDescription')" />
+          </div>
+          <div class="lz-panel">
+            <div class="mi-route">
+              <div class="mi-route__text">
+                <div class="text-body-2 font-weight-medium">{{ mi("realtimeTitle") }}</div>
+                <div class="text-caption text-medium-emphasis">{{ mi("realtimeHint") }}</div>
+              </div>
+              <PillToggle
+                :model-value="realtimeMode"
+                :items="realtimeItems"
+                :disabled="poolsLocked"
+                @update:model-value="(v: RealtimeMode) => setRealtimeMode(v)"
+              />
+            </div>
+            <v-divider />
+            <div class="mi-route">
+              <div class="mi-route__text">
+                <div class="text-body-2 font-weight-medium">{{ mi("downloadTitle") }}</div>
+                <div class="text-caption text-medium-emphasis">{{ mi("downloadHint") }}</div>
+              </div>
+              <PillToggle
+                :model-value="downloadMode"
+                :items="downloadItems"
+                :disabled="poolsLocked"
+                @update:model-value="(v: DownloadMode) => setDownloadMode(v)"
+              />
+            </div>
+            <v-divider />
+            <div class="text-caption text-medium-emphasis mi-traffic__summary">{{ trafficSummary }}</div>
+          </div>
+        </section>
+
         <!-- Settings: the routes every Multi Internet card uses unless it
              sets its own, and whether every adapter is in each pool. -->
         <section class="mi-section mt-8">
@@ -548,25 +617,6 @@ const routeSteppers = computed(() => [
                 </template>
               </v-select>
             </div>
-            <template v-for="item in pools" :key="item.key">
-              <v-divider />
-              <div class="mi-route">
-                <div class="mi-route__text">
-                  <div class="text-body-2 font-weight-medium">{{ item.title }}</div>
-                  <div class="text-caption text-medium-emphasis">{{ item.hint }}</div>
-                </div>
-                <v-switch
-                  :model-value="item.pool.auto.value"
-                  :disabled="poolsLocked"
-                  color="primary"
-                  density="compact"
-                  hide-details
-                  inset
-                  class="flex-grow-0"
-                  @update:model-value="(on) => setPool(item.pool, !!on)"
-                />
-              </div>
-            </template>
           </div>
         </section>
 
@@ -686,6 +736,10 @@ const routeSteppers = computed(() => [
 .mi-route__text {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.mi-traffic__summary {
+  padding: 10px 16px;
 }
 
 .mi-stepper {

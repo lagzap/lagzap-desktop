@@ -35,66 +35,58 @@ function openInterface(name: string) {
       />
     </div>
 
-    <div v-if="summary && interfaces.length" class="monitor-summary mb-4">
-      <div class="monitor-summary__score">
-        <v-progress-circular
-          :model-value="summary.score"
-          :color="qualityColor(summary.quality)"
-          size="72"
-          width="6"
-        >
-          <span class="text-h6 font-weight-bold">{{ down ? "–" : summary.score }}</span>
-        </v-progress-circular>
-        <div class="min-w-0">
-          <div class="monitor-summary__label">{{ t("$vuetify.networkLatency.monitor.quality") }}</div>
-          <div class="text-h6 font-weight-medium" :class="`text-${qualityColor(summary.quality)}`">
-            {{ t(`$vuetify.networkLatency.monitor.qualityWord.${summary.quality || "down"}`) }}
-          </div>
-          <div v-if="multi && summary.best_interface" class="text-caption text-medium-emphasis text-truncate">
-            {{ t("$vuetify.networkLatency.monitor.bestIs", summary.best_interface) }}
-          </div>
+    <div
+      v-if="summary && interfaces.length"
+      class="monitor-summary mb-4">
+      <div class="monitor-summary__head">
+        <div class="monitor-summary__ping">
+          <span class="monitor-summary__label">
+            {{ t("$vuetify.networkLatency.monitor.internetPing") }}
+          </span>
+          <span class="monitor-summary__ping-value lz-num">
+            {{ summary.best_ping > 0 ? localDigits(summary.best_ping) : "—" }}<small>
+              {{ msUnit() }}
+            </small>
+          </span>
+          <span class="text-caption text-medium-emphasis lz-num">
+            {{ t("$vuetify.networkLatency.jitter") }} {{ localDigits((summary.jitter ?? 0).toFixed(1)) }} {{ msUnit() }}
+            · {{ t("$vuetify.networkLatency.loss") }} {{ localDigits((summary.loss ?? 0).toFixed(1)) }}{{ localDigits("%") }}
+          </span>
+        </div>
+
+        <div class="monitor-summary__score">
+          <v-progress-circular
+            :model-value="summary.score"
+            :color="qualityColor(summary.quality)"
+            size="72"
+            width="6"
+          >
+            <span class="text-h6 font-weight-bold">
+              {{ down ? "–" : summary.score }}
+            </span>
+          </v-progress-circular>
         </div>
       </div>
 
-      <div class="monitor-summary__metrics">
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.networkLatency.monitor.internetPing") }}</span>
-          <span class="monitor-summary__value lz-num" :class="`text-${qualityColor(summary.quality)}`">
-            {{ summary.best_ping > 0 ? localDigits(summary.best_ping) : "—" }}<small> {{ msUnit() }}</small>
-          </span>
-        </div>
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.networkLatency.jitter") }}</span>
-          <span class="monitor-summary__value lz-num">{{ localDigits((summary.jitter ?? 0).toFixed(1)) }}<small> {{ msUnit() }}</small></span>
-        </div>
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.networkLatency.loss") }}</span>
-          <span class="monitor-summary__value lz-num" :class="(summary.loss ?? 0) > 1 ? 'text-error' : ''">
-            {{ localDigits((summary.loss ?? 0).toFixed(1)) }}<small>{{ localDigits("%") }}</small>
-          </span>
-        </div>
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.network.download") }}</span>
-          <span class="monitor-summary__value">{{ useHumanSpeed(summary.download || 0) }}</span>
-        </div>
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.network.upload") }}</span>
-          <span class="monitor-summary__value">{{ useHumanSpeed(summary.upload || 0) }}</span>
-        </div>
-        <div class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.networkLatency.monitor.gameRoutesTitle") }}</span>
-          <span class="monitor-summary__value">{{ summary.game_legs }}</span>
-        </div>
-        <div v-if="multi" class="monitor-summary__metric">
-          <span class="monitor-summary__label">{{ t("$vuetify.networkLatency.monitor.connections") }}</span>
-          <span class="monitor-summary__value" :class="summary.online < summary.total ? 'text-warning' : ''">
-            {{ t("$vuetify.networkLatency.monitor.online", localDigits(summary.online), localDigits(summary.total)) }}
-          </span>
-        </div>
+      <div class="monitor-summary__speeds text-body-2">
+        <span class="d-flex align-center ga-1">
+          <v-icon
+            icon="mdi-arrow-down"
+            size="16" />
+          {{ useHumanSpeed(summary.download || 0) }}
+        </span>
+        <span class="d-flex align-center ga-1">
+          <v-icon
+            icon="mdi-arrow-up"
+            size="16" />
+          {{ useHumanSpeed(summary.upload || 0) }}
+        </span>
       </div>
     </div>
 
-    <div v-if="interfaces.length" class="network-monitor__grid">
+    <div
+      v-if="interfaces.length"
+      class="network-monitor__grid">
       <InterfaceMonitorCard
         v-for="iface in interfaces"
         :key="iface.name"
@@ -105,7 +97,9 @@ function openInterface(name: string) {
         @open="openInterface(iface.name)"
       />
     </div>
-    <div v-else class="text-body-2 text-medium-emphasis py-6 text-center">
+    <div
+      v-else
+      class="text-body-2 text-medium-emphasis py-6 text-center">
       {{ t("$vuetify.networkLatency.monitor.noInterfaces") }}
     </div>
   </section>
@@ -118,37 +112,55 @@ function openInterface(name: string) {
 
 .monitor-summary {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px 32px;
+  flex-direction: column;
+  gap: 16px;
   padding: 16px 20px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
   border-radius: 12px;
   background: rgba(var(--v-theme-surface), 0.45);
 }
 
+.monitor-summary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
 .monitor-summary__score {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-width: 200px;
+  justify-content: flex-end;
 }
 
-.monitor-summary__metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: 12px 24px;
-  flex: 1 1 280px;
-  min-width: 0;
-  padding-inline-start: 24px;
-  border-inline-start: thin solid rgba(var(--v-theme-on-surface), 0.08);
-}
-
-.monitor-summary__metric {
+.monitor-summary__ping {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: flex-start;
+  gap: 2px;
   min-width: 0;
+}
+
+.monitor-summary__ping-value {
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.monitor-summary__ping-value small {
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+.monitor-summary__speeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  padding-top: 12px;
+  border-top: thin solid rgba(var(--v-theme-on-surface), 0.08);
+  font-variant-numeric: tabular-nums;
 }
 
 .monitor-summary__label {
@@ -180,10 +192,4 @@ function openInterface(name: string) {
   min-width: 0;
 }
 
-@container (max-width: 640px) {
-  .monitor-summary__metrics {
-    padding-inline-start: 0;
-    border-inline-start: none;
-  }
-}
 </style>

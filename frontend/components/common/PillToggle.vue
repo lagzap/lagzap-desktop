@@ -73,7 +73,6 @@ function pick(item: { value: T; onClick?: () => void }) {
 .pill-toggle__pill:disabled {
   cursor: default;
 }
-
 .pill-toggle__pill--active {
   background: rgba(var(--v-theme-on-surface), 0.12);
   color: rgba(var(--v-theme-on-surface), 0.92);

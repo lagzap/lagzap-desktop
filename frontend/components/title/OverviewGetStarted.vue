@@ -3,6 +3,7 @@ import { useLocale } from "vuetify";
 import type { Title } from "~/bindings/github.com/lagzap/zap/data";
 import { titleCategoriesOf } from "~/composables/useTitleCategories";
 import { usePlanAccess } from "~/composables/usePlanAccess";
+import { useKeptTitles } from "~/composables/useKeptTitles";
 import TitleIcon from "~/components/title/TitleIcon.vue";
 import TitleAvatar from "~/components/plan/TitleAvatar.vue";
 import { useFuzzySearch } from "~/composables/useFuzzySearch";
@@ -15,6 +16,7 @@ const { t } = useLocale();
 const store = useStore();
 const router = useRouter();
 const { titleUnavailable } = usePlanAccess();
+const { isHiddenFromRecent } = useKeptTitles();
 
 // Always on Home: it stays until there is something to start.
 const shown = computed(() => store.appReady);
@@ -59,11 +61,17 @@ const detected = computed((): Title[] => {
  * games from the list. */
 const allSuggestions = computed((): Title[] => {
   if (detected.value.length) return detected.value;
-  const visited = store.getRecentTitles.filter((title) => usable(title) && (store.titleStates[title.id]?.visited_at ?? 0) > 0);
+  const visited = store.getRecentTitles.filter(
+    (title) => usable(title) && (store.titleStates[title.id]?.visited_at ?? 0) > 0 && !isHiddenFromRecent(title.id),
+  );
   if (visited.length) return visited.slice(0, MAX_MORE);
   const isGame = (title: Title) => titleCategoriesOf(title).some((category) => category.slug === "game");
   return (store.titles ?? []).filter((title) => usable(title) && isGame(title)).slice(0, MAX_MORE);
 });
+/** Found on this PC: the first few as cards with their own button. */
+const MAX_FOUND = 4;
+const found = computed(() => detected.value.slice(0, MAX_FOUND));
+const noneActive = computed(() => !(store.titles ?? []).some((title) => store.isTitleActive(title.id)));
 /** The row's three; "More" shows them all as tiles. */
 const suggestions = computed(() => allSuggestions.value.slice(0, MAX_SUGGESTIONS));
 const hasMore = computed(() => allSuggestions.value.length > MAX_SUGGESTIONS);
@@ -112,6 +120,9 @@ async function start(title: Title) {
 <template>
   <v-expand-transition>
     <section v-if="shown" class="get-started mx-4 mt-3">
+      <v-chip v-if="noneActive" size="small" variant="tonal" class="get-started__state">
+        {{ t("$vuetify.overview.getStarted.notActive") }}
+      </v-chip>
       <div class="get-started__title">
         {{ t("$vuetify.overview.getStarted.title") }}
       </div>
@@ -146,7 +157,19 @@ async function start(title: Title) {
           </v-list-item>
         </template>
       </v-autocomplete>
-      <div v-if="suggestions.length" class="get-started__try">
+      <div v-if="found.length" class="get-started__found">
+        <span class="get-started__try-label">{{ t("$vuetify.overview.getStarted.foundOnPc") }}</span>
+        <div class="get-started__cards">
+          <div v-for="title in found" :key="title.id" class="get-started__card">
+            <TitleAvatar :size="40" :image="title.icon_url" />
+            <span class="get-started__card-name text-caption text-truncate">{{ store.titleName(title.name) }}</span>
+            <v-btn size="x-small" variant="tonal" color="on-surface" class="text-none" @click="start(title)">
+              {{ t("$vuetify.overview.getStarted.speedUp") }}
+            </v-btn>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="suggestions.length" class="get-started__try">
         <span class="get-started__try-label">
           {{ t(suggestionLabel) }}
         </span>
@@ -236,6 +259,37 @@ async function start(title: Title) {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 8px;
+}
+
+.get-started__found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.get-started__cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.get-started__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 7rem;
+  padding: 10px 6px;
+  border: thin solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 10px;
+}
+
+.get-started__card-name {
+  max-width: 100%;
 }
 
 /* "More": the suggestions as tiles, like the Favorites row below. */

@@ -4,6 +4,7 @@ import { useStore } from "@/stores";
 import { useTitleMenu } from "~/composables/useTitleMenu";
 import { useFavoriteTitles } from "~/composables/useFavoriteTitles";
 import { usePlanAccess } from "~/composables/usePlanAccess";
+import { useKeptTitles } from "~/composables/useKeptTitles";
 import TitleAvatar from "~/components/plan/TitleAvatar.vue";
 
 /* Right-click on a title anywhere: its name opens its page, its switch turns
@@ -15,6 +16,7 @@ const router = useRouter();
 const { state, request } = useTitleMenu();
 const { isFavorite, toggleFavorite, canPinMore } = useFavoriteTitles();
 const { titleUnavailable } = usePlanAccess();
+const { isHiddenFromRecent, removeFromRecent } = useKeptTitles();
 
 const title = computed(() => store.titles.find((x) => x.id === state.titleId) ?? null);
 const active = computed(() => !!title.value && store.isTitleActive(title.value.id));
@@ -76,6 +78,12 @@ function go(what?: "location" | "settings") {
         :title="t(pinned ? '$vuetify.title.unpinFavorite' : '$vuetify.title.pinFavorite')"
         :disabled="!pinned && !canPinMore"
         @click="toggleFavorite(title.id); state.open = false"
+      />
+      <v-list-item
+        v-if="!active && !pinned && !isHiddenFromRecent(title.id)"
+        prepend-icon="mdi-history"
+        :title="t('$vuetify.title.removeFromRecent')"
+        @click="removeFromRecent(title.id); state.open = false"
       />
       <v-list-item prepend-icon="mdi-map-marker-outline" :title="t('$vuetify.title.profile.location')" @click="go('location')" />
       <v-list-item prepend-icon="mdi-cog-outline" :title="t('$vuetify.title.profile.settings')" @click="go('settings')" />

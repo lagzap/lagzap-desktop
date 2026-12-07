@@ -29,25 +29,7 @@ const ispTip = computed(() => (props.iface.asn ? `${props.iface.isp} · AS${prop
 const ping = computed(() => props.iface.ping);
 const stats = computed(() => ping.value.stats);
 const down = computed(() => ping.value.quality === "down");
-const statusLabel = computed(() => {
-  switch (props.iface.status) {
-    case "no_internet":
-      return t("$vuetify.networkLatency.monitor.statusNoInternet");
-    case "warming":
-      return t("$vuetify.networkLatency.monitor.statusWarming");
-    default:
-      return t("$vuetify.networkLatency.monitor.statusOnline");
-  }
-});
-const statusColor = computed(() =>
-  props.iface.status === "no_internet" ? "error" : props.iface.status === "warming" ? "info" : "success"
-);
 const uploadColor = computed(() => (theme.current.value.dark ? "#B39DDB" : "#7E57C2"));
-
-/** The ping to the NIC's own router: slow here means the local link (often
- * Wi-Fi) is the problem, not the internet. */
-const gateway = computed(() => props.iface.gateway);
-const gatewayMs = (ms: number) => (ms >= 10 ? localDigits(Math.round(ms)) : localDigits(ms.toFixed(1)));
 
 // Hovering any of the card's small charts points all three at that moment
 // (matched by time) and the big numbers show its values, with no tooltip.
@@ -63,7 +45,6 @@ const pingIdx = computed(() => indexAt(hoverAt.value, ping.value.end, ping.value
 const trafficIdx = computed(() =>
   indexAt(hoverAt.value, props.iface.traffic.end, props.iface.traffic.step, props.iface.traffic.down?.length ?? 0),
 );
-const gatewayIdx = computed(() => indexAt(hoverAt.value, gateway.value?.end ?? 0, 1000, gateway.value?.points?.length ?? 0));
 function hoverPing(idx: number | null) {
   hoverAt.value = idx == null ? null : timeOf(idx, ping.value.end, ping.value.step, ping.value.points?.length ?? 0);
 }
@@ -71,72 +52,90 @@ function hoverTraffic(idx: number | null) {
   const tr = props.iface.traffic;
   hoverAt.value = idx == null ? null : timeOf(idx, tr.end, tr.step, tr.down?.length ?? 0);
 }
+/** Packet loss replaces the caption while any packet is lost and nothing is hovered. */
+const showLoss = computed(() => hoverAt.value == null && (stats.value.loss ?? 0) > 0);
+const lossClass = computed(() => (stats.value.loss >= 1 ? "text-error" : "text-warning"));
 /** The ping shown big: the hovered point's, else the latest (0: lost, -1: no data). */
 const shownPing = computed(() => {
   if (hoverAt.value == null) return ping.value.now > 0 ? ping.value.now : 0;
   return pingIdx.value == null ? -1 : (ping.value.points?.[pingIdx.value] ?? -1);
 });
-const shownGateway = computed(() => {
-  const g = gateway.value;
-  if (!g) return -1;
-  if (hoverAt.value == null) return g.now;
-  return gatewayIdx.value == null ? -1 : (g.points?.[gatewayIdx.value] ?? -1);
-});
 const shownSpeed = computed(() => {
   const tr = props.iface.traffic;
   if (hoverAt.value == null) return { down: tr.download || 0, up: tr.upload || 0 };
   const i = trafficIdx.value;
-  return i == null ? null : { down: Math.max(0, tr.down?.[i] ?? 0), up: Math.max(0, tr.up?.[i] ?? 0) };
+  if (i == null) return { down: 0, up: 0 };
+  return { down: Math.max(0, tr.down?.[i] ?? 0), up: Math.max(0, tr.up?.[i] ?? 0) };
 });
 const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(new Date(hoverAt.value))));
 </script>
 
 <template>
-  <v-card class="iface-card" rounded="lg" variant="flat" link @click="emit('open')">
-    <div class="iface-card__accent" :style="{ background: color }" />
+  <v-card
+    class="iface-card"
+    rounded="lg"
+    variant="flat"
+    link
+    @click="emit('open')">
+    <div
+      class="iface-card__accent"
+      :style="{ background: color }" />
     <v-card-text class="pa-4">
       <div class="d-flex align-center ga-2 mb-3">
-        <v-icon :icon="icon" :color="color" size="20" />
-        <span class="text-subtitle-1 font-weight-medium text-truncate flex-shrink-0 iface-card__name" v-tooltip="iface.isp ? ispTip : undefined">{{ iface.name }}</span>
-        <v-chip v-if="iface.default && !single" size="x-small" variant="tonal">
+        <v-icon
+          :icon="icon"
+          :color="color"
+          size="20" />
+        <span
+          v-tooltip="iface.isp ? ispTip : undefined"
+          class="text-subtitle-1 font-weight-medium text-truncate flex-shrink-0 iface-card__name">
+          {{ iface.name }}
+        </span>
+        <v-chip
+          v-if="iface.default && !single"
+          size="x-small"
+          variant="tonal">
           {{ t("$vuetify.networkLatency.monitor.default") }}
         </v-chip>
-        <v-chip :color="statusColor" size="x-small" variant="tonal">
-          {{ statusLabel }}
-        </v-chip>
         <v-spacer />
-        <span class="text-body-2 font-weight-medium">{{ t(`$vuetify.networkLatency.monitor.qualityWord.${ping.quality || "down"}`) }}</span>
         <v-progress-circular
           :model-value="ping.score"
           :color="qualityColor(ping.quality)"
           size="38"
           width="3"
         >
-          <span class="text-caption font-weight-bold">{{ down ? "–" : localDigits(ping.score) }}</span>
+          <span class="text-caption font-weight-bold">
+            {{ down ? "–" : localDigits(ping.score) }}
+          </span>
         </v-progress-circular>
-        <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis iface-card__open" />
+        <v-icon
+          icon="mdi-chevron-right"
+          size="20"
+          class="text-medium-emphasis iface-card__open" />
       </div>
 
       <div class="d-flex flex-wrap align-end ga-4 mb-1">
         <div class="iface-card__ping">
           <span class="lz-num"><span
-            class="text-h4 font-weight-bold"
-            :class="`text-${qualityColor(ping.quality)}`"
-          >{{ shownPing > 0 ? localDigits(shownPing) : "—" }}</span>
-          <span class="text-caption text-medium-emphasis ms-1">
-            {{ shownPing > 0 || shownPing < 0 ? msUnit() : t("$vuetify.networkLatency.monitor.timeout") }}
-          </span></span>
-          <div class="text-caption text-medium-emphasis text-no-wrap lz-num">
-            {{ hoverTime || t("$vuetify.networkLatency.monitor.internetPing") }}
+                                 class="text-h4 font-weight-bold"
+                                 :class="`text-${qualityColor(ping.quality)}`"
+                               >{{ shownPing > 0 ? localDigits(shownPing) : "—" }}</span>
+            <span class="text-caption text-medium-emphasis ms-1">
+              {{ shownPing > 0 || shownPing < 0 ? msUnit() : t("$vuetify.networkLatency.monitor.timeout") }}
+            </span></span>
+          <div
+            class="text-caption text-no-wrap lz-num"
+            :class="showLoss ? lossClass : 'text-medium-emphasis'">
+            {{ showLoss ? `${t("$vuetify.networkLatency.monitor.packetLoss")} ${localDigits(stats.loss.toFixed(1))}%` : hoverTime || t("$vuetify.networkLatency.monitor.internetPing") }}
           </div>
         </div>
-        <div class="iface-card__stats text-caption">
-          <div><span>{{ t("$vuetify.networkLatency.monitor.avg") }}</span><b class="lz-num">{{ stats.avg ? localDigits(Math.round(stats.avg)) : "—" }}</b></div>
-          <div><span>{{ t("$vuetify.networkLatency.jitter") }}</span><b class="lz-num">{{ localDigits(stats.jitter.toFixed(1)) }}</b></div>
-          <div>
-            <span>{{ t("$vuetify.networkLatency.loss") }}</span>
-            <b class="lz-num" :class="stats.loss > 1 ? 'text-error' : ''">{{ localDigits(`${stats.loss.toFixed(1)}%`) }}</b>
-          </div>
+        <div class="iface-card__jitter text-caption">
+          <span class="text-medium-emphasis">
+            {{ t("$vuetify.networkLatency.jitter") }}
+          </span>
+          <b class="lz-num">
+            {{ localDigits(stats.jitter.toFixed(1)) }} {{ msUnit() }}
+          </b>
         </div>
       </div>
 
@@ -151,20 +150,19 @@ const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(n
       />
 
       <div class="d-flex align-center ga-4 mb-1 text-body-2">
-        <template v-if="shownSpeed && (shownSpeed.down > 0 || shownSpeed.up > 0)">
-          <span class="d-flex align-center ga-1">
-            <v-icon icon="mdi-arrow-down" size="16" :color="color" />
-            {{ useHumanSpeed(shownSpeed.down) }}
-          </span>
-          <span class="d-flex align-center ga-1">
-            <v-icon icon="mdi-arrow-up" size="16" :color="uploadColor" />
-            {{ useHumanSpeed(shownSpeed.up) }}
-          </span>
-        </template>
-        <v-spacer />
-        <span v-if="iface.game_legs > 0" class="text-caption text-medium-emphasis d-flex align-center ga-1">
-          <v-icon icon="mdi-transit-connection-variant" size="14" />
-          {{ t("$vuetify.networkLatency.monitor.gameRoutes", localDigits(iface.game_legs)) }}
+        <span class="d-flex align-center ga-1">
+          <v-icon
+            icon="mdi-arrow-down"
+            size="16"
+            :color="color" />
+          {{ useHumanSpeed(shownSpeed.down) }}
+        </span>
+        <span class="d-flex align-center ga-1">
+          <v-icon
+            icon="mdi-arrow-up"
+            size="16"
+            :color="uploadColor" />
+          {{ useHumanSpeed(shownSpeed.up) }}
         </span>
       </div>
       <Sparkline
@@ -178,18 +176,6 @@ const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(n
         :cursor="trafficIdx"
         @hover="hoverTraffic"
       />
-
-      <div v-if="gateway?.address" class="iface-card__gateway d-flex align-center ga-2 text-body-2" @click.stop>
-        <v-icon icon="mdi-router-wireless" size="16" class="text-medium-emphasis" />
-        <span class="text-medium-emphasis" v-tooltip:top="t('$vuetify.networkLatency.monitor.gatewayHint')">
-          {{ t("$vuetify.networkLatency.monitor.gatewayPing") }}
-        </span>
-        <span class="text-caption text-medium-emphasis lz-num">{{ gateway.address }}</span>
-        <v-spacer />
-        <span class="lz-num font-weight-medium" :class="gateway.quality ? `text-${qualityColor(gateway.quality)}` : ''">
-          {{ shownGateway > 0 ? `${gatewayMs(shownGateway)} ${msUnit()}` : shownGateway === 0 && hoverAt != null ? t("$vuetify.networkLatency.monitor.timeout") : "—" }}
-        </span>
-      </div>
     </v-card-text>
   </v-card>
 </template>
@@ -212,16 +198,6 @@ const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(n
   border-color: rgba(var(--v-theme-on-surface), 0.16);
 }
 
-.iface-card__gateway {
-  margin-top: 12px;
-  opacity: 0;
-  transition: opacity 0.2s;
-}
-
-.iface-card:hover .iface-card__gateway {
-  opacity: 1;
-}
-
 .iface-card__open {
   margin-inline-end: -6px;
 }
@@ -241,20 +217,12 @@ const hoverTime = computed(() => (hoverAt.value == null ? "" : formatTimeOfDay(n
   font-variant-numeric: tabular-nums;
 }
 
-.iface-card__stats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px 12px;
-  flex: 1 1 220px;
-  font-variant-numeric: tabular-nums;
-}
-
-.iface-card__stats div {
+.iface-card__jitter {
   display: flex;
   flex-direction: column;
-}
-
-.iface-card__stats span {
-  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+  align-items: flex-end;
+  margin-inline-start: auto;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 </style>
