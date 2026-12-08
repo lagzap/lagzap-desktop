@@ -75,10 +75,13 @@ function toggleSpeedPinned(event: MouseEvent) {
   event.preventDefault();
   speedPinned.value = !speedPinned.value;
 }
-// A data sync step failing and being retried: a spinner in the main
-// switch's knob, and the switch's tooltip says why. The switch still works.
+// A data sync step or the session request failing and being retried: a
+// spinner in the main switch's knob, and the switch's tooltip says why.
+// The switch still works.
 const syncText = computed(() => {
-  if (!store.appReady || !store.syncProblem) return "";
+  if (!store.appReady) return "";
+  if (store.sessionProblem != null) return t("$vuetify.service.sessionRetrying");
+  if (!store.syncProblem) return "";
   return t(store.syncProblem.failed ? "$vuetify.service.syncFailed" : "$vuetify.service.syncRetrying");
 });
 // The cloud link shows on the switch itself: amber while offline, blue with
@@ -493,14 +496,14 @@ async function confirmExit(restart: boolean) {
       >
         <template v-if="connectionCount > 0" #append>
           <!-- The busiest titles' icons, overlapping; the rest as "+n". -->
-          <span v-if="connectionTitles.top.length" class="nav-titles">
-            <span v-for="x in connectionTitles.top" :key="x.title?.id" class="nav-titles__icon">
+          <v-avatar-group v-if="connectionTitles.top.length" class="nav-titles" :size="22" :gap="-6">
+            <v-avatar v-for="x in connectionTitles.top" :key="x.title?.id" class="nav-titles__icon">
               <TitleIcon :image="x.title?.icon_url" :size="22" rounded="circle" />
-            </span>
-            <span v-if="connectionTitles.left > 0" class="nav-titles__more">
+            </v-avatar>
+            <v-avatar v-if="connectionTitles.left > 0" class="nav-titles__more">
               +{{ localDigits(connectionTitles.left) }}
-            </span>
-          </span>
+            </v-avatar>
+          </v-avatar-group>
           <span v-else class="nav-count">{{ localDigits(connectionCount) }}</span>
         </template>
       </v-list-item>
@@ -643,30 +646,10 @@ async function confirmExit(restart: boolean) {
   display: inline-flex;
 }
 
-/* Connections: the busiest titles' icons, overlapping like avatars. Each
-   is a 22px circle; where the next one overlaps it, a 2px gap is cut out
-   of it (a mask, so it shows whatever is behind, hovered or not). The
+/* Connections: the busiest titles' icons in a v-avatar-group, 22px circles
+   overlapping by 6px. Where the next one overlaps an icon, a 2px gap is cut
+   out of it (a mask, so it shows whatever is behind, hovered or not). The
    "+n" bubble is the same height. */
-.nav-titles {
-  display: inline-flex;
-  align-items: center;
-}
-
-.nav-titles__icon,
-.nav-titles__more {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  height: 22px;
-  border-radius: 999px;
-  overflow: hidden;
-}
-
-.nav-titles__icon {
-  width: 22px;
-}
 
 /* The next item's left edge is a circle centred 5px past this one's right
    edge (22px - 6px overlap + 11px radius); cut it out 2px wider. */
@@ -683,13 +666,17 @@ async function confirmExit(restart: boolean) {
   mask-image: radial-gradient(circle at -5px 50%, transparent 12.5px, #000 13px);
 }
 
-.nav-titles__icon + .nav-titles__icon,
-.nav-titles__icon + .nav-titles__more {
-  margin-inline-start: -6px;
+/* No fill behind the icons: the avatar's own colour would show through. */
+.nav-titles .nav-titles__icon {
+  background: transparent;
 }
 
-.nav-titles__more {
+/* A pill, not a circle, so "+n" with more digits still fits. The group's
+   size sets an inline width, hence !important. */
+.nav-titles .nav-titles__more {
+  width: auto !important;
   min-width: 22px;
+  border-radius: 999px;
   padding: 0 5px;
   font-size: 0.625rem;
   font-weight: 600;

@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Logging out now asks you to confirm first.
 - You can ping your own IP address (IPv4 or IPv6) as the internet ping target.
 - Right-click Internet Routing in the sidebar to Optimize or open Bandwidth Control.
+- If LagZap can't start your session, a notice at the top says your games aren't being routed, and it keeps retrying on its own.
 
 ### Changed
 - Internet Status and Multi Internet are now one page, Internet Routing.

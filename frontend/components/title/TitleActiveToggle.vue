@@ -6,6 +6,7 @@ import { usePlanAccess } from "~/composables/usePlanAccess";
 import PlanLock from "~/components/plan/PlanLock.vue";
 import ComingSoonMark from "~/components/title/ComingSoonMark.vue";
 import TitleGamePing from "~/components/title/TitleGamePing.vue";
+import { pingColor } from "~/composables/useNetworkMonitor";
 import { ProfileFlag } from "~/constants/profile";
 import { uniqueFlowStats } from "~/composables/useProfileConnectionStats";
 import { formatSpeedShort } from "~/utils/localeFormat";
@@ -176,8 +177,7 @@ watch(downloadSpeed, (speed) => {
 onUnmounted(() => clearTimeout(downloadingTimer));
 const chipColor = computed(() => {
   const ms = gamePing.value;
-  if (!ms) return "success";
-  return ms <= 90 ? "success" : ms <= 200 ? "warning" : "error";
+  return ms ? pingColor(ms) : "success";
 });
 
 const inactiveTooltip = computed(() => {

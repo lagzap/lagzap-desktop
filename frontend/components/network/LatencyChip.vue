@@ -3,10 +3,8 @@ import { computed, ref, onMounted, onUnmounted } from "vue";
 import { Events } from "@wailsio/runtime";
 import { useLocale, useTheme } from "vuetify";
 import OverviewChart from "~/components/network/OverviewChart.vue";
-import {
-  getScoreColorClass,
-  type MultiInterfaceLatency,
-} from "~/composables/useLatencyMetrics";
+import type { MultiInterfaceLatency } from "~/composables/useLatencyMetrics";
+import { pingColor } from "~/composables/useNetworkMonitor";
 import { isPingTimeout } from "~/constants/pingChart";
 import {
   isLatencyOverlayOpen,
@@ -24,16 +22,16 @@ const { settings } = useSettings(locale, theme);
 const store = useStore();
 const menuVisible = ref(false);
 const overlayOpen = ref(false);
-const combinedScore = computed(() => props.latency?.best_score || 0);
 // Lowest last ping across NICs, like the Overview card's best interface.
-const lastPingDisplay = computed(() => {
+const lastPing = computed(() => {
   let best = Infinity;
   for (const iface of Object.values(props.latency?.interfaces ?? {})) {
     const last = iface.pings?.[iface.pings.length - 1];
     if (last?.ok && !isPingTimeout(last.latency, last.ok)) best = Math.min(best, last.latency);
   }
-  return Number.isFinite(best) ? formatMs(best, "--") : "--";
+  return Number.isFinite(best) ? best : 0;
 });
+const lastPingDisplay = computed(() => (lastPing.value ? formatMs(lastPing.value, "--") : "--"));
 
 async function refreshOverlayState() {
   try {
@@ -88,7 +86,7 @@ onUnmounted(() => {
           size="small"
           rounded="full"
           variant="text"
-          :color="getScoreColorClass(combinedScore)"
+          :color="pingColor(lastPing)"
           class="cursor-pointer"
           @click="overlayOpen ? popOut() : undefined"
         >

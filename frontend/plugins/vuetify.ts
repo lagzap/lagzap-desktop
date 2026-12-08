@@ -1,6 +1,7 @@
 import "@mdi/font/css/materialdesignicons.css";
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
+import { VAvatarGroup } from 'vuetify/labs/VAvatarGroup'
 import { createVuetify } from "vuetify";
 import { en as enVuetify, fa as faVuetify } from 'vuetify/locale'
 import { md3 } from "vuetify/blueprints";
@@ -99,7 +100,7 @@ export default defineNuxtPlugin({
   async setup(app) {
   const primaryColor = false ? 0xFFAB00 : 0xe6d785;
   const vuetify = createVuetify({
-    components,
+    components: { ...components, VAvatarGroup },
     directives,
     blueprint: md3,
     display: {

@@ -147,15 +147,16 @@ function open(title: Title, event?: Event) {
       <!-- More than fit: their icons and "+N", which opens the section. -->
       <v-col v-if="section.view.more" cols="12" sm="6" lg="4" xl="3">
         <button type="button" class="ctc__add ctc__more" @click="setExpanded(section.key, true)">
-          <span class="ctc__stack">
-            <TitleAvatar
+          <v-avatar-group class="ctc__stack" :size="28" :gap="-8">
+            <v-avatar
               v-for="title in section.view.hidden.slice(0, 3)"
               :key="title.id"
-              :size="28"
-              :image="title.icon_url"
+              rounded="lg"
               class="ctc__stack-icon"
-            />
-          </span>
+            >
+              <TitleAvatar :size="28" :image="title.icon_url" />
+            </v-avatar>
+          </v-avatar-group>
           <span class="text-body-1">{{ t("$vuetify.connections.showMore", localDigits(section.view.hidden.length)) }}</span>
         </button>
       </v-col>
@@ -254,14 +255,13 @@ function open(title: Title, event?: Event) {
 }
 
 .ctc__stack {
-  display: inline-flex;
-  align-items: center;
   flex: none;
   min-width: 40px;
 }
 
-.ctc__stack-icon + .ctc__stack-icon {
-  margin-inline-start: -8px;
+/* No fill behind the icons: the avatar's own colour would show through. */
+.ctc__stack .ctc__stack-icon {
+  background: transparent;
 }
 
 .ctc__add-icon {

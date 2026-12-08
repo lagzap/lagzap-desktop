@@ -206,6 +206,10 @@ export const useStore = defineStore("index", () => {
   /** A data sync step that keeps failing and is retried (null when the
    * sync goes fine). The splash or a notice says syncing has problems. */
   const syncProblem = ref<{ step: string; error: string; failed: boolean } | null>(null);
+  /** The server has not given this app a session yet and Go keeps asking
+   * (the error; null once it has one). Relays refuse every connection
+   * meanwhile, so the main switch says so. */
+  const sessionProblem = ref<string | null>(null);
   const ndisRunning = ref<boolean>(false);
   // Replaced whole twice a second and never mutated: no deep proxies.
   const latency = shallowRef<MultiInterfaceLatency | null>(null);
@@ -579,6 +583,16 @@ export const useStore = defineStore("index", () => {
           : locale.t("$vuetify.service.syncRetrying");
       }
     }
+  });
+  Events.On("session-state", ({ data }) => {
+    const raw = (Array.isArray(data) && data.length === 1 ? data[0] : data) as {
+      error?: string;
+      failed?: boolean;
+      ready?: boolean;
+    } | null;
+    if (!raw) return;
+    if (raw.ready) sessionProblem.value = null;
+    else if (raw.failed) sessionProblem.value = raw.error ?? "";
   });
   Events.On("profiles", ({ data }) => upsertProfiles(asEntityList(data)));
   Events.On("profile-delete", ({ data }) => deleteProfile(asEntityID(data)));
@@ -1580,6 +1594,7 @@ export const useStore = defineStore("index", () => {
     usable,
     appReady,
     syncProblem,
+    sessionProblem,
     planBlocked,
     internetStatus,
     status,

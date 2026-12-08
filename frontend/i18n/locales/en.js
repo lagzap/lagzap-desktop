@@ -1029,12 +1029,20 @@
         }
     },
     close: 'Close',
+    session: {
+        title: "You're not authenticated, so your games aren't being routed.",
+        timeout: "LagZap's server didn't answer in time. Retrying…",
+        unreachable: "LagZap's server couldn't be reached. Retrying…",
+        refused: 'The server refused the session: {0}. Retrying…',
+        other: 'Retrying…',
+    },
     service: {
         initializing: 'Initializing',
         preparing: 'Analysis is about to begin...',
         connecting: 'Connecting...',
         syncRetrying: 'Syncing has some problems, retrying…',
         syncFailed: 'Syncing failed, reconnecting…',
+        sessionRetrying: 'Couldn\'t start your session, retrying…',
         fetchingData: 'Fetching data',
         ready: 'LagZap is Ready!',
         driverMustBeInstalled: 'The LagZap driver must be installed for the application to function properly. Please install the driver.',
