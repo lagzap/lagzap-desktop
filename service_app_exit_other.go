@@ -21,3 +21,5 @@ func waitForProcessExit(pid int, limit time.Duration) {
 }
 
 func hideRestartConsole(*exec.Cmd) {}
+
+func allowRestartForeground(int) {}

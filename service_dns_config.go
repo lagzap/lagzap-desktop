@@ -8,6 +8,9 @@ import (
 )
 
 func (s *Service) applyProxyDNSConfig() error {
+	// Not while StopService closes the service: its DNS servers are gone then.
+	s.stopMu.Lock()
+	defer s.stopMu.Unlock()
 	coord := s.coord()
 	if s.lagzap == nil || s.runtimeCtx == nil || s.logFactory == nil {
 		return nil
@@ -52,6 +55,8 @@ func (s *Service) applyProxyDNSConfig() error {
 // reopenRemoteDNSTransports creates the remote DNS servers again, so their
 // next lookup opens a new socket on the relay picked now.
 func (s *Service) reopenRemoteDNSTransports() error {
+	s.stopMu.Lock()
+	defer s.stopMu.Unlock()
 	if s.lagzap == nil || s.runtimeCtx == nil || s.logFactory == nil {
 		return nil
 	}

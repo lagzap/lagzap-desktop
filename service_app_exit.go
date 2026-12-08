@@ -38,6 +38,7 @@ func (s *Service) RestartApp() error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("restart: %w", err)
 	}
+	allowRestartForeground(cmd.Process.Pid)
 	_ = cmd.Process.Release()
 	s.QuitApp()
 	return nil

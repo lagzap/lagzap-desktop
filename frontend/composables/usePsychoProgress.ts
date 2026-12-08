@@ -1,20 +1,17 @@
-import {
-  creepRatePerSec,
-  progressFloor,
-} from "~/utils/psychoProgress";
+import { newProgressState, stepProgress, type ProgressState } from "~/utils/psychoProgress";
 
 /**
- * Feel-good optimize progress: always inches toward 99 until real done.
- * Real updates raise the floor; never sits still waiting on the next event.
+ * Optimize progress that feels fast and stays honest (see
+ * utils/psychoProgress): it follows the real work's pace, never stalls or
+ * goes back, seems to speed up toward the end, and reaches 100 only when the
+ * work is done.
  */
 export function usePsychoProgress(
   realPct: Ref<number> | ComputedRef<number>,
   active: Ref<boolean> | ComputedRef<boolean>
 ) {
   const displayPct = ref(0);
-  let startedAt = 0;
-  let peak = 0;
-  let lastTs = 0;
+  let state: ProgressState | null = null;
   let raf = 0;
 
   function stop() {
@@ -22,32 +19,14 @@ export function usePsychoProgress(
       cancelAnimationFrame(raf);
       raf = 0;
     }
-    lastTs = 0;
   }
 
   function tick(ts: number) {
-    if (!active.value) {
+    if (!active.value || !state) {
       raf = 0;
-      lastTs = 0;
       return;
     }
-
-    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 1 / 60;
-    lastTs = ts;
-
-    const real = realPct.value;
-    if (real >= 100) {
-      peak = 100;
-      displayPct.value = 100;
-      raf = requestAnimationFrame(tick);
-      return;
-    }
-
-    const floor = progressFloor(real, performance.now() - startedAt);
-    peak = Math.max(peak, floor);
-    peak = Math.min(99, peak + creepRatePerSec(peak) * dt);
-    displayPct.value = peak;
-
+    displayPct.value = stepProgress(state, realPct.value, ts);
     raf = requestAnimationFrame(tick);
   }
 
@@ -55,14 +34,11 @@ export function usePsychoProgress(
     active,
     (on) => {
       stop();
+      displayPct.value = 0;
+      state = null;
       if (on) {
-        startedAt = performance.now();
-        peak = 0;
-        displayPct.value = 0;
+        state = newProgressState(performance.now());
         raf = requestAnimationFrame(tick);
-      } else {
-        displayPct.value = 0;
-        peak = 0;
       }
     },
     { immediate: true }

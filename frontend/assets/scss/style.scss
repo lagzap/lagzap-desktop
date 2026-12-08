@@ -275,6 +275,15 @@ html.lz-latin-num[dir="rtl"] .lz-num {
   padding: 2px 10px;
 }
 
+/* Popups (menus) sit on the same dark surface as the page: a thin edge and
+   a slightly lighter fill show where they end. Neutral, in both themes. */
+.v-menu > .v-overlay__content > .v-card,
+.v-menu > .v-overlay__content > .v-list,
+.v-menu > .v-overlay__content > .v-sheet {
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.16);
+  background-image: linear-gradient(rgba(var(--v-theme-on-surface), 0.04), rgba(var(--v-theme-on-surface), 0.04));
+}
+
 /* Typed text reads in its own direction, paragraph by paragraph: Persian
  * and Arabic right-to-left, English left-to-right, whatever the UI
  * language. .lz-bidi does the same for text people wrote (messages). */

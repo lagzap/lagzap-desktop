@@ -69,6 +69,25 @@ function teamName(n: number): string {
   return name ? t(`$vuetify.plans.names.${name}`) : t("$vuetify.plans.facts.seats", localDigits(n));
 }
 
+/** Solo to Squad get a tab each; every bigger size sold is one Clan tab,
+ * whose player count is stepped beside it up to the largest the plans sell. */
+const namedSizes = computed(() => teamSizes.value.filter((n) => TEAM_NAMES[n]));
+const clanSizes = computed(() => teamSizes.value.filter((n) => !TEAM_NAMES[n]));
+const clanActive = computed(() => clanSizes.value.includes(seats.value));
+const clanSeats = ref(0);
+watch(seats, (n) => {
+  if (clanSizes.value.includes(n)) clanSeats.value = n;
+});
+function pickClan() {
+  const sizes = clanSizes.value;
+  seats.value = sizes.includes(clanSeats.value) ? clanSeats.value : sizes[0]!;
+}
+function stepClan(dir: 1 | -1) {
+  const sizes = clanSizes.value;
+  const next = sizes[sizes.indexOf(seats.value) + dir];
+  if (next !== undefined) seats.value = next;
+}
+
 /* ----- Each plan's own options (active apps, ...) ----- */
 /** Each route level's colour, as on the route level meter (never the
  * primary): Basic green, Advanced cyan, Ultimate violet. */
@@ -168,10 +187,11 @@ const periodTabs = computed(() => {
   return counts.sort((a, b) => a - b).map((count) => ({ count, period: sold.get(count) ?? null }));
 });
 
-/** The plans shown: for sale at this team size and period. */
-const shownPlans = computed(() =>
-  plans.value.filter((plan) => sellsSeats(plan, seats.value) && periodOf(plan, periodCount.value)),
-);
+/** The cards: every plan for sale at this team size. One that isn't sold for
+ * the chosen period still shows, its Buy disabled. */
+const cardPlans = computed(() => plans.value.filter((plan) => sellsSeats(plan, seats.value)));
+/** The plans priced: also sold for the chosen period. */
+const shownPlans = computed(() => cardPlans.value.filter((plan) => periodOf(plan, periodCount.value)));
 
 const quoteKey = (planId: number, count: number) => `${planId}|${count}`;
 
@@ -282,7 +302,10 @@ const FACTS: { key: string; icon: string }[] = [
   { key: "max_active_titles", icon: "mdi-gamepad-variant-outline" },
   { key: "max_internets", icon: "mdi-call-split" },
   { key: "routes", icon: "mdi-routes" },
+  { key: "max_hops", icon: "mdi-stairs" },
 ];
+/** A plan always has at least one of these: 0 means the server left it out. */
+const AT_LEAST_ONE = new Set(["seats", "devices", "max_internets", "routes"]);
 const CHECK_FACTS = ["disconnect", "bypass", "splitTunnel", "bandwidthControl", "packetLoss", "geofence"].map((key) => ({
   key,
   icon: "mdi-check-circle-outline",
@@ -292,10 +315,27 @@ const CHECK_FACTS = ["disconnect", "bypass", "splitTunnel", "bandwidthControl", 
 
 /** Ultimate only, not out yet: listed with a Coming soon chip. */
 const SOON_FACTS = [{ key: "easyLobby", icon: "mdi-account-group-outline", value: 1, option: null as PricingOption | null }];
-const SOON = new Set(SOON_FACTS.map((f) => f.key));
+/** Ultimate only, not out yet: a check and Coming soon there, a cross on the
+ * lower plans (and Free). */
+const VIP_KEY = "vipRelays";
+const vipFact = (level: number) => ({
+  key: VIP_KEY,
+  icon: level === 3 ? "mdi-check-circle-outline" : "mdi-close-circle-outline",
+  value: 1,
+  option: null as PricingOption | null,
+});
+const SOON = new Set([...SOON_FACTS.map((f) => f.key), VIP_KEY]);
+/** A row the plan lacks (the cross). */
+const lacks = (key: string, level: number) => key === VIP_KEY && level < 3;
 
 function optionValue(plan: PricingPlan, q: QuoteData | undefined, key: string): number {
   if (key === "seats") return seats.value;
+  if (key === "max_hops") return levelOf(plan);
+  const v = rawOptionValue(plan, q, key);
+  return AT_LEAST_ONE.has(key) ? Math.max(1, v) : v;
+}
+
+function rawOptionValue(plan: PricingPlan, q: QuoteData | undefined, key: string): number {
   const chosen = planChoices(plan)[key];
   if (chosen !== undefined) return chosen;
   const fromQuote = q?.options?.[key];
@@ -309,10 +349,10 @@ const isCurrentCard = (plan: PricingPlan) =>
 
 const cards = computed(() => {
   const count = periodCount.value;
-  const many = shownPlans.value.length > 1;
-  return shownPlans.value.map((plan) => {
-    const chosen = periodOf(plan, count)!;
-    const q = quotes.value[quoteKey(plan.id, count)];
+  const many = cardPlans.value.length > 1;
+  return cardPlans.value.map((plan) => {
+    const chosen = periodOf(plan, count);
+    const q = chosen ? quotes.value[quoteKey(plan.id, count)] : undefined;
     const monthly = quotes.value[quoteKey(plan.id, 1)];
     const months = count * (plan.count || 1);
     const perInterval = q ? q.amount / months : 0;
@@ -321,6 +361,7 @@ const cards = computed(() => {
     return {
       plan,
       level,
+      available: !!chosen,
       quote: q,
       title: planName(plan.name),
       popular: many && level === POPULAR_LEVEL,
@@ -330,7 +371,7 @@ const cards = computed(() => {
       price: q ? money(perInterval) : "",
       billed: q && count > 1 ? billedText(count, money(q.amount)) : q ? billedText(1, "") : "",
       perPlayer: q && seats.value > 1 ? t("$vuetify.plans.perPlayer", money(perInterval / seats.value)) : "",
-      strike: q && chosen.discount_percent > 0 && monthly ? money(monthly.amount / (plan.count || 1)) : "",
+      strike: q && chosen && chosen.discount_percent > 0 && monthly ? money(monthly.amount / (plan.count || 1)) : "",
       facts: [
         ...FACTS.map((f) => ({ ...f, value: optionValue(plan, q, f.key), option: editable(plan, f.key) })),
         ...shownOptions(plan)
@@ -344,6 +385,7 @@ const cards = computed(() => {
       ]
         .filter((f) => f.value > 0 || f.option || f.key === "max_active_titles")
         .concat(CHECK_FACTS)
+        .concat([vipFact(level)])
         .concat(level === 3 ? SOON_FACTS : []),
     };
   });
@@ -380,7 +422,7 @@ function optionValueText(option: string, value: number): string {
 const noPlan = computed(() => ["none", "expired"].includes(planAccess.status.value));
 /** What Free has (every plan has them too) and what it needs a plan for. */
 const FREE_INCLUDED = ["bypass", "splitTunnel", "bandwidthControl"];
-const FREE_MISSING = ["routing", "disconnect", "packetLoss", "geofence", "levels", "multiInternet"];
+const FREE_MISSING = ["routing", "disconnect", "packetLoss", "geofence", "levels", "multiInternet", "vipRelays"];
 /** Checkmark facts every plan has. */
 const CHECKS = new Set(["disconnect", "bypass", "splitTunnel", "bandwidthControl", "packetLoss", "geofence"]);
 /** Checkmark facts with an explaining tooltip. */
@@ -389,6 +431,11 @@ const FACT_INFO: Record<string, string> = {
   packetLoss: "$vuetify.plans.packetLossInfo",
   geofence: "$vuetify.plans.geofenceInfo",
 };
+/** A fact's tooltip; the route level's is that level's own description. */
+function factInfo(key: string, level: number): string {
+  if (key === "max_hops") return t(`$vuetify.plans.levelInfo.body${level}`);
+  return FACT_INFO[key] ? t(FACT_INFO[key]) : "";
+}
 
 function stepOf(o: PricingOption) {
   return o.step || 1;
@@ -611,7 +658,7 @@ if (!pricing.value) void loadPlans();
           <div class="plan-bar">
             <div class="lz-tabs" role="radiogroup" :aria-label="t('$vuetify.plans.title')">
               <button
-                v-for="n in teamSizes"
+                v-for="n in namedSizes"
                 :key="n"
                 type="button"
                 role="radio"
@@ -622,6 +669,41 @@ if (!pricing.value) void loadPlans();
               >
                 {{ teamName(n) }}
               </button>
+              <button
+                v-if="clanSizes.length"
+                type="button"
+                role="radio"
+                class="lz-tab"
+                :class="{ 'lz-tab--active': clanActive }"
+                :aria-checked="clanActive"
+                @click="pickClan"
+              >
+                {{ t("$vuetify.plans.names.clan") }}
+              </button>
+            </div>
+            <div
+              v-if="clanActive"
+              class="stepper"
+            >
+              <v-btn
+                icon="mdi-minus"
+                size="x-small"
+                variant="tonal"
+                density="comfortable"
+                :disabled="seats <= clanSizes[0]!"
+                @click="stepClan(-1)"
+              />
+              <span class="text-body-2 font-weight-medium clan-count">
+                {{ teamName(seats) }}
+              </span>
+              <v-btn
+                icon="mdi-plus"
+                size="x-small"
+                variant="tonal"
+                density="comfortable"
+                :disabled="seats >= clanSizes[clanSizes.length - 1]!"
+                @click="stepClan(1)"
+              />
             </div>
             <v-btn
               v-if="differsFromDefaults"
@@ -682,7 +764,13 @@ if (!pricing.value) void loadPlans();
                 <div class="text-body-2 text-medium-emphasis">{{ t(`$vuetify.plans.levelInfo.short${col.level}`) }}</div>
               </div>
 
-              <v-skeleton-loader v-if="quoting || !col.quote" type="heading, text" class="bg-transparent price-skeleton" />
+              <div
+                v-if="!col.available"
+                class="price-skeleton d-flex align-center text-body-2 text-medium-emphasis"
+              >
+                {{ t("$vuetify.plans.periodUnavailable", periodTitle(periodCount)) }}
+              </div>
+              <v-skeleton-loader v-else-if="quoting || !col.quote" type="heading, text" class="bg-transparent price-skeleton" />
               <div v-else class="d-flex flex-column">
                 <span v-if="col.strike" class="text-body-2 text-medium-emphasis text-decoration-line-through">
                   {{ col.strike }} {{ perLabel() }}
@@ -721,7 +809,7 @@ if (!pricing.value) void loadPlans();
                 color="success"
                 :variant="col.popular || col.current ? 'flat' : 'outlined'"
                 prepend-icon="mdi-cart-outline"
-                :disabled="quoting || !col.quote"
+                :disabled="!col.available || quoting || !col.quote"
                 @click="buy(col.plan)"
               >
                 {{ col.buyLabel }}
@@ -732,18 +820,35 @@ if (!pricing.value) void loadPlans();
               <!-- What it includes; what can be changed has its control on the row -->
               <ul class="level-card__facts">
                 <li v-for="fact in col.facts" :key="fact.key">
-                  <v-icon :icon="fact.icon" size="16" :color="CHECKS.has(fact.key) ? 'success' : undefined" />
-                  <span class="flex-grow-1 min-w-0">
+                  <v-icon
+                    :icon="fact.icon"
+                    size="16"
+                    :color="lacks(fact.key, col.level) ? 'error' : CHECKS.has(fact.key) || fact.key === VIP_KEY ? 'success' : undefined"
+                  />
+                  <span class="flex-grow-1 min-w-0" :class="{ 'text-medium-emphasis': lacks(fact.key, col.level) }">
                     {{ SOON.has(fact.key) ? t(`$vuetify.plans.facts.${fact.key}`) : factText(fact.key, fact.value) }}
-                    <v-chip v-if="SOON.has(fact.key)" size="x-small" variant="tonal" class="ms-1">
+                    <v-chip v-if="SOON.has(fact.key) && !lacks(fact.key, col.level)" size="x-small" variant="tonal" class="ms-1">
                       {{ t("$vuetify.plans.soon") }}
                     </v-chip>
-                    <v-tooltip v-if="FACT_INFO[fact.key]" :text="t(FACT_INFO[fact.key]!)" location="top" max-width="300">
+                    <v-tooltip v-if="factInfo(fact.key, col.level)" :text="factInfo(fact.key, col.level)" location="top" max-width="300">
                       <template #activator="{ props: tip }">
                         <v-icon v-bind="tip" icon="mdi-information-outline" size="14" class="text-medium-emphasis ms-1" />
                       </template>
                     </v-tooltip>
                   </span>
+                  <!-- The level as on the route level meter: a bar per level,
+                       filled in its own colour up to this plan's. -->
+                  <div
+                    v-if="fact.key === 'max_hops'"
+                    class="level-mini"
+                    aria-hidden="true"
+                  >
+                    <span
+                      v-for="l in 3"
+                      :key="l"
+                      :class="[`level-mini__bar--l${l}`, { 'level-mini__bar--on': l <= col.level }]"
+                    />
+                  </div>
                   <template v-if="fact.option">
                     <v-btn-toggle
                       v-if="fact.option.type === 'choices'"
@@ -818,7 +923,11 @@ if (!pricing.value) void loadPlans();
                 <span>{{ t(`$vuetify.plans.facts.${item}`) }}</span>
               </li>
               <li v-for="item in FREE_MISSING" :key="item">
-                <v-icon icon="mdi-close-circle-outline" size="16" />
+                <v-icon
+                  icon="mdi-close-circle-outline"
+                  size="16"
+                  :color="item === VIP_KEY ? 'error' : undefined"
+                />
                 <span>{{ t(`$vuetify.plans.free.items.${item}`) }}</span>
               </li>
             </ul>
@@ -1056,6 +1165,40 @@ if (!pricing.value) void loadPlans();
 
 .price-skeleton {
   min-height: 92px;
+}
+
+.level-mini {
+  display: flex;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.level-mini span {
+  width: 16px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(var(--v-theme-on-surface), 0.12);
+}
+
+.level-mini__bar--l1 {
+  --route-level-color: var(--v-theme-success);
+}
+
+.level-mini__bar--l2 {
+  --route-level-color: var(--v-theme-info);
+}
+
+.level-mini__bar--l3 {
+  --route-level-color: 179, 136, 255;
+}
+
+.level-mini span.level-mini__bar--on {
+  background: rgb(var(--route-level-color));
+}
+
+.clan-count {
+  min-width: 9ch;
+  text-align: center;
 }
 
 .stepper__value {

@@ -422,7 +422,7 @@ async function confirmExit(restart: boolean) {
       <v-list-item
         :to="{ name: 'monitoring' }"
         :title="t('$vuetify.navigation.monitoring')"
-        prepend-icon="mdi-chart-line"
+        prepend-icon="mdi-router-network"
         rounded="xl"
         density="compact"
         @contextmenu="openRoutingMenu"

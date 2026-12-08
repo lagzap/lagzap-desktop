@@ -16,6 +16,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - You can ping your own IP address (IPv4 or IPv6) as the internet ping target.
 - Right-click Internet Routing in the sidebar to Optimize or open Bandwidth Control.
 - If LagZap can't start your session, a notice at the top says your games aren't being routed, and it keeps retrying on its own.
+- Plans: a Clan option for teams of 5 or more, where you pick the number of players.
+- Plans: each plan shows its routing level (Basic, Advanced or Ultimate) in that level's colour. Premium relay servers are coming soon on Ultimate.
 
 ### Changed
 - Internet Status and Multi Internet are now one page, Internet Routing.
@@ -33,6 +35,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Profile settings is wider, shows profiles as tabs and uses chips instead of switches, with calmer colours.
 - Time ranges on charts (1m, 5m…) are small chips.
 - Popups and menus no longer have the neon border.
+- Plans: a plan that isn't sold for the billing period you picked still shows, with Buy turned off.
+- Popups and menus have a thin, subtle edge, so it's clear where they end.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.

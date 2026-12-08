@@ -4,6 +4,7 @@ import { useDisplay, useLocale } from "vuetify";
 import NavigationDrawer from "~/components/layout/NavigationDrawer.vue";
 import TicketChatPopup from "~/components/tickets/TicketChatPopup.vue";
 import InterfaceOptimizePanel from "~/components/layout/InterfaceOptimizePanel.vue";
+import OptimizeIfaceRow from "~/components/layout/OptimizeIfaceRow.vue";
 import GamerTagGate from "~/components/account/GamerTagGate.vue";
 import TeamInvitePopup from "~/components/team/TeamInvitePopup.vue";
 import ActiveTitleLimit from "~/components/title/ActiveTitleLimit.vue";
@@ -154,8 +155,11 @@ const globalProgress = computed(() => {
   return 0;
 });
 
-/** No percentage yet: the bars spin. */
-const progressUnknown = computed(() => checkingInternet.value || findingBestPaths.value);
+/** What the popup shows: as on the start screen, it always inches forward
+ * (real progress only raises it) and reaches 100 only when the run is done,
+ * so it never spins without a number or sits still between updates. */
+const realOptimizePct = computed(() => (optimize.value?.is_complete ? 100 : Math.min(99, globalProgress.value)));
+const shownProgress = usePsychoProgress(realOptimizePct, showOptimizePanel);
 
 const phaseLabel = computed(() => {
   if (checkingInternet.value) {
@@ -228,21 +232,15 @@ function expandOptimize() {
           size="18"
           width="2"
           color="on-surface"
-          :model-value="progressUnknown ? undefined : globalProgress"
-          :indeterminate="progressUnknown"
+          :model-value="shownProgress"
         />
-        <template v-if="progressUnknown">
-          {{ phaseLabel }}
-        </template>
-        <template v-else>
-          {{
-            t(
-              "$vuetify.routeAnalysis.fabProgress",
-              Math.round(globalProgress),
-              phaseLabel
-            )
-          }}
-        </template>
+        {{
+          t(
+            "$vuetify.routeAnalysis.fabProgress",
+            localDigits(Math.floor(shownProgress)),
+            phaseLabel
+          )
+        }}
       </v-btn>
 
       <v-card
@@ -268,10 +266,8 @@ function expandOptimize() {
               {{ phaseLabel }}
             </div>
           </div>
-          <span
-            v-if="!progressUnknown"
-            class="optimize-panel__pct lz-num">
-            {{ localDigits(Math.round(globalProgress)) }}%
+          <span class="optimize-panel__pct lz-num">
+            {{ localDigits(Math.floor(shownProgress)) }}%
           </span>
           <v-btn
             icon="mdi-window-minimize"
@@ -289,8 +285,7 @@ function expandOptimize() {
             bg-opacity="0.12"
             height="4"
             rounded
-            :indeterminate="progressUnknown"
-            :model-value="globalProgress"
+            :model-value="shownProgress"
           />
 
           <div class="optimize-steps">
@@ -323,31 +318,12 @@ function expandOptimize() {
           <div
             v-if="interfaceRows.length"
             class="optimize-ifaces">
-            <div
+            <OptimizeIfaceRow
               v-for="iface in interfaceRows"
               :key="iface.name"
-              class="optimize-ifaces__row">
-              <div class="d-flex align-center ga-2 mb-1">
-                <v-icon
-                  :icon="iface.phase === 'done' ? 'mdi-check' : 'mdi-lan'"
-                  :color="iface.phase === 'done' ? 'success' : undefined"
-                  size="16"
-                  class="optimize-ifaces__icon" />
-                <span class="text-body-2 text-truncate flex-grow-1">
-                  {{ iface.name || t("$vuetify.routeAnalysis.defaultInterface") }}
-                </span>
-                <span class="text-caption text-medium-emphasis lz-num">
-                  {{ localDigits(Math.round(iface.progress ?? 0)) }}%
-                </span>
-              </div>
-              <v-progress-linear
-                :color="iface.phase === 'done' ? 'success' : 'on-surface'"
-                bg-opacity="0.1"
-                height="3"
-                rounded
-                :model-value="iface.progress ?? 0"
-              />
-            </div>
+              :iface="iface"
+              :running="showOptimizePanel"
+            />
           </div>
         </div>
       </v-card>
