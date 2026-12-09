@@ -13,13 +13,16 @@ const props = withDefaults(
     name: string;
     /** The main card: a regular icon button beside Settings. */
     regular?: boolean;
+    /** No button: the dialog only, opened through v-model:open (the main
+     * card's speeds). */
+    bare?: boolean;
   }>(),
-  { regular: false },
+  { regular: false, bare: false },
 );
 
 const { t } = useLocale();
 const store = useStore();
-const open = ref(false);
+const open = defineModel<boolean>("open", { default: false });
 // Bandwidth Control's "Through LagZap" asked for this profile's cap.
 const titleMenu = useTitleMenu();
 onMounted(() => {
@@ -53,7 +56,11 @@ const tip = computed(() => {
 </script>
 
 <template>
-  <v-tooltip :text="tip" location="top" open-delay="300">
+  <v-tooltip
+    v-if="!bare"
+    :text="tip"
+    location="top"
+    open-delay="300">
     <template #activator="{ props: tipProps }">
       <!-- The main card, capped: the cap itself, plain, no color. -->
       <v-btn

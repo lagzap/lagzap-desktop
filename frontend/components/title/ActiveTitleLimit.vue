@@ -61,11 +61,11 @@ const trimmedOpen = computed({
     if (!value) store.titlesTrimmed = null;
   },
 });
+const trimmedIds = computed(() => store.titlesTrimmed?.titles ?? []);
 const trimmedText = computed(() => {
   const trimmed = store.titlesTrimmed;
   if (!trimmed) return "";
-  const separator = locale.current.value === "fa" ? "، " : ", ";
-  return t("$vuetify.titleLimit.trimmed", localDigits(trimmed.limit), trimmed.titles.map(nameOf).join(separator));
+  return t("$vuetify.titleLimit.trimmedBody", localDigits(trimmed.limit), localDigits(trimmed.titles.length));
 });
 </script>
 
@@ -101,13 +101,43 @@ const trimmedText = computed(() => {
     </v-card>
   </v-dialog>
 
-  <v-snackbar v-model="trimmedOpen" :timeout="-1" location="bottom" multi-line>
-    {{ trimmedText }}
-    <template #actions>
-      <v-btn variant="text" color="amber" @click="upgrade(store.titlesTrimmed?.limit ?? 0)">
-        {{ t("$vuetify.titleLimit.upgrade") }}
-      </v-btn>
-      <v-btn variant="text" @click="trimmedOpen = false">{{ t("$vuetify.titleLimit.close") }}</v-btn>
-    </template>
-  </v-snackbar>
+  <!-- The limit dropped: which apps were turned off, as a short list. -->
+  <v-dialog v-model="trimmedOpen" max-width="440">
+    <v-card rounded="xl" class="pa-2">
+      <v-card-title class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.titleLimit.trimmedTitle") }}</v-card-title>
+      <v-card-text class="d-flex flex-column ga-3">
+        <div class="text-body-2">{{ trimmedText }}</div>
+        <div class="trimmed-list">
+          <div v-for="id in trimmedIds" :key="id" class="trimmed-list__item">
+            <TitleAvatar :size="24" :image="titleById(id)?.icon_url" />
+            <span class="text-body-2 text-truncate">{{ nameOf(id) }}</span>
+          </div>
+        </div>
+      </v-card-text>
+      <v-card-actions class="flex-wrap ga-2">
+        <v-btn variant="text" @click="trimmedOpen = false">{{ t("$vuetify.titleLimit.close") }}</v-btn>
+        <v-spacer />
+        <v-btn variant="tonal" color="amber" prepend-icon="mdi-cart-outline" @click="upgrade(store.titlesTrimmed?.limit ?? 0)">
+          {{ t("$vuetify.titleLimit.upgrade") }}
+        </v-btn>
+      </v-card-actions>
+    </v-card>
+  </v-dialog>
 </template>
+
+<style scoped>
+.trimmed-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  max-height: 232px;
+  overflow-y: auto;
+}
+
+.trimmed-list__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+</style>

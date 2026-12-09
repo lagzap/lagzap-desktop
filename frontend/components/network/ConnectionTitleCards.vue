@@ -32,7 +32,9 @@ const titleMenu = useTitleMenu();
  * page opens and again every minute, so the order holds still in between. */
 const USAGE_REFRESH_MS = 60_000;
 const usageRank = shallowRef(new Map<string, number>());
+let rankedWithUsage = false;
 function refreshUsageRank() {
+  rankedWithUsage = props.usage.size > 0;
   const titles = [...(store.titles ?? [])];
   titles.sort(
     (a, b) =>
@@ -43,11 +45,22 @@ function refreshUsageRank() {
 }
 const rankOf = (title: Title) => usageRank.value.get(title.id) ?? Number.MAX_SAFE_INTEGER;
 let usageTimer: ReturnType<typeof setInterval> | undefined;
+// Ranked before the first paint, and once more when the first connections
+// arrive, so cards never reshuffle after the page shows.
+refreshUsageRank();
+watch(
+  () => [props.usage.size, store.titles?.length ?? 0],
+  () => {
+    if (!rankedWithUsage || usageRank.value.size === 0) refreshUsageRank();
+  },
+);
 onMounted(() => {
-  refreshUsageRank();
   usageTimer = setInterval(refreshUsageRank, USAGE_REFRESH_MS);
 });
-onUnmounted(() => clearInterval(usageTimer));
+onUnmounted(() => {
+  clearInterval(usageTimer);
+  clearTimeout(growTimer);
+});
 
 /** Favorites (pinned), then Active: the other apps and games that are on or
  * have connections, most used first, with + to turn one more on. */
@@ -82,7 +95,13 @@ function shown(section: { key: string; titles: Title[] }) {
   return { titles: open ? [...visible, ...hidden] : visible, hidden, more: !open, open };
 }
 const views = computed(() => sections.value.map((section) => ({ ...section, view: shown(section) })));
+// Cards grow in only when "Show more" opens a section, never as the page loads.
+const growing = ref(false);
+let growTimer: ReturnType<typeof setTimeout> | undefined;
 function setExpanded(key: string, open: boolean) {
+  growing.value = true;
+  clearTimeout(growTimer);
+  growTimer = setTimeout(() => (growing.value = false), 400);
   const next = new Set(expanded.value);
   if (open) next.add(key);
   else next.delete(key);
@@ -105,7 +124,7 @@ function open(title: Title, event?: Event) {
   <template v-for="section in views" :key="section.key">
     <div class="ctc__head text-subtitle-2 text-medium-emphasis">{{ section.label }}</div>
     <v-row dense class="ctc">
-      <TransitionGroup name="ctc-grow">
+      <TransitionGroup :name="growing ? 'ctc-grow' : ''">
       <v-col
         v-for="title in section.view.titles"
         :key="title.id"

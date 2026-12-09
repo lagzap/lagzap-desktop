@@ -12,7 +12,7 @@ import LinkQualityIndicator from "~/components/title/LinkQualityIndicator.vue";
 import { useStore } from "@/stores";
 import type { Profile } from "~/bindings/github.com/lagzap/zap/data";
 import ProfileRouteSettings from "~/components/title/ProfileRouteSettings.vue";
-import ProfileRegionSelection from "~/components/title/ProfileRegionSelection.vue";
+import { onInternetsRequest, useInternetsFlash } from "~/composables/useInternetsMenu";
 import WireGuardHint from "~/components/title/WireGuardHint.vue";
 import ProfileActivityChip from "~/components/title/ProfileActivityChip.vue";
 import ProfileEstimatedPing from "~/components/title/ProfileEstimatedPing.vue";
@@ -176,7 +176,7 @@ const isGameMultiProfile = computed(() => {
 });
 
 const store = useStore();
-const { profileLocked, profileUnavailable, canUpgrade, openUpgrade, admin, limits: planLimits } = usePlanAccess();
+const { profileLocked, profileUnavailable, canUpgrade, openUpgrade, admin, basicRouteLevel } = usePlanAccess();
 
 /** Admins only: when the profile last changed. */
 const profileUpdatedText = computed(() => {
@@ -224,7 +224,7 @@ const canFixLag = computed(() => !!diagram.value?.show && !diagram.value?.idle);
  * routes never change on their own, so the card offers the fix itself. */
 const realtimeOff = computed(
   () =>
-    (!admin.value && planLimits.value?.max_hops === 1) ||
+    basicRouteLevel.value ||
     settings.value.realtimeOptimization === false
 );
 const showFindBetterRoute = computed(() => realtimeOff.value && canFixLag.value);
@@ -286,7 +286,7 @@ useResizeObserver(descText, () => {
   const el = descText.value;
   if (el && !descOpen.value) descCut.value = el.scrollWidth > el.clientWidth + 1;
 });
-/** Region picking: the "Server" label goes with ProfileRegionSelection's button. */
+/** Region picking: its Location opens the page's full-screen picker. */
 const hasRegionSelection = computed(
   () =>
     props.profile.route_action == "route" &&
@@ -337,7 +337,9 @@ const routesSet = computed(() => routeCounts.value.total);
 
 /** Simple view: route settings open from the ⋮ menu, at its button. */
 const settingsOpen = ref(false);
-const regionOpen = ref(false);
+/** The main card's download cap, opened from its speeds. */
+const capOpen = ref(false);
+const canCap = computed(() => !!props.pingTitle && isDownloadProfile.value && !unavailable.value);
 const menuOpen = ref(false);
 const quickOpen = ref(false);
 const qualityOpen = ref(false);
@@ -355,8 +357,17 @@ onMounted(() => {
   if (!props.featured) return;
   const id = props.profile.title_id;
   if (titleMenu.take(id, "settings")) setTimeout(() => (settingsOpen.value = true), 150);
-  else if (hasRegionSelection.value && titleMenu.take(id, "location")) setTimeout(() => (regionOpen.value = true), 150);
 });
+// A note's cog or a tip's Set up: its Settings, the internets flashing. The
+// page's own Settings takes it first when it shows this profile.
+const { on: internetsHighlight, flash: flashInternets } = useInternetsFlash();
+onInternetsRequest(
+  () => (unavailable.value ? [] : [props.profile.id]),
+  () => {
+    settingsOpen.value = true;
+    flashInternets();
+  },
+);
 const moreBtn = ref<{ $el: Element } | null>(null);
 
 /** Simple view: what the profile does in plain words when it has no
@@ -570,14 +581,23 @@ const routeSettingsText = computed(() => {
         <slot name="above" />
         <template v-if="active && !direct">
           <BigPing v-if="isGameProfile ? hasPing : !isHighTrafficProfile && hasPing" />
-          <div v-else-if="isHighTrafficProfile" class="profile-bigstat">
+          <!-- Its speeds; with a download cap to set, a click opens it. -->
+          <component
+            :is="canCap ? 'button' : 'div'"
+            v-else-if="isHighTrafficProfile"
+            :type="canCap ? 'button' : undefined"
+            class="profile-bigstat"
+            :class="{ 'profile-bigstat--click': canCap }"
+            :disabled="canCap && !store.appReady"
+            @click="canCap && (capOpen = true)"
+          >
             <span class="profile-bigstat__value">
               <v-icon icon="mdi-arrow-down" size="24" />{{ formatSpeed(downloadSpeed) }}
             </span>
             <span class="profile-bigstat__sub">
               <v-icon icon="mdi-arrow-up" size="14" />{{ formatSpeed(uploadSpeed) }}
             </span>
-          </div>
+          </component>
           <div v-else-if="!isGameProfile" class="profile-bigstat">
             <!-- Green while its traffic goes through LagZap. -->
             <span class="profile-bigstat__value" :class="connected ? 'text-success' : 'text-medium-emphasis'">
@@ -696,7 +716,7 @@ const routeSettingsText = computed(() => {
         :subject="t('$vuetify.tickets.reportSubject', store.localized(props.profile.name))"
       />
       <!-- Not the game's card: its location, a quick pick on hover. The ⋮
-           menu's Location opens the full selector. -->
+           menu's Location opens the page's full-screen picker. -->
       <v-scale-transition origin="center right">
         <span
           v-if="!row && !featured && hasRegionSelection && !unavailable"
@@ -705,7 +725,7 @@ const routeSettingsText = computed(() => {
         >
           <QuickLocation
             :profile="props.profile"
-            @more="regionOpen = true"
+            @more="emit('pickLocation')"
             @open="quickOpen = $event"
           />
         </span>
@@ -745,15 +765,6 @@ const routeSettingsText = computed(() => {
       <!-- Connection quality: a plain summary, every route's numbers under
            Show details. From ⋮ or the line under the ping. -->
       <LinkQualityIndicator v-if="profileChart?.link" v-model:open="qualityOpen" :link="profileChart.link" />
-      <!-- This profile's own location (the full selector), opened from the
-           ⋮ menu. -->
-      <ProfileRegionSelection
-        v-if="hasRegionSelection && !unavailable"
-        v-model:open="regionOpen"
-        bare
-        :target="moreBtn?.$el ?? null"
-        :profile="props.profile"
-      />
       <!-- Its route settings, opened from the ⋮ menu. -->
       <ProfileRouteSettings
         v-if="!unavailable"
@@ -761,17 +772,18 @@ const routeSettingsText = computed(() => {
         bare
         :target="moreBtn?.$el ?? null"
         :profile="props.profile"
+        :highlight="internetsHighlight"
       />
       <!-- The rarer actions: rate the session, report a problem, the
            admins' console. -->
       <!-- The main card showing a launcher or downloads: its download cap,
-           beside the data used. -->
+           opened from its speeds. -->
       <ProfileCapButton
         v-if="pingTitle && isDownloadProfile && !unavailable"
+        v-model:open="capOpen"
         :profile-id="props.profile.id"
         :name="store.localized(props.profile.name)"
-        regular
-        class="me-1"
+        bare
       />
       <!-- The data used: a green chip beside ⋮ (click: its traffic). -->
       <span
@@ -877,7 +889,7 @@ const routeSettingsText = computed(() => {
             v-if="hasRegionSelection && !unavailable && !pingTitle"
             prepend-icon="mdi-map-marker-outline"
             :title="t('$vuetify.title.profile.location')"
-            @click="row ? emit('pickLocation') : (regionOpen = true)"
+            @click="emit('pickLocation')"
           />
           <v-list-item
             v-if="!unavailable && !pingTitle && !row"
@@ -958,7 +970,7 @@ const routeSettingsText = computed(() => {
     </div>
     <!-- The main card: where its traffic goes out (load balancing over its
          internets, or one picked internet), full width. -->
-    <div v-if="pingTitle && active" class="profile-hint-wrap">
+    <div v-if="pingTitle && active" class="profile-hint-wrap profile-hint-wrap--note">
       <LoadBalanceNote :profile="props.profile" />
     </div>
     <!-- A game on one route: multipath is off, above the hint. -->
@@ -1104,6 +1116,12 @@ const routeSettingsText = computed(() => {
 
 .profile-hint-wrap {
   padding: 0 0 12px;
+}
+
+/* Where its traffic goes: a line above it, apart from the card's top. */
+.profile-hint-wrap--note {
+  padding-top: 12px;
+  border-top: thin solid rgba(var(--v-theme-on-surface), 0.08);
 }
 
 /* Nothing to say: no empty gap. */
@@ -1362,6 +1380,14 @@ const routeSettingsText = computed(() => {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+
+/* Its speeds open the download cap: plain text, only the cursor says so. */
+.profile-bigstat--click {
+  padding: 0;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 .profile-bigstat__value {

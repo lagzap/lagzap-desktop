@@ -2,11 +2,13 @@
 import { useLocale, useTheme } from "vuetify";
 import Sparkline from "~/components/network/monitor/Sparkline.vue";
 import { pingColor, qualityColor } from "~/composables/useNetworkMonitor";
-import { MAX_ROUTES } from "~/composables/routeCountUtils";
+import { splitRouteCap, routeStepMax, roomFor } from "~/composables/routeCountUtils";
+import { localDigits } from "~/utils/localeFormat";
 import { useHumanSpeed } from "~/composables/helper";
 
 import PlanLock from "~/components/plan/PlanLock.vue";
 import OptionRow from "~/components/common/OptionRow.vue";
+import RouteStepper from "~/components/common/RouteStepper.vue";
 import type { NetworkInterfaceMonitor } from "~/bindings/github.com/lagzap/lagzap/adapter";
 
 /** One adapter on the Internet page: its ping, score, traffic and the roles
@@ -42,7 +44,8 @@ const props = defineProps<{
   /** How many internets a plan must combine to unlock this one. */
   unlockInternets?: number;
   /** The plan's route limit for the inputs. */
-  routeMax?: number;
+  /** The plan's route limit, TCP and UDP together (0: none). */
+  routeCap?: number;
   /** The only internet: no games slider, load balancing or more settings. */
   single?: boolean;
 }>();
@@ -110,9 +113,9 @@ const shownPing = computed(() => {
   return hoverIdx.value == null ? 0 : Math.max(0, p.points?.[hoverIdx.value] ?? 0);
 });
 
-// More settings (route counts, traffic limit) fold behind the round chevron
-// at the card's bottom.
-// More settings: the page opens and closes every card together.
+// The options (games slider, load balancing, route counts, metered) fold
+// behind the chevron on the card's bottom; the page opens and closes every
+// card together.
 const expanded = defineModel<boolean>("expanded", { default: false });
 
 const KIND_ICON: Record<string, string> = {
@@ -130,6 +133,32 @@ const ispTip = computed(() => {
 });
 
 const P = "$vuetify.settings.multiInternetPage";
+
+// A stepper per transport, like the page's; no number of its own = the page's.
+const routeSteps = computed(() => {
+  const r = props.routes;
+  if (!r) return [];
+  const cap = props.routeCap ?? 0;
+  const split = splitRouteCap(r.tcp ?? r.tcpDefault, r.udp ?? r.udpDefault, cap);
+  return [
+    {
+      key: "tcp", label: t(`${P}.tcp`), custom: r.tcp, value: split.tcp, max: routeStepMax(cap),
+      set: (v: number | null) => {
+        const udp = roomFor(v, split.udp, cap);
+        if (udp !== null) emit("setUdp", udp);
+        emit("setTcp", v);
+      },
+    },
+    {
+      key: "udp", label: t(`${P}.udp`), custom: r.udp, value: split.udp, max: routeStepMax(cap),
+      set: (v: number | null) => {
+        const tcp = roomFor(v, split.tcp, cap);
+        if (tcp !== null) emit("setTcp", tcp);
+        emit("setUdp", v);
+      },
+    },
+  ];
+});
 
 /** Games and calls: 0 Off, 1 Standby (Backup), 2 Used (Multi Internet). */
 const gamesStep = computed(() => (props.inMulti ? 2 : props.inBackup ? 1 : 0));
@@ -327,99 +356,70 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
           />
         </template>
 
-        <div
-          v-if="!single"
-          class="adapter-card__modes mt-3">
-          <div class="adapter-card__mode">
-            <span class="adapter-card__mode-label">
-              {{ t(`${P}.cardGames`) }}
-            </span>
-            <v-tooltip
-              :text="t(`${P}.cardMainLocked`)"
-              :disabled="!(gamesDisabled && isDefault)"
-              location="top"
-              open-delay="200">
-              <template #activator="{ props: tip }">
-                <div v-bind="tip">
-                  <v-slider
-                    :model-value="gamesStep"
-                    :min="0"
-                    :max="2"
-                    :step="1"
-                    :disabled="gamesDisabled"
-                    :ticks="gamesTicks"
-                    show-ticks="always"
-                    tick-size="3"
-                    track-size="2"
-                    color="on-surface"
-                    thumb-size="14"
-                    hide-details
-                    density="compact"
-                    class="adapter-card__slider"
-                    @update:model-value="setGames(Number($event))" />
-                </div>
-              </template>
-            </v-tooltip>
-          </div>
-          <div
-            v-if="!single"
-            class="adapter-card__option mt-2">
-            <OptionRow
-              :label="t(`${P}.cardLoadBalance`)"
-              :hint="t(`${P}.cardDownloads`)">
-              <v-switch
-                :model-value="downloadsOn"
-                :disabled="downloadsLocked"
-                :aria-label="t(`${P}.cardLoadBalance`)"
-                density="compact"
-                hide-details
-                inset
-                @update:model-value="setDownloads" />
-            </OptionRow>
-          </div>
-        </div>
-
         <v-expand-transition>
           <div
             v-if="expanded && !single"
             class="adapter-card__more">
-            <div
-              v-if="routes"
-              class="adapter-card__routes">
-              <v-number-input
-                :model-value="routes.tcp"
-                :label="t('$vuetify.settings.multiInternetPage.tcp')"
-                :placeholder="String(routes.tcpDefault)"
-                :min="0"
-                :max="routeMax ?? MAX_ROUTES"
-                persistent-placeholder
-                control-variant="split"
-                variant="outlined"
-                density="compact"
-                hide-details
-                clearable
-                inset
-                @update:model-value="emit('setTcp', $event)"
-              />
-              <v-number-input
-                :model-value="routes.udp"
-                :label="t('$vuetify.settings.multiInternetPage.udp')"
-                :placeholder="String(routes.udpDefault)"
-                :min="0"
-                :max="routeMax ?? MAX_ROUTES"
-                persistent-placeholder
-                control-variant="split"
-                variant="outlined"
-                density="compact"
-                hide-details
-                clearable
-                inset
-                @update:model-value="emit('setUdp', $event)"
-              />
-            </div>
-            <div
-              class="adapter-card__option mt-3"
-              :class="{ 'adapter-card__option--on': metered }">
+            <div class="lz-panel adapter-card__panel">
+              <template v-if="routes">
+                <div class="adapter-card__routes">
+                  <RouteStepper
+                    v-for="step in routeSteps"
+                    :key="step.key"
+                    :label="step.label"
+                    :value="step.value"
+                    :custom="step.custom !== null"
+                    :max="step.max"
+                    @update="step.set($event)"
+                    @reset="step.set(null)" />
+                </div>
+                <v-divider />
+              </template>
+              <div class="adapter-card__mode">
+                <span class="text-body-2 font-weight-medium">
+                  {{ t(`${P}.cardGames`) }}
+                </span>
+                <v-tooltip
+                  :text="t(`${P}.cardMainLocked`)"
+                  :disabled="!(gamesDisabled && isDefault)"
+                  location="top"
+                  open-delay="200">
+                  <template #activator="{ props: tip }">
+                    <div v-bind="tip">
+                      <v-slider
+                        :model-value="gamesStep"
+                        :min="0"
+                        :max="2"
+                        :step="1"
+                        :disabled="gamesDisabled"
+                        :ticks="gamesTicks"
+                        show-ticks="always"
+                        tick-size="3"
+                        track-size="2"
+                        color="on-surface"
+                        thumb-size="14"
+                        hide-details
+                        density="compact"
+                        class="adapter-card__slider"
+                        @update:model-value="setGames(Number($event))" />
+                    </div>
+                  </template>
+                </v-tooltip>
+              </div>
+              <v-divider />
+              <OptionRow
+                :label="t(`${P}.cardLoadBalance`)"
+                :hint="t(`${P}.cardDownloads`)">
+                <v-switch
+                  :model-value="downloadsOn"
+                  :disabled="downloadsLocked"
+                  :aria-label="t(`${P}.cardLoadBalance`)"
+                  density="compact"
+                  hide-details
+                  inset
+                  @update:model-value="setDownloads" />
+              </OptionRow>
+              <v-divider />
               <OptionRow
                 :label="t('$vuetify.settings.multiInternetPage.markMetered')"
                 :hint="t('$vuetify.settings.multiInternetPage.meteredHint')">
@@ -439,7 +439,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
     <!-- On the bottom border, styled like the drag grip on the top one. -->
     <button
       v-if="!single"
-      v-tooltip="expanded ? t('$vuetify.settings.multiInternetPage.lessSettings') : t('$vuetify.settings.multiInternetPage.moreSettings')"
       type="button"
       class="adapter-card__toggle"
       :aria-expanded="expanded"
@@ -451,6 +450,9 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
         :class="{ 'adapter-card__chevron--up': expanded }">
         mdi-chevron-down
       </v-icon>
+      <span class="adapter-card__toggle-label">
+        {{ expanded ? t('$vuetify.settings.multiInternetPage.lessSettings') : t('$vuetify.settings.multiInternetPage.cardOptions') }}
+      </span>
     </button>
   </div>
 </template>
@@ -512,12 +514,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   align-items: center;
 }
 
-.adapter-card__modes {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .adapter-card__mode {
   display: flex;
   flex-direction: column;
@@ -525,35 +521,17 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   min-width: 0;
 }
 
-.adapter-card__mode-label {
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.adapter-card__switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.adapter-card__option {
-  padding: 10px 12px;
-  border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-radius: 10px;
-  background: transparent;
-  transition: border-color 0.15s, background 0.15s;
-}
-
-.adapter-card__option--on {
-  border-color: rgba(var(--v-theme-on-surface), 0.7);
-  background: rgba(var(--v-theme-on-surface), 0.06);
+/* The options box: the page's settings panel, a little tighter for a card. */
+.adapter-card__panel {
+  gap: 12px;
+  padding: 12px 14px;
 }
 
 .adapter-card__slider {
   margin-top: -4px;
+  margin-inline: 0;
   padding-top: 0;
-  padding-inline: 12px;
+  padding-inline: 0;
 }
 
 /* The bright colours below would hide a locked slider; dim it instead. */
@@ -591,16 +569,14 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 /* TCP and UDP side by side. */
 .adapter-card__routes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  gap: 8px;
-  padding-top: 20px;
-  min-width: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px 16px;
 }
 
 /* Folded settings sit at the bottom, level across cards. */
 .adapter-card__more {
   margin-top: auto;
+  padding-top: 12px;
 }
 
 .adapter-card-wrap {
@@ -637,6 +613,13 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 
 .adapter-card__chevron {
   transition: transform 200ms ease;
+}
+
+.adapter-card__toggle-label {
+  margin-inline-start: 2px;
+  font-size: 0.6875rem;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .adapter-card__chevron--up {

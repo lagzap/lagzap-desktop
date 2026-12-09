@@ -2,6 +2,7 @@
 import FlagImg from "~/components/common/FlagImg.vue";
 import ContinentIcon from "~/components/icons/ContinentIcon.vue";
 import ProfileCard from "~/components/title/ProfileCard.vue";
+import { onInternetsRequest, useInternetsFlash } from "~/composables/useInternetsMenu";
 import AdminLogDialog from "~/components/admin/AdminLogDialog.vue";
 import { useProfileConnectionStats } from "~/composables/useProfileConnectionStats";
 import { DropConnections, SelectProfileWireGuard } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
@@ -1096,6 +1097,17 @@ function openSettingsFor(p: Profile) {
   routeOpenFor.value = p.id;
   routeSettingsOpen.value = true;
 }
+// A note's cog or a tip's Set up: Settings on that profile, its internets
+// flashing.
+const { on: internetsHighlight, flash: flashInternets } = useInternetsFlash();
+onInternetsRequest(
+  () => routeProfiles.value.map((p) => p.id),
+  (id) => {
+    if (routeSettingsOpen.value) routeProfileId.value = id;
+    else openSettingsFor(routeProfiles.value.find((p) => p.id === id)!);
+    flashInternets();
+  },
+);
 const reportFor = ref<Profile | null>(null);
 const reportOpen = ref(false);
 const logFor = ref<Profile | null>(null);
@@ -1663,15 +1675,12 @@ watch(
             <!-- The switch keeps it open; picking a profile closes it. -->
             <v-menu v-model="cardMenuOpen" location="bottom start" :close-on-content-click="false">
               <template #activator="{ props: menuProps }">
-                <v-chip
+                <button
                   v-bind="menuProps"
-                  variant="text"
-                  color="on-surface"
-                  size="small"
-                  class="text-none px-2"
-                  append-icon="mdi-menu-down"
+                  type="button"
+                  class="card-pick-btn"
                 >
-                  <template v-if="!cardFollows" #prepend>
+                  <template v-if="!cardFollows">
                     <v-menu open-on-hover location="bottom" :open-delay="100" :close-delay="50">
                       <template #activator="{ props: hintProps }">
                         <v-icon v-bind="hintProps" icon="mdi-pin" size="16" class="me-1" />
@@ -1684,7 +1693,8 @@ watch(
                   </template>
                   <FlagImg v-if="places[shown.id]?.country" :country="places[shown.id]!.country" :height="12" class="me-2" />
                   {{ profileName(shown) }}
-                </v-chip>
+                  <v-icon icon="mdi-menu-down" size="18" />
+                </button>
               </template>
               <v-card min-width="380" max-width="460" class="card-pick pa-2">
                 <!-- Off once a profile is picked; on, the card goes to the
@@ -1850,6 +1860,7 @@ watch(
               :edits-title="routeProfile.id === primary.profile.id"
               :title-profile-id="primary.profile.id"
               :hide-adapter="!!routeBalance"
+              :highlight="internetsHighlight"
               title-scope
               @pick="routeProfileId = $event"
             >
@@ -1861,6 +1872,8 @@ watch(
                     :profile="routeBalance.profile"
                     :sel="routeBalance.sel"
                     :live="routeSettingsOpen"
+                    :highlight="internetsHighlight"
+                    flat
                     no-dedicated-ip
                   />
                 </div>
@@ -2154,12 +2167,27 @@ watch(
 }
 
 /* Load balancing in Settings: its own block, edge to edge. */
+/* Its card is flat with its own 12px margin: level with the rows below. */
 .route-balance {
-  margin-inline: -16px;
+  margin-inline: -12px;
 }
 
 .play-from__card-pick {
   margin-inline-start: 0;
+}
+
+/* The card's profile: plain text that opens its menu, in line with the
+   ping below. */
+.card-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 /* The card's profile menu: a card per profile. */

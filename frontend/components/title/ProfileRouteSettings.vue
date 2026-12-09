@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RouteStepper from "~/components/common/RouteStepper.vue";
 import { ref, computed, onMounted, watch } from "vue";
 import { useStore } from "@/stores";
 import { useLocale } from "vuetify";
@@ -44,6 +45,9 @@ const props = defineProps<{
   hideAdapter?: boolean;
   /** Of the chips, the game's main profile (its settings are the title's). */
   titleProfileId?: string;
+  /** Opened from a note's cog or a tip's Set up: its internets stand out
+   * for a moment. */
+  highlight?: boolean;
 }>();
 const emit = defineEmits<{ pick: [id: string] }>();
 const { profileOverrides, profileOverrideKinds, overridesText } = useRouteOverrides();
@@ -96,12 +100,13 @@ function saveEdited(id: string) {
 const {
   routeMax,
   ensureLoaded: ensureNetworkSettingsLoaded,
-  profileUsesCustomRoutes,
   applySimpleRouteCap,
   resolvedCounts,
   tcpRoutes,
   udpRoutes,
   tcpRoutesMin,
+  tcpRoutesMax,
+  udpRoutesMax,
   udpRoutesMin,
 } = useProfileRouteCounts(
   () => props.profile.id,
@@ -118,9 +123,6 @@ const totalRouteCap = computed({
     applySimpleRouteCap(value);
   },
 });
-
-const resolvedTcpDisplay = computed(() => tcpRoutes.value);
-const resolvedUdpDisplay = computed(() => udpRoutes.value);
 
 const totalRoutes = computed(() => resolvedCounts.value.total);
 
@@ -443,10 +445,7 @@ onMounted(async () => {
           >
             <v-col cols="12">
               <div class="d-flex align-center justify-space-between mb-1">
-                <!-- TCP and UDP name themselves; the label is for the total only. -->
-                <span class="text-body-2 text-medium-emphasis">
-                  {{ showAdvancedRouteOptions ? "" : t("$vuetify.title.profile.smartRoutes") }}
-                </span>
+                <span />
                 <div class="d-flex align-center">
                   <v-btn color="on-surface"
                     v-if="!showAdvancedRouteOptions"
@@ -493,62 +492,42 @@ onMounted(async () => {
                 <PlanLock v-if="planRoutesCapped" chip />
               </div>
               <template v-if="!showAdvancedRouteOptions">
-                <v-number-input
-                  v-model="totalRouteCap"
-                  :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                  :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                  :hint="t('$vuetify.title.profile.routesHint')"
-                  persistent-hint
-                  variant="outlined"
-                  density="comfortable"
-                  control-variant="split"
-                  inset
-                  clearable
+                <RouteStepper
+                  :label="t('$vuetify.title.profile.smartRoutes')"
+                  :value="totalRouteCap"
+                  :custom="state.route_connections != null"
                   :min="1"
                   :max="routeMax"
                   :disabled="!store.appReady"
-                  hide-details="auto"
-                />
+                  @update="totalRouteCap = $event"
+                  @reset="totalRouteCap = null" />
+                <div class="text-caption text-medium-emphasis mt-1">
+                  {{ t("$vuetify.title.profile.routesHint") }}
+                </div>
               </template>
 
-              <template v-else>
-                <v-row dense>
-                  <v-col cols="6">
-                    <v-number-input
-                      :key="`tcp-${resolvedUdpDisplay}`"
-                      v-model="tcpRoutes"
-                      :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                      :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                      :label="t('$vuetify.title.profile.tcpRoutes')"
-                      variant="outlined"
-                      density="comfortable"
-                      control-variant="split"
-                      inset
-                      clearable
-                      :min="tcpRoutesMin"
-                      :max="routeMax"
-                      :disabled="!store.appReady"
-                    />
-                  </v-col>
-                  <v-col cols="6">
-                    <v-number-input
-                      :key="`udp-${resolvedTcpDisplay}`"
-                      v-model="udpRoutes"
-                      :base-color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                      :color="profileUsesCustomRoutes ? 'on-surface' : undefined"
-                      :label="t('$vuetify.title.profile.udpRoutes')"
-                      variant="outlined"
-                      density="comfortable"
-                      control-variant="split"
-                      inset
-                      clearable
-                      :min="udpRoutesMin"
-                      :max="routeMax"
-                      :disabled="!store.appReady"
-                    />
-                  </v-col>
-                </v-row>
-              </template>
+              <div
+                v-else
+                class="route-steppers">
+                <RouteStepper
+                  :label="t('$vuetify.title.profile.tcpRoutes')"
+                  :value="tcpRoutes"
+                  :custom="state.tcp_connections != null"
+                  :min="tcpRoutesMin"
+                  :max="tcpRoutesMax"
+                  :disabled="!store.appReady"
+                  @update="tcpRoutes = $event"
+                  @reset="tcpRoutes = null" />
+                <RouteStepper
+                  :label="t('$vuetify.title.profile.udpRoutes')"
+                  :value="udpRoutes"
+                  :custom="state.udp_connections != null"
+                  :min="udpRoutesMin"
+                  :max="udpRoutesMax"
+                  :disabled="!store.appReady"
+                  @update="udpRoutes = $event"
+                  @reset="udpRoutes = null" />
+              </div>
             </v-col>
             <v-col cols="12">
               <MultipathOffHint :profile="profile" class="mb-2" />
@@ -564,8 +543,10 @@ onMounted(async () => {
             cols="12"
           >
             <template v-if="(profile.flags & ProfileFlag.MULTIPATH) !== 0">
+              <v-divider class="mb-3" />
               <MultiInternetCard
-                class="mb-2"
+                flat
+                :highlight="highlight"
                 :selected="state.network_interfaces || []"
                 :adapters="availableInterfaceNames"
                 :missing="orphanedInterfaces"
@@ -577,10 +558,12 @@ onMounted(async () => {
                 @refresh="updateInterfaces"
               />
               <!-- Under its internets: a failed route tries the other transport. -->
+              <v-divider
+                v-if="showAdvancedRouteOptions && !plan.basicRouteLevel.value"
+                class="my-3" />
               <GlobalOverride
-                v-if="showAdvancedRouteOptions"
+                v-if="showAdvancedRouteOptions && !plan.basicRouteLevel.value"
                 v-model="transportFallback"
-                class="mt-3"
                 :label="t('$vuetify.title.profile.transportFallback')"
                 icon="mdi-swap-horizontal"
                 :hint="t('$vuetify.title.profile.transportFallbackHint')"
@@ -594,7 +577,8 @@ onMounted(async () => {
             >
               <!-- Its main internet and backups, in order (or the settings'). -->
               <BackupInternetsCard
-                class="mb-2"
+                flat
+                :highlight="highlight"
                 :main="state.default_interface || ''"
                 :backups="state.network_interfaces || []"
                 :adapters="availableInterfaceNames"
@@ -607,9 +591,11 @@ onMounted(async () => {
                 @refresh="updateInterfaces"
               />
               <!-- Under its internets: the transport its leg uses. -->
+              <v-divider
+                v-if="preventOnly"
+                class="my-3" />
               <div
                 v-if="preventOnly"
-                class="mt-3"
               >
                 <OverrideSetting
                   :label="t('$vuetify.settings.route.preferredTransport')"
@@ -629,7 +615,8 @@ onMounted(async () => {
             </template>
             <template v-else-if="(profile.flags & ProfileFlag.GAME_PACKET) !== 0">
               <MultiInternetCard
-                class="mb-2"
+                flat
+                :highlight="highlight"
                 :selected="state.network_interfaces || []"
                 :adapters="availableInterfaceNames"
                 :missing="orphanedInterfaces"
@@ -648,6 +635,8 @@ onMounted(async () => {
           >
             <!-- Its one internet: the Default internet, or one picked. -->
             <SingleInternetCard
+              flat
+              :highlight="highlight"
               :selected="state.default_interface || ''"
               :adapters="availableInterfaceNames"
               :missing="orphanedInterfaces"
@@ -660,18 +649,22 @@ onMounted(async () => {
           </v-col>
         </v-row>
 
+        <v-divider
+          v-if="highTraffic"
+          class="my-3" />
         <ProfileDownloadCap
           v-if="highTraffic"
-          class="mt-4"
           :profile-id="profile.id"
           :name="store.localized(profile.name)"
           :disabled="!store.appReady"
         />
 
+        <v-divider
+          v-if="profile.route_action == 'route'"
+          class="my-3" />
         <GlobalOverride
           v-if="profile.route_action == 'route'"
           v-model="domesticRoutes"
-          class="mt-4"
           :label="t('$vuetify.title.profile.allowLocalRoutes')"
           icon="mdi-home-import-outline"
           :hint="t('$vuetify.title.profile.allowLocalRoutesHint')"
@@ -703,5 +696,11 @@ onMounted(async () => {
 /* The profiles' tabs, centered over the settings. */
 .route-settings__profiles :deep(.v-slide-group__content) {
   justify-content: center;
+}
+
+.route-steppers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 10px 24px;
 }
 </style>

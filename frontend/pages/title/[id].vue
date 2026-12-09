@@ -246,6 +246,7 @@ watch(
           busy-only
           :game-name="store.titleName(title.name)"
           :game-icon="title.icon_url"
+          @pick-location="picker?.openFor(profile.id)"
         />
       </div>
       <!-- No location to pick: each profile its own card, as before. -->

@@ -7,19 +7,27 @@ import { useProfileInternets } from "~/composables/useProfileInternets";
 import { adapterIcon } from "~/utils/adapterIcon";
 import { useStore } from "@/stores";
 import { ProfileFlag } from "~/constants/profile";
+import { openInternetsMenu } from "~/composables/useInternetsMenu";
+import { usePlanAccess } from "~/composables/usePlanAccess";
 
 /** On the title's main card, full width: where the profile's traffic goes
  * out — spread over its internets (load balancing on), or all through the
  * one internet picked for it. Nothing while it follows Windows' default. In
- * the default color. */
+ * the default color, with a cog to its internets' options. */
 const props = defineProps<{ profile: Profile }>();
 const { t, current } = useLocale();
 const store = useStore();
 const sel = useRegionSelection(props.profile);
-const { isLoadBalanceProfile, isMultiInternetProfile, balanceOn, balanceSelected, dedicatedIpOn, splitAdapter } =
+const { isLoadBalanceProfile, isMultiInternetProfile, balanceOn, balanceSelected, dedicatedIpOn, splitAdapter, splitAdapters } =
   useProfileInternets(props.profile, sel, false);
 
-const balancing = computed(() => isLoadBalanceProfile.value && balanceOn.value && !dedicatedIpOn.value);
+/** Load balancing needs two internets (one adapter, or a plan that allows
+ * one, keeps it off). */
+const plan = usePlanAccess();
+const oneInternet = computed(() => splitAdapters.value.length < 2 || plan.limits.value?.max_internets === 1);
+const balancing = computed(
+  () => isLoadBalanceProfile.value && balanceOn.value && !dedicatedIpOn.value && !oneInternet.value,
+);
 /** Prevent disconnect: a main internet and backups, not one internet. */
 const backups = (props.profile.flags & ProfileFlag.PREVENT_DISCONNECT) !== 0;
 /** One internet picked (not load balancing, not Multi Internet, no backups)
@@ -38,34 +46,33 @@ const names = computed(() =>
 
 <template>
   <v-alert
-    v-if="balancing"
-    variant="tonal"
+    v-if="balancing || single"
+    variant="text"
     density="compact"
     rounded="lg"
-    icon="mdi-scale-balance"
+    :icon="balancing ? 'mdi-scale-balance' : adapterIcon(single)"
     class="load-balance-note"
   >
     <div class="text-body-2">
-      {{ t("$vuetify.title.profile.loadBalanceOn", [names]) }}
+      {{ balancing
+        ? t("$vuetify.title.profile.loadBalanceOn", [names])
+        : t("$vuetify.title.profile.singleInternetOn", [single]) }}
     </div>
     <div class="text-caption text-medium-emphasis">
-      {{ t("$vuetify.title.profile.loadBalanceOnHint") }}
+      {{ t(balancing ? "$vuetify.title.profile.loadBalanceOnHint" : "$vuetify.title.profile.singleInternetOnHint") }}
     </div>
-  </v-alert>
-  <v-alert
-    v-else-if="single"
-    variant="tonal"
-    density="compact"
-    rounded="lg"
-    :icon="adapterIcon(single)"
-    class="load-balance-note"
-  >
-    <div class="text-body-2">
-      {{ t("$vuetify.title.profile.singleInternetOn", [single]) }}
-    </div>
-    <div class="text-caption text-medium-emphasis">
-      {{ t("$vuetify.title.profile.singleInternetOnHint") }}
-    </div>
+    <template #append>
+      <!-- Opens the location menu on its internets, flashing them. -->
+      <v-btn
+        v-tooltip="t('$vuetify.title.profile.override.internets')"
+        icon="mdi-cog-outline"
+        color="on-surface"
+        size="small"
+        variant="text"
+        density="comfortable"
+        :aria-label="t('$vuetify.title.profile.override.internets')"
+        @click="openInternetsMenu(profile.id)" />
+    </template>
   </v-alert>
 </template>
 

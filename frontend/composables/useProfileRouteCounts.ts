@@ -6,6 +6,9 @@ import {
   DEFAULT_UDP_ROUTES,
   normalizeRouteCounts,
   resolveProfileRouteCounts,
+  splitRouteCap,
+  routeStepMax,
+  roomFor,
 } from "~/composables/routeCountUtils";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
 import { usePlanAccess } from "~/composables/usePlanAccess";
@@ -74,12 +77,19 @@ export function useProfileRouteCounts(
     else delete st.udp_connections;
   }
 
-  const resolvedCounts = computed(() =>
-    resolveProfileRouteCounts(state() as ProfileState | undefined, {
+  /** TCP and UDP share the plan's route limit (0: none). */
+  const planRouteCap = computed(() => plan.limits.value?.max_routes ?? 0);
+  const resolvedCounts = computed(() => {
+    const counts = resolveProfileRouteCounts(state() as ProfileState | undefined, {
       tcp: defaultTcpRoutes.value ?? DEFAULT_TCP_ROUTES,
       udp: defaultUdpRoutes.value ?? DEFAULT_UDP_ROUTES,
-    }),
-  );
+    });
+    const cap = planRouteCap.value;
+    if (cap <= 0) return counts;
+    if (counts.unified) return { ...counts, total: Math.min(counts.total, cap) };
+    const split = splitRouteCap(counts.tcp, counts.udp, cap);
+    return { ...counts, ...split, total: split.tcp + split.udp };
+  });
 
   /** Always the effective counts (profile override or settings default). */
   const tcpRoutes = computed({
@@ -89,7 +99,8 @@ export function useProfileRouteCounts(
         applyRouteCounts(null, state()?.udp_connections ?? null, "tcp");
         return;
       }
-      applyRouteCounts(value, state()?.udp_connections ?? defaultUdpRoutes.value, "tcp");
+      const udp = roomFor(value, resolvedCounts.value.udp, planRouteCap.value);
+      applyRouteCounts(value, udp ?? state()?.udp_connections ?? defaultUdpRoutes.value, "tcp");
     },
   });
   const udpRoutes = computed({
@@ -99,7 +110,8 @@ export function useProfileRouteCounts(
         applyRouteCounts(state()?.tcp_connections ?? null, null, "udp");
         return;
       }
-      applyRouteCounts(state()?.tcp_connections ?? defaultTcpRoutes.value, value, "udp");
+      const tcp = roomFor(value, resolvedCounts.value.tcp, planRouteCap.value);
+      applyRouteCounts(tcp ?? state()?.tcp_connections ?? defaultTcpRoutes.value, value, "udp");
     },
   });
 
@@ -107,8 +119,13 @@ export function useProfileRouteCounts(
   const tcpRoutesMin = computed(() => (profileUsesCustomRoutes.value && udpRoutes.value === 0 ? 1 : 0));
   const udpRoutesMin = computed(() => (profileUsesCustomRoutes.value && tcpRoutes.value === 0 ? 1 : 0));
 
+  const tcpRoutesMax = computed(() => routeStepMax(planRouteCap.value));
+  const udpRoutesMax = tcpRoutesMax;
+
   return {
     routeMax,
+    tcpRoutesMax,
+    udpRoutesMax,
     ensureLoaded,
     profileUsesCustomRoutes,
     applySimpleRouteCap,

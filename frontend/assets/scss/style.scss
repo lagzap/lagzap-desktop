@@ -34,6 +34,11 @@ body {
   user-select: auto !important;
 }
 
+/* Dev build errors: their text can be selected and copied. */
+vite-error-overlay {
+  user-select: text !important;
+}
+
 .zoom-in,
 .layout-enter-active,
 .layout-leave-activee {
@@ -166,6 +171,36 @@ body {
   border-radius: 12px;
   background: rgba(var(--v-theme-surface), 0.45);
   min-width: 0;
+}
+
+/* A placeholder while data loads: a soft block with a light passing over. */
+.lz-skel {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.lz-skel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(var(--v-theme-on-surface), 0.06), transparent);
+  animation: lz-skel-pass 1.4s ease-in-out infinite;
+}
+.lz-skel--round {
+  border-radius: 50%;
+}
+@keyframes lz-skel-pass {
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lz-skel::after {
+    animation: none;
+  }
 }
 
 .lz-panel--danger {

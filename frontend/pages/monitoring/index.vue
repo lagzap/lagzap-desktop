@@ -10,13 +10,14 @@ import Container from "~/components/layout/Container.vue";
 import MultiInternetAdapterCard from "~/components/network/multi/MultiInternetAdapterCard.vue";
 import NetworkSummaryCard from "~/components/network/monitor/NetworkSummaryCard.vue";
 import Routing from "~/components/settings/Routing.vue";
-import BandwidthCaps from "~/components/settings/BandwidthCaps.vue";
+import RouteLevelLock from "~/components/plan/RouteLevelLock.vue";
 import ServerDirectory from "~/components/network/servers/ServerDirectory.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
 import ChipChoice from "~/components/common/ChipChoice.vue";
 import OptionRow from "~/components/common/OptionRow.vue";
 import { localDigits } from "~/utils/localeFormat";
-import { MAX_ROUTES } from "~/composables/routeCountUtils";
+import { useLocalStorage } from "@vueuse/core";
+import { splitRouteCap, routeStepMax, roomFor } from "~/composables/routeCountUtils";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
 import { pingColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import {
@@ -119,7 +120,7 @@ const transportChoices = computed(() =>
 // How deep route analysis goes. The Basic route level stops at Medium (Go
 // enforces it too); Advanced and up unlock High.
 const ACCURACY_ORDER: RouteAccuracySetting[] = ["veryLow", "low", "medium", "high"];
-const basicRouteLevel = computed(() => !plan.admin.value && plan.limits.value?.max_hops === 1);
+const basicRouteLevel = computed(() => plan.basicRouteLevel.value);
 const accuracyAllowed = (value: RouteAccuracySetting) =>
   !basicRouteLevel.value || ACCURACY_ORDER.indexOf(value) <= ACCURACY_ORDER.indexOf("medium");
 const accuracyStep = computed(() => {
@@ -146,6 +147,11 @@ const { monitor, colorOf, scale } = useNetworkMonitor();
 const pingHoverAt = ref<number | null>(null);
 
 const names = computed(() => interfaces.value.map((iface) => iface.Name).filter(Boolean));
+/** Until the first numbers come: placeholders in the cards' shapes. If none
+ * come for a while (the service stopped), the page shows what it has. */
+const waited = ref(false);
+onMounted(() => setTimeout(() => (waited.value = true), 4000));
+const loading = computed(() => !monitor.value && !waited.value);
 
 function openInterface(name: string) {
   navigateTo({ name: "monitoring-iface", params: { iface: name } });
@@ -158,10 +164,6 @@ const store = useStore();
 const plan = usePlanAccess();
 const maxInternets = computed(() => plan.limits.value?.max_internets ?? 0);
 const planCapsInternets = computed(() => maxInternets.value > 0 && names.value.length > maxInternets.value);
-const routeMax = computed(() => {
-  const max = plan.limits.value?.max_routes ?? 0;
-  return max > 0 ? Math.min(MAX_ROUTES, max) : MAX_ROUTES;
-});
 /** The adapter at this place in the order is outside the plan. */
 const planLocked = (index: number) =>
   store.planBlocked || (maxInternets.value > 0 && index >= maxInternets.value);
@@ -358,9 +360,22 @@ const downloadItems = computed<TrafficOption[]>(() => [
   { value: "default", title: mi("downloadDefault"), hint: mi("downloadDefaultHint"), icon: "mdi-circle-small" },
 ]);
 /** One row per kind of traffic, each choice a tile with what it does. */
-/** With one internet every row is its Main internet only option, locked. */
+/** With one internet (one adapter, or a plan that allows one) every row is
+ * its Main internet only option, locked. */
+const oneInternet = computed(() => names.value.length === 1 || maxInternets.value === 1);
 function shownTraffic(value: string) {
-  return names.value.length === 1 ? "default" : value;
+  return oneInternet.value ? "default" : value;
+}
+/** A choice the plan keeps from the user (not merely one adapter): a lock
+ * that opens the plans. */
+const trafficPlanLocked = computed(() => poolsLocked.value || maxInternets.value === 1);
+function pickTraffic(row: { value: string; set: (v: string) => void }, value: string) {
+  if (shownTraffic(row.value) === value) return;
+  if (trafficPlanLocked.value) {
+    plan.openUpgrade({ option: "max_internets", value: 2 });
+    return;
+  }
+  row.set(value);
 }
 const trafficRows = computed(() => [
   {
@@ -417,23 +432,40 @@ const dnsRelayItems = computed(() => {
 /** Optimize, its one-minute cooldown and label (shared with the sidebar). */
 const { optimize, cooldownLeft, optimizeLabel } = useOptimize();
 
+// The traffic and settings panels: Settings starts open, traffic closed; the
+// choice is kept.
+const sectionOpen = useLocalStorage("lz.internetRouting.sections", { traffic: false, settings: true }, { mergeDefaults: true });
+
 // Routes per adapter: a stepper per transport; empty means the default.
+/** TCP and UDP share the plan's route limit (0: none). */
+const planRouteCap = computed(() => plan.limits.value?.max_routes ?? 0);
+const globalSplit = computed(() => splitRouteCap(resolvedGlobalTcp.value, resolvedGlobalUdp.value, planRouteCap.value));
 const routeSteppers = computed(() => [
   {
     key: "tcp",
     label: mi("tcp"),
     hint: mi("routesTcpHint"),
     custom: globalTcpRoutes.value,
-    value: resolvedGlobalTcp.value,
-    set: setGlobalTcp,
+    value: globalSplit.value.tcp,
+    max: routeStepMax(planRouteCap.value),
+    set: (v: number | null) => {
+      const udp = roomFor(v, globalSplit.value.udp, planRouteCap.value);
+      if (udp !== null) setGlobalUdp(udp);
+      setGlobalTcp(v);
+    },
   },
   {
     key: "udp",
     label: mi("udp"),
     hint: mi("routesUdpHint"),
     custom: globalUdpRoutes.value,
-    value: resolvedGlobalUdp.value,
-    set: setGlobalUdp,
+    value: globalSplit.value.udp,
+    max: routeStepMax(planRouteCap.value),
+    set: (v: number | null) => {
+      const tcp = roomFor(v, globalSplit.value.tcp, planRouteCap.value);
+      if (tcp !== null) setGlobalTcp(tcp);
+      setGlobalUdp(v);
+    },
   },
 ]);
 </script>
@@ -460,7 +492,9 @@ const routeSteppers = computed(() => [
       </template>
 
       <div class="multi-internet pa-4 pb-16">
-        <NetworkSummaryCard class="mb-6">
+        <NetworkSummaryCard
+          class="mb-6"
+          :loading="loading">
           <template #action>
             <v-btn
               prepend-icon="mdi-fire"
@@ -480,11 +514,63 @@ const routeSteppers = computed(() => [
           variant="tonal"
           density="compact"
           class="mb-4"
-          :text="t('$vuetify.settings.multiInternetPage.planInternets', localDigits(maxInternets))"
+          :text="maxInternets === 1
+            ? t('$vuetify.settings.multiInternetPage.planOneInternet')
+            : t('$vuetify.settings.multiInternetPage.planInternets', localDigits(maxInternets))"
         />
 
         <div
-          v-if="names.length"
+          v-if="loading"
+          class="multi-internet__grid"
+          :class="{ 'multi-internet__grid--single': names.length === 1 }"
+          aria-busy="true">
+          <div
+            v-for="i in names.length || 2"
+            :key="i"
+            class="adapter-skel">
+            <div class="d-flex align-center ga-2">
+              <span
+                class="lz-skel"
+                style="width: 20px; height: 20px" />
+              <span
+                class="lz-skel"
+                style="width: 90px; height: 16px" />
+              <v-spacer />
+              <span
+                class="lz-skel lz-skel--round"
+                style="width: 34px; height: 34px" />
+            </div>
+            <div class="d-flex align-end justify-space-between">
+              <div class="d-flex flex-column ga-2">
+                <span
+                  class="lz-skel"
+                  style="width: 64px; height: 24px" />
+                <span
+                  class="lz-skel"
+                  style="width: 80px; height: 10px" />
+              </div>
+              <span
+                class="lz-skel"
+                style="width: 48px; height: 10px" />
+            </div>
+            <span
+              class="lz-skel"
+              style="height: 36px" />
+            <div class="d-flex ga-6">
+              <span
+                class="lz-skel"
+                style="width: 80px; height: 12px" />
+              <span
+                class="lz-skel"
+                style="width: 80px; height: 12px" />
+            </div>
+            <span
+              class="lz-skel"
+              style="height: 20px" />
+          </div>
+        </div>
+        <div
+          v-else-if="names.length"
           class="multi-internet__grid"
           :class="{ 'multi-internet__grid--single': names.length === 1 }">
           <div
@@ -539,7 +625,7 @@ const routeSteppers = computed(() => [
               :routes="routesOf(name)"
               :plan-locked="planLocked(index)"
               :unlock-internets="index + 1"
-              :route-max="routeMax"
+              :route-cap="planRouteCap"
               :single="orderedNames.length === 1"
               @set-default="setDefault(name, $event)"
               @set-multi="multiInternet.toggle(name, $event)"
@@ -556,227 +642,246 @@ const routeSteppers = computed(() => [
           {{ t("$vuetify.networkLatency.monitor.noInterfaces") }}
         </div>
 
-        <section class="mi-section mt-8">
-          <div class="mi-section__head">
-            <span class="text-subtitle-2">{{ mi("trafficTitle") }}</span>
-            <HelpTip :text="mi('trafficDescription')" />
-          </div>
-          <div class="lz-panel traffic-panel">
-            <v-alert
-              v-if="names.length === 1"
-              type="info"
-              variant="tonal"
-              density="compact"
-              :text="t('$vuetify.settings.multiInternetPage.singleNote')"
-            />
-            <template v-for="(row, i) in trafficRows" :key="row.key">
-              <v-divider v-if="i" />
-              <div>
-                <div class="text-body-2 font-weight-medium">{{ row.title }}</div>
-                <div class="text-caption text-medium-emphasis">{{ row.hint }}</div>
-                <div
-                  class="traffic-tiles"
-                  role="radiogroup"
-                  :aria-label="row.title"
-                  :style="{ '--cols': row.items.length }">
-                  <button
-                    v-for="item in row.items"
-                    :key="item.value"
-                    type="button"
-                    role="radio"
-                    class="traffic-tile"
-                    :class="{ 'traffic-tile--on': shownTraffic(row.value) === item.value }"
-                    :aria-checked="shownTraffic(row.value) === item.value"
-                    :disabled="poolsLocked || names.length === 1"
-                    @click="row.set(item.value)"
-                  >
-                    <v-icon :icon="item.icon" size="20" class="traffic-tile__icon" />
-                    <span class="traffic-tile__text">
-                      <span class="text-body-2 font-weight-medium">{{ item.title }}</span>
-                      <span class="text-caption text-medium-emphasis">{{ item.hint }}</span>
-                    </span>
-                  </button>
-                </div>
+        <v-expansion-panels
+          :model-value="sectionOpen.traffic ? 0 : null"
+          flat
+          class="mi-more mt-8"
+          @update:model-value="sectionOpen.traffic = $event === 0">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2 me-2">
+                {{ mi("trafficTitle") }}
+              </span>
+              <HelpTip
+                :text="mi('trafficDescription')"
+                @click.stop />
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <div class="mi-panel-body traffic-panel">
+                <v-alert
+                  v-if="names.length === 1"
+                  type="info"
+                  variant="tonal"
+                  density="compact"
+                  :text="t('$vuetify.settings.multiInternetPage.singleNote')"
+                />
+                <template v-for="(row, i) in trafficRows" :key="row.key">
+                  <v-divider v-if="i" />
+                  <div>
+                    <div class="text-body-2 font-weight-medium">{{ row.title }}</div>
+                    <div class="text-caption text-medium-emphasis">{{ row.hint }}</div>
+                    <div
+                      class="traffic-tiles"
+                      role="radiogroup"
+                      :aria-label="row.title"
+                      :style="{ '--cols': row.items.length }">
+                      <button
+                        v-for="item in row.items"
+                        :key="item.value"
+                        type="button"
+                        role="radio"
+                        class="traffic-tile"
+                        :class="{
+                          'traffic-tile--on': shownTraffic(row.value) === item.value,
+                          'traffic-tile--locked': trafficPlanLocked && shownTraffic(row.value) !== item.value,
+                        }"
+                        :aria-checked="shownTraffic(row.value) === item.value"
+                        :disabled="!trafficPlanLocked && oneInternet"
+                        @click="pickTraffic(row, item.value)"
+                      >
+                        <v-icon
+                          :icon="trafficPlanLocked && shownTraffic(row.value) !== item.value ? 'mdi-lock' : item.icon"
+                          size="20"
+                          class="traffic-tile__icon" />
+                        <span class="traffic-tile__text">
+                          <span class="text-body-2 font-weight-medium">{{ item.title }}</span>
+                          <span class="text-caption text-medium-emphasis">{{ item.hint }}</span>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                </template>
               </div>
-            </template>
-          </div>
-        </section>
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
 
         <!-- Settings: the routes every Multi Internet card uses unless it
              sets its own, and whether every adapter is in each pool. -->
-        <section class="mi-section mt-8">
-          <div class="mi-section__head">
-            <span class="text-subtitle-2">{{ mi("settingsTitle") }}</span>
-            <HelpTip :text="mi('routesDescription')" />
-          </div>
-          <div class="lz-panel">
-            <div class="mi-routes">
-              <div v-for="step in routeSteppers" :key="step.key" class="mi-route">
-                <div class="mi-route__text">
-                  <div class="d-flex align-center ga-2">
-                    <span class="text-body-2 font-weight-medium">{{ step.label }}</span>
-                    <v-chip v-if="step.custom === null" size="x-small" variant="tonal">
-                      {{ mi("routesAuto") }}
-                    </v-chip>
-                    <v-btn
-                      v-else
-                      v-tooltip="mi('routesReset')"
-                      icon="mdi-restore"
-                      size="x-small"
-                      variant="text"
-                      density="comfortable"
-                      :aria-label="mi('routesReset')"
-                      :disabled="store.planBlocked"
-                      @click="step.set(null)"
-                    />
+        <v-expansion-panels
+          :model-value="sectionOpen.settings ? 0 : null"
+          flat
+          class="mi-more mt-3"
+          @update:model-value="sectionOpen.settings = $event === 0">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2 me-2">
+                {{ mi("settingsTitle") }}
+              </span>
+              <HelpTip
+                :text="mi('routesDescription')"
+                @click.stop />
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <div class="mi-panel-body">
+                <div class="mi-routes">
+                  <div v-for="step in routeSteppers" :key="step.key" class="mi-route">
+                    <div class="mi-route__text">
+                      <div class="d-flex align-center ga-2">
+                        <span class="text-body-2 font-weight-medium">{{ step.label }}</span>
+                        <v-chip v-if="step.custom === null" size="x-small" variant="tonal">
+                          {{ mi("routesAuto") }}
+                        </v-chip>
+                        <v-btn
+                          v-else
+                          v-tooltip="mi('routesReset')"
+                          icon="mdi-restore"
+                          size="x-small"
+                          variant="text"
+                          density="comfortable"
+                          :aria-label="mi('routesReset')"
+                          :disabled="store.planBlocked"
+                          @click="step.set(null)"
+                        />
+                      </div>
+                      <div class="text-caption text-medium-emphasis">{{ step.hint }}</div>
+                    </div>
+                    <div class="mi-stepper" :class="{ 'mi-stepper--disabled': store.planBlocked }">
+                      <span class="mi-stepper__value lz-num">{{ localDigits(step.value) }}</span>
+                      <v-number-input
+                        :model-value="step.value"
+                        :min="0"
+                        :max="step.max"
+                        :disabled="store.planBlocked"
+                        :aria-label="step.label"
+                        variant="outlined"
+                        hide-details
+                        hide-input
+                        @update:model-value="(v: number | null) => v != null && v !== step.value && step.set(v)"
+                      />
+                    </div>
                   </div>
-                  <div class="text-caption text-medium-emphasis">{{ step.hint }}</div>
                 </div>
-                <div class="mi-stepper" :class="{ 'mi-stepper--disabled': store.planBlocked }">
-                  <span class="mi-stepper__value lz-num">{{ localDigits(step.value) }}</span>
-                  <v-number-input
-                    :model-value="step.value"
+                <v-divider />
+                <OptionRow
+                  :label="t('$vuetify.settings.route.routeOptimizationAccuracy')"
+                  :hint="t('$vuetify.settings.route.routeOptimizationAccuracyHint')">
+                  <v-slider
+                    :key="accuracyResets"
+                    :model-value="accuracyStep"
                     :min="0"
-                    :max="routeMax"
-                    :disabled="store.planBlocked"
-                    :aria-label="step.label"
-                    variant="outlined"
+                    :max="3"
+                    :step="1"
+                    :ticks="accuracyTicks"
+                    show-ticks="always"
+                    tick-size="3"
+                    track-size="2"
+                    thumb-size="14"
+                    color="on-surface"
                     hide-details
-                    hide-input
-                    @update:model-value="(v: number | null) => v != null && v !== step.value && step.set(v)"
+                    density="compact"
+                    class="depth-slider"
+                    :aria-label="t('$vuetify.settings.route.accuracy.label')"
+                    @update:model-value="(v: number) => setAccuracyStep(Math.round(v))"
+                  >
+                    <template #tick-label="{ tick }">
+                      <span class="d-inline-flex align-center ga-1">
+                        {{ tick.label }}
+                        <v-icon
+                          v-if="!accuracyAllowed(ACCURACY_ORDER[tick.value]!)"
+                          icon="mdi-lock"
+                          size="11" />
+                      </span>
+                    </template>
+                  </v-slider>
+                </OptionRow>
+                <v-divider />
+                <OptionRow
+                  :label="t('$vuetify.settings.route.transportFallback')"
+                  :hint="t('$vuetify.settings.route.transportFallbackHint')">
+                  <v-switch
+                    :model-value="basicRouteLevel ? false : settings.relayTransportFallback"
+                    :disabled="basicRouteLevel"
+                    density="compact"
+                    hide-details
+                    inset
+                    @update:model-value="(on) => setRelayTransportFallback(!!on)"
                   />
-                </div>
-              </div>
-            </div>
-            <v-divider />
-            <OptionRow
-              :label="t('$vuetify.settings.route.routeOptimizationAccuracy')"
-              :hint="t('$vuetify.settings.route.routeOptimizationAccuracyHint')">
-              <v-slider
-                :key="accuracyResets"
-                :model-value="accuracyStep"
-                :min="0"
-                :max="3"
-                :step="1"
-                :ticks="accuracyTicks"
-                show-ticks="always"
-                tick-size="3"
-                track-size="2"
-                thumb-size="14"
-                color="on-surface"
-                hide-details
-                density="compact"
-                class="depth-slider"
-                :aria-label="t('$vuetify.settings.route.accuracy.label')"
-                @update:model-value="(v: number) => setAccuracyStep(Math.round(v))"
-              >
-                <template #tick-label="{ tick }">
-                  <span class="d-inline-flex align-center ga-1">
-                    {{ tick.label }}
-                    <v-icon
-                      v-if="!accuracyAllowed(ACCURACY_ORDER[tick.value]!)"
-                      icon="mdi-lock"
-                      size="11" />
-                  </span>
-                </template>
-              </v-slider>
-            </OptionRow>
-            <v-divider />
-            <OptionRow
-              :label="t('$vuetify.settings.route.transportFallback')"
-              :hint="t('$vuetify.settings.route.transportFallbackHint')">
-              <v-switch
-                :model-value="settings.relayTransportFallback"
-                density="compact"
-                hide-details
-                inset
-                @update:model-value="(on) => setRelayTransportFallback(!!on)"
-              />
-            </OptionRow>
-            <v-divider />
-            <OptionRow
-              :label="t('$vuetify.settings.route.preferredTransport')"
-              :hint="t('$vuetify.settings.route.preferredTransportHint')">
-              <ChipChoice
-                :model-value="settings.preferredTransport ?? 'auto'"
-                :items="transportChoices"
-                @update:model-value="(v: 'auto' | 'tcp' | 'udp') => setPreferredTransport(v)"
-              />
-            </OptionRow>
-            <v-divider />
-            <OptionRow
-              :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
-              :hint="mi('internetPingTargetHint')">
-              <v-select
-                :model-value="internetPingSelectValue"
-                :items="internetPingTargetItems"
-                item-value="value"
-                item-title="title"
-                density="compact"
-                variant="solo-filled"
-                flat
-                hide-details
-                class="option-select"
-                :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
-                @update:model-value="pickInternetPingTarget"
-              />
-              <template #below>
-                <div
-                  v-if="customPingPicked"
-                  class="d-flex justify-end mt-2">
-                  <v-text-field
-                    v-model="customPingInput"
-                    :label="t('$vuetify.settings.route.internetPingTarget.customLabel')"
-                    :error-messages="customPingError ? t('$vuetify.settings.route.internetPingTarget.customInvalid') : undefined"
-                    :hide-details="!customPingError"
-                    placeholder="203.0.113.10"
+                  <template
+                    v-if="basicRouteLevel"
+                    #below>
+                    <RouteLevelLock />
+                  </template>
+                </OptionRow>
+                <v-divider />
+                <OptionRow
+                  :label="t('$vuetify.settings.route.preferredTransport')"
+                  :hint="t('$vuetify.settings.route.preferredTransportHint')">
+                  <ChipChoice
+                    :model-value="settings.preferredTransport ?? 'auto'"
+                    :items="transportChoices"
+                    @update:model-value="(v: 'auto' | 'tcp' | 'udp') => setPreferredTransport(v)"
+                  />
+                </OptionRow>
+                <v-divider />
+                <OptionRow
+                  :label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
+                  :hint="mi('internetPingTargetHint')">
+                  <v-select
+                    :model-value="internetPingSelectValue"
+                    :items="internetPingTargetItems"
+                    item-value="value"
+                    item-title="title"
                     density="compact"
                     variant="solo-filled"
                     flat
-                    dir="ltr"
-                    autocomplete="off"
-                    spellcheck="false"
+                    hide-details
                     class="option-select"
-                    @keydown.enter="applyCustomPing"
-                    @blur="applyCustomPing"
+                    :aria-label="t('$vuetify.settings.route.internetPingTarget.selectLabel')"
+                    @update:model-value="pickInternetPingTarget"
                   />
-                </div>
-              </template>
-            </OptionRow>
-            <v-divider />
-            <OptionRow
-              :label="mi('dnsRelay')"
-              :hint="mi('dnsRelayHint')">
-              <v-select
-                :model-value="settings.dnsRelay ?? ''"
-                :items="dnsRelayItems"
-                item-value="value"
-                item-title="title"
-                density="compact"
-                variant="solo-filled"
-                flat
-                hide-details
-                class="option-select"
-                @update:menu="(open: boolean) => open && loadDnsRelays()"
-                @update:model-value="(v: string | null) => setDnsRelay(v ?? '')"
-              >
-                <template #selection="{ item }">
-                  <span class="d-inline-flex align-center ga-2 min-w-0">
-                    <FlagImg
-                      v-if="item.raw.country"
-                      :country="item.raw.country"
-                      :height="14" />
-                    <v-icon
-                      v-else
-                      icon="mdi-auto-fix"
-                      size="18" />
-                    <span class="text-truncate">{{ item.raw.title }}</span>
-                  </span>
-                </template>
-                <template #item="{ props: itemProps, item }">
-                  <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined">
-                    <template #prepend>
-                      <span class="dns-relay__lead me-3">
+                  <template #below>
+                    <div
+                      v-if="customPingPicked"
+                      class="d-flex justify-end mt-2">
+                      <v-text-field
+                        v-model="customPingInput"
+                        :label="t('$vuetify.settings.route.internetPingTarget.customLabel')"
+                        :error-messages="customPingError ? t('$vuetify.settings.route.internetPingTarget.customInvalid') : undefined"
+                        :hide-details="!customPingError"
+                        placeholder="203.0.113.10"
+                        density="compact"
+                        variant="solo-filled"
+                        flat
+                        dir="ltr"
+                        autocomplete="off"
+                        spellcheck="false"
+                        class="option-select"
+                        @keydown.enter="applyCustomPing"
+                        @blur="applyCustomPing"
+                      />
+                    </div>
+                  </template>
+                </OptionRow>
+                <v-divider />
+                <OptionRow
+                  :label="mi('dnsRelay')"
+                  :hint="mi('dnsRelayHint')">
+                  <v-select
+                    :model-value="settings.dnsRelay ?? ''"
+                    :items="dnsRelayItems"
+                    item-value="value"
+                    item-title="title"
+                    density="compact"
+                    variant="solo-filled"
+                    flat
+                    hide-details
+                    class="option-select"
+                    @update:menu="(open: boolean) => open && loadDnsRelays()"
+                    @update:model-value="(v: string | null) => setDnsRelay(v ?? '')"
+                  >
+                    <template #selection="{ item }">
+                      <span class="d-inline-flex align-center ga-2 min-w-0">
                         <FlagImg
                           v-if="item.raw.country"
                           :country="item.raw.country"
@@ -785,23 +890,40 @@ const routeSteppers = computed(() => [
                           v-else
                           icon="mdi-auto-fix"
                           size="18" />
+                        <span class="text-truncate">{{ item.raw.title }}</span>
                       </span>
                     </template>
-                    <template v-if="item.raw.latency > 0" #append>
-                      <span class="text-body-2 font-weight-medium lz-num ms-4" :class="`text-${pingColor(item.raw.latency)}`">
-                        {{ localDigits(item.raw.latency) }} ms
-                      </span>
+                    <template #item="{ props: itemProps, item }">
+                      <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined">
+                        <template #prepend>
+                          <span class="dns-relay__lead me-3">
+                            <FlagImg
+                              v-if="item.raw.country"
+                              :country="item.raw.country"
+                              :height="14" />
+                            <v-icon
+                              v-else
+                              icon="mdi-auto-fix"
+                              size="18" />
+                          </span>
+                        </template>
+                        <template v-if="item.raw.latency > 0" #append>
+                          <span class="text-body-2 font-weight-medium lz-num ms-4" :class="`text-${pingColor(item.raw.latency)}`">
+                            {{ localDigits(item.raw.latency) }} ms
+                          </span>
+                        </template>
+                      </v-list-item>
                     </template>
-                  </v-list-item>
-                </template>
-              </v-select>
-            </OptionRow>
-          </div>
-        </section>
+                  </v-select>
+                </OptionRow>
+              </div>
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
 
         <v-expansion-panels
           flat
-          class="mi-more mt-8">
+          class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
               <span class="text-subtitle-2">
@@ -810,20 +932,6 @@ const routeSteppers = computed(() => [
             </v-expansion-panel-title>
             <v-expansion-panel-text>
               <Routing />
-            </v-expansion-panel-text>
-          </v-expansion-panel>
-        </v-expansion-panels>
-        <v-expansion-panels
-          flat
-          class="mi-more mt-3">
-          <v-expansion-panel>
-            <v-expansion-panel-title>
-              <span class="text-subtitle-2">
-                {{ t("$vuetify.navigation.bandwidthControl") }}
-              </span>
-            </v-expansion-panel-title>
-            <v-expansion-panel-text>
-              <BandwidthCaps />
             </v-expansion-panel-text>
           </v-expansion-panel>
         </v-expansion-panels>
@@ -963,12 +1071,6 @@ const routeSteppers = computed(() => [
   background: rgba(var(--v-theme-on-surface), 0.6);
 }
 
-.mi-section__head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 10px;
-}
 
 /* Use every adapter: one tile per pool; the whole tile toggles. */
 
@@ -1033,6 +1135,15 @@ const routeSteppers = computed(() => [
 
 .traffic-tile:disabled {
   cursor: default;
+  opacity: 0.5;
+}
+
+/* Kept by the plan: dimmed, with a lock; a click opens the plans. */
+.traffic-tile--locked {
+  border-style: dashed;
+}
+
+.traffic-tile--locked .traffic-tile__text {
   opacity: 0.5;
 }
 
@@ -1157,6 +1268,15 @@ const routeSteppers = computed(() => [
   padding: 10px 20px;
 }
 
+/* A section's content in its panel: the rows of a settings panel, with no
+ * second border. */
+.mi-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .mi-more :deep(.v-expansion-panel-text__wrapper) {
   padding: 4px 20px 16px;
 }
@@ -1278,6 +1398,17 @@ const routeSteppers = computed(() => [
 }
 
 /* One internet takes the full width. */
+/* A card's placeholder: the same box, its parts' shapes. */
+.adapter-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
 .multi-internet__grid--single {
   grid-template-columns: minmax(0, 1fr);
 }

@@ -3,7 +3,8 @@ import { useLocale } from "vuetify";
 
 // A setting about which internets a profile uses, as a card. Off: dashed, in
 // the default color, its name and state only. On: solid and tinted, its
-// internets listed inside (InternetRow, the default slot).
+// internets listed inside (InternetRow, the default slot). Flat: no box, a
+// row among a panel's other options.
 const props = defineProps<{
   on: boolean;
   title: string;
@@ -27,6 +28,7 @@ const props = defineProps<{
   highlight?: boolean;
   /** Shows a cog to the Multi Internet page (the internets' own settings). */
   settingsLink?: boolean;
+  flat?: boolean;
 }>();
 const emit = defineEmits<{ toggle: []; refresh: [] }>();
 const { t } = useLocale();
@@ -43,7 +45,7 @@ function toggle() {
     :class="[
       'internet-card',
       on ? 'internet-card--on' : 'internet-card--off',
-      { 'internet-card--inherited': inherited && !on, 'internet-card--disabled': disabled, 'internets-highlight': highlight },
+      { 'internet-card--inherited': inherited && !on, 'internet-card--disabled': disabled, 'internets-highlight': highlight, 'internet-card--flat': flat },
     ]"
   >
     <div
@@ -152,6 +154,17 @@ function toggle() {
 .internet-card--inherited {
   border-color: rgba(var(--v-theme-on-surface), 0.5);
   background: rgba(var(--v-theme-on-surface), 0.04);
+}
+/* A row among a panel's other options, with no box of its own. */
+.internet-card--flat {
+  border: none;
+  background: none;
+}
+.internet-card--flat .internet-card__head {
+  padding-inline: 0;
+}
+.internet-card--flat .internet-card__rows {
+  padding: 2px 0 0;
 }
 .internet-card--disabled {
   opacity: 0.6;

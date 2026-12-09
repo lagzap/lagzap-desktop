@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { stableOrder } from "~/utils/stableOrder";
 import { useProfileRouteCounts } from "~/composables/useProfileRouteCounts";
 import { MAX_ROUTES } from "~/composables/routeCountUtils";
 import FlagImg from "~/components/common/FlagImg.vue";
@@ -237,7 +238,16 @@ function legNote(row: Row): { text: string; cls: string } | null {
   return { text: `${t("$vuetify.title.profile.link.colFirst")} ${share(leg.first)}`, cls: leg.first >= 50 ? "rl__best" : "" };
 }
 
-const shown = computed(() => (props.expanded ? rows.value : rows.value.slice(0, 1)));
+/** Open, the rows keep the order they first showed in: the best route
+ * changing hands, or a leg coming back, does not reshuffle them. Folded,
+ * the one row shown is the best. */
+let rowOrder: string[] = [];
+const shown = computed(() => {
+  if (!props.expanded) return rows.value.slice(0, 1);
+  const next = stableOrder(rows.value, (r) => r.key, rowOrder);
+  rowOrder = next.order;
+  return next.items;
+});
 /** Every route ends at the same relay: it shows once, where the routes
  * meet, instead of at the end of each row. */
 const sharedExit = computed<Stop | null>(() => {

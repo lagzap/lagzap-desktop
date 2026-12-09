@@ -17,12 +17,15 @@ function pick(item: { value: T; onClick?: () => void }) {
 </script>
 
 <template>
+  <!-- The chips show the value only: the group's own pick is ignored, so a
+       click that saves nothing (a dialog closed) leaves no tick behind. -->
   <v-chip-group
     :model-value="value"
     filter
     mandatory
     :disabled="disabled"
     class="pill-toggle"
+    @update:model-value="() => {}"
   >
     <v-chip
       v-for="item in items"

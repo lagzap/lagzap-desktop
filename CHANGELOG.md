@@ -37,6 +37,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Popups and menus no longer have the neon border.
 - Plans: a plan that isn't sold for the billing period you picked still shows, with Buy turned off.
 - Popups and menus have a thin, subtle edge, so it's clear where they end.
+- Your plan's route limit now covers TCP and UDP routes together.
+- Real-time optimization, Switch transport on failure and High accuracy need the Advanced route level or higher.
+- Internet Routing's sections can be collapsed, and it shows a loading placeholder while your internets load.
+- Click a card's download or upload speed to set its speed cap.
+- When your plan turns apps off, a short list shows which ones.
 
 ### Fixed
 - When starting fails, the app stays on the start screen with Retry instead of opening.
@@ -49,6 +54,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - The internet ping target you choose is kept after a restart.
 - An internet you turn back on in Windows shows up again without running Optimize.
 - Internet ping numbers use the same colours everywhere.
+- Closing the speed cap window without saving no longer shows "Set a limit".
+- Routes on a card keep their order instead of reshuffling.
 
 ## [0.1.3-beta.15] - 2026-11-30
 

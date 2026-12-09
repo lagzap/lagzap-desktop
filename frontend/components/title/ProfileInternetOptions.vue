@@ -8,6 +8,7 @@ import SplitTunnelOptions from "~/components/title/SplitTunnelOptions.vue";
 import LoadBalanceOptions from "~/components/title/LoadBalanceOptions.vue";
 import ProfileWireGuard from "~/components/title/ProfileWireGuard.vue";
 import { useLocale } from "vuetify";
+import { usePlanAccess } from "~/composables/usePlanAccess";
 
 /** A profile's internets and Dedicated IP, as the region selector shows
  * them: Multi Internet (game profiles), load balancing (High traffic), else
@@ -22,6 +23,10 @@ const props = defineProps<{
   /** The title's internets (all its profiles follow them), not the
    * profile's own. */
   forTitle?: boolean;
+  /** Opened from a note's cog or a tip's Set up: stands out for a moment. */
+  highlight?: boolean;
+  /** A row among other options (Settings): no box of its own. */
+  flat?: boolean;
 }>();
 const internetStore = useStore();
 const titleTarget = props.forTitle
@@ -59,6 +64,16 @@ const {
   adapterIcon,
 } = useProfileInternets(props.profile, props.sel, () => !!props.live, titleTarget);
 const { orphanedInterfaces, loadingInterfaces, updateInterfaces } = props.sel;
+
+/** Load balancing needs two internets: one adapter, or a plan that allows
+ * one, keeps it off. A Dedicated IP keeps it off too. */
+const plan = usePlanAccess();
+const oneInternet = computed(() => splitAdapters.value.length < 2 || plan.limits.value?.max_internets === 1);
+const balanceLock = computed(() => {
+  if (dedicatedIpOn.value) return t("$vuetify.title.profile.server.loadBalanceDedicatedIp");
+  if (oneInternet.value) return t("$vuetify.title.profile.server.loadBalanceOneInternet");
+  return "";
+});
 onMounted(() => {
   if (!(props.sel.interfaces.value?.length > 0)) void updateInterfaces();
 });
@@ -69,6 +84,7 @@ onMounted(() => {
     <SplitTunnelOptions
       v-if="isMultiInternetProfile"
       multi
+      :highlight="highlight"
       :on="multiOn"
       :inherited="multiInherited"
       :selected="multiSelected"
@@ -84,8 +100,10 @@ onMounted(() => {
     />
     <LoadBalanceOptions
       v-else-if="isLoadBalanceProfile"
-      :mode="dedicatedIpOn ? 'off' : balanceMode"
-      :locked="dedicatedIpOn ? t('$vuetify.title.profile.server.loadBalanceDedicatedIp') : ''"
+      :highlight="highlight"
+      :flat="flat"
+      :mode="balanceLock ? 'off' : balanceMode"
+      :locked="balanceLock"
       :adapters="balanceAdapters"
       :selected="balanceSelected"
       :single-adapters="splitAdapters"
@@ -109,6 +127,7 @@ onMounted(() => {
     <SplitTunnelOptions
       v-else
       :on="!!splitAdapter"
+      :highlight="highlight"
       :selected="splitAdapter ? [splitAdapter] : []"
       :adapters="splitAdapters"
       :missing="orphanedInterfaces"

@@ -7,6 +7,8 @@ import type { OverviewRange } from "~/composables/useOverviewChart";
 
 /** Every internet together: score, ping, jitter, loss and speed, with the
  * chart range every card on the page uses. The action slot sits at the end. */
+/** Waiting for the first numbers: placeholders in their shape. */
+defineProps<{ loading?: boolean }>();
 const { t } = useLocale();
 const { monitor, range, ranges, setRange } = useNetworkMonitor();
 const summary = computed(() => monitor.value?.summary);
@@ -76,6 +78,44 @@ const down = computed(() => summary.value?.quality === "down");
         </span>
       </div>
 
+      <div
+        v-if="$slots.action"
+        class="monitor-summary__action">
+        <slot name="action" />
+      </div>
+    </div>
+    <!-- Before the first numbers: their shapes. -->
+    <div
+      v-else-if="loading"
+      class="monitor-summary"
+      aria-busy="true">
+      <span
+        class="lz-skel lz-skel--round"
+        style="width: 56px; height: 56px" />
+      <div class="monitor-summary__ping d-flex flex-column ga-2">
+        <span
+          class="lz-skel"
+          style="width: 64px; height: 24px" />
+        <span
+          class="lz-skel"
+          style="width: 80px; height: 10px" />
+      </div>
+      <div class="d-flex flex-column ga-2">
+        <span
+          class="lz-skel"
+          style="width: 88px; height: 10px" />
+        <span
+          class="lz-skel"
+          style="width: 72px; height: 10px" />
+      </div>
+      <div class="monitor-summary__speeds">
+        <span
+          class="lz-skel"
+          style="width: 96px; height: 12px" />
+        <span
+          class="lz-skel"
+          style="width: 96px; height: 12px" />
+      </div>
       <div
         v-if="$slots.action"
         class="monitor-summary__action">

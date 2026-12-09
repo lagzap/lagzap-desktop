@@ -2,6 +2,7 @@
 import { useLocale } from 'vuetify'
 import OptionRow from '~/components/common/OptionRow.vue'
 import type { RouteIPSetting, RouteProtocolSetting } from '~/composables/useSettings'
+import RouteLevelLock from '~/components/plan/RouteLevelLock.vue'
 import { usePlanAccess } from '~/composables/usePlanAccess'
 
 /** Route options on the Internet Routing page, in its option-row style. */
@@ -10,9 +11,7 @@ const { t } = locale
 
 // Basic route level: no live route switching (Go enforces it too). Advanced
 // and up unlock it.
-const plan = usePlanAccess()
-const basicPlan = computed(() => !plan.admin.value && plan.limits.value?.max_hops === 1)
-const unlockAdvanced = () => plan.openUpgrade({ option: 'max_hops', value: 2 })
+const { basicRouteLevel: basicPlan } = usePlanAccess()
 
 const {
   settings,
@@ -91,25 +90,7 @@ const ipItems = computed(() =>
         v-if="basicPlan"
         #below
       >
-        <div class="option-lock">
-          <v-icon
-            icon="mdi-lock"
-            size="13"
-          />
-          <span class="option-lock__text">
-            {{ t('$vuetify.settings.route.basicLimit') }}
-          </span>
-          <v-btn
-            size="x-small"
-            variant="tonal"
-            color="amber"
-            prepend-icon="mdi-cart-outline"
-            class="option-lock__btn"
-            @click="unlockAdvanced"
-          >
-            {{ t('$vuetify.plan.unlock') }}
-          </v-btn>
-        </div>
+        <RouteLevelLock />
       </template>
     </OptionRow>
     <v-divider />
@@ -165,23 +146,5 @@ const ipItems = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.option-lock {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  font-size: 0.75rem;
-  color: rgba(var(--v-theme-on-surface), 0.6);
-}
-
-.option-lock__text {
-  flex: 1 1 auto;
-}
-
-.option-lock__btn {
-  letter-spacing: normal;
-  text-transform: none;
 }
 </style>

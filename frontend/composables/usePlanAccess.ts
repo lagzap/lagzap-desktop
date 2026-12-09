@@ -51,6 +51,14 @@ export function usePlanAccess() {
   const status = computed(() => access.value?.status ?? "loading");
   const admin = computed(() => status.value === "admin");
   const limits = computed(() => access.value?.limits);
+  /** At most the Basic route level (free routing and no plan are below it):
+   * no live route switching, no transport switching on failure, analysis up
+   * to Medium. Go enforces it too (coordinator basicPlan). */
+  const basicRouteLevel = computed(() => {
+    if (admin.value) return false;
+    const l = limits.value;
+    return !!l && (l.free_routing || (l.max_hops ?? 0) <= 1);
+  });
   /** The Plans screen is always there to buy from. */
   const canUpgrade = computed(() => true);
 
@@ -83,6 +91,7 @@ export function usePlanAccess() {
     status,
     admin,
     limits,
+    basicRouteLevel,
     canUpgrade,
     titleLocked,
     profileLocked,
