@@ -152,6 +152,27 @@ const avatarLetter = computed(() => {
   color: #ef5350;
 }
 
+/* Light: darker hues, the pale ones are unreadable on white. */
+.v-theme--light .account-strip__badge,
+.v-theme--light .account-strip__badge--active,
+.v-theme--light .account-strip__badge--admin,
+.v-theme--light .account-strip__badge--trial {
+  background: rgba(139, 105, 20, 0.12);
+  color: #8b6914;
+}
+
+.v-theme--light .account-strip__badge--expiring {
+  background: rgba(230, 81, 0, 0.12);
+  color: #b84a00;
+}
+
+.v-theme--light .account-strip__badge--expired,
+.v-theme--light .account-strip__badge--none,
+.v-theme--light .account-strip__badge--unavailable {
+  background: rgba(198, 40, 40, 0.1);
+  color: #c62828;
+}
+
 .account-strip__user {
   display: flex;
   align-items: center;

@@ -6,7 +6,7 @@ const isDark = computed(() => theme.current.value.dark);
 </script>
 
 <template>
-  <!-- App icon approach: amber bolt on a dark disc so edges stay clean on light UI -->
+  <!-- App icon approach: amber bolt on a white disc in the light theme; bare in the dark one -->
   <span
     class="lagzap-logo-wrap"
     :class="{ 'lagzap-logo-wrap--badge': !isDark }"
@@ -37,7 +37,7 @@ const isDark = computed(() => theme.current.value.dark);
 }
 
 .lagzap-logo-wrap--badge {
-  background: #121212;
+  background: #fff;
   border-radius: 50%;
   padding: 10%;
 }
