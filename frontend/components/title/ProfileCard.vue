@@ -29,7 +29,8 @@ import {
   useProfileViewInterface,
 } from "~/composables/useProfileViewInterface";
 import { useLocale } from "vuetify";
-import { isConnectionNotRelayed } from "~/composables/useRelayIssue";
+import { isConnectionBlocked } from "~/composables/useRelayIssue";
+import { useOptimize } from "~/composables/useOptimize";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import RouteLevelText from "~/components/plan/RouteLevelText.vue";
 import MultiInternetHint from "~/components/title/MultiInternetHint.vue";
@@ -389,14 +390,15 @@ const plainDescription = computed(() => {
 
 // Connections LagZap rejected: no server in the profile's location could carry them.
 const { connections: monitoredConnections, blockedConnections } = useMonitoringStore();
-const notRelayedCount = computed(
-  () =>
-    [...(monitoredConnections.value ?? []), ...(blockedConnections.value ?? [])].filter(
-      (connection) =>
-        connection.profile_id === props.profile.id &&
-        isConnectionNotRelayed(connection)
-    ).length
+const rejectedConnections = computed(() =>
+  [...(monitoredConnections.value ?? []), ...(blockedConnections.value ?? [])].filter(
+    (connection) => connection.profile_id === props.profile.id && isConnectionBlocked(connection),
+  ),
 );
+const rejectedCount = computed(() => rejectedConnections.value.length);
+const rejectedPlace = computed(() => rejectedConnections.value.find((c) => c.relay_issue?.detail)?.relay_issue?.detail ?? "");
+const rejectedNoRoute = computed(() => rejectedConnections.value.every((c) => c.relay_issue?.code === "no_route"));
+const { optimize, optimizeLabel, cooldownLeft } = useOptimize();
 
 /** A game's subtitle is its ping, then the data used while there is some
  * (ProfileActivityChip part="usage"). */
@@ -928,6 +930,35 @@ const routeSettingsText = computed(() => {
       <slot name="switch" />
     </template>
 
+    <!-- Connections LagZap rejected: shown above everything, with the fix. -->
+    <div v-if="!row && active && rejectedCount > 0" class="profile-rejected d-flex align-center ga-3">
+      <v-icon icon="mdi-shield-alert-outline" color="warning" size="22" />
+      <div class="flex-grow-1" style="min-width: 0">
+        <div class="text-body-2 font-weight-medium">{{ t("$vuetify.connections.profileRejectedTitle", localDigits(rejectedCount)) }}</div>
+        <div class="text-caption text-medium-emphasis">
+          {{
+            rejectedNoRoute
+              ? t("$vuetify.connections.profileRejectedNoRoute")
+              : rejectedPlace
+                ? t("$vuetify.connections.profileRejectedIn", rejectedPlace)
+                : t("$vuetify.connections.profileRejected")
+          }}
+        </div>
+      </div>
+      <v-btn
+        prepend-icon="mdi-auto-fix"
+        variant="tonal"
+        color="on-surface"
+        size="small"
+        class="text-none"
+        :loading="store.optimizing"
+        :disabled="cooldownLeft > 0 && !store.optimizing"
+        @click="optimize"
+      >
+        {{ optimizeLabel }}
+      </v-btn>
+    </div>
+
     <!-- Featured: You → servers → the game, each leg's ping; the data used
          and Details (the full diagram and connections) at the end. -->
     <!-- Only with a diagram to draw (multipath profiles): no empty gap. -->
@@ -1000,19 +1031,6 @@ const routeSettingsText = computed(() => {
       class="pt-0 profile-sections"
     >
       <template v-if="showProfileSections">
-        <v-tooltip
-          v-if="notRelayedCount > 0"
-          :text="t('$vuetify.connections.profileNotRelayedHint')"
-          location="top"
-          max-width="320"
-        >
-          <template #activator="{ props: tipProps }">
-            <div v-bind="tipProps" class="profile-protection d-flex align-center ga-2 mb-2">
-              <v-icon icon="mdi-shield-alert-outline" size="16" color="warning" />
-              <span>{{ t("$vuetify.connections.profileNotRelayed", notRelayedCount) }}</span>
-            </div>
-          </template>
-        </v-tooltip>
         <!-- The notice sits on the chart's bottom-left corner (loss and
              bursts take the bottom-right), so the chart has the whole area. -->
       </template>
@@ -1507,6 +1525,13 @@ const routeSettingsText = computed(() => {
 
 .profile-card-subtitle__sep {
   opacity: 0.45;
+}
+
+.profile-rejected {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.06);
 }
 
 .profile-protection {

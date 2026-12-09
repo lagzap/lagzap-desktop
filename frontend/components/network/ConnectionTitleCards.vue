@@ -6,6 +6,7 @@ import TitleActiveToggle from "~/components/title/TitleActiveToggle.vue";
 import { useTitleMenu } from "~/composables/useTitleMenu";
 import { useFavoriteTitles } from "~/composables/useFavoriteTitles";
 import { useFavoritePick } from "~/composables/useFavoritePick";
+import { useLocalStorage } from "@vueuse/core";
 
 /** Above the connections table: Favorites (pinned), then Active (the other
  * apps and games that are on) with + to turn one more on. A card opens
@@ -84,15 +85,47 @@ const sections = computed(() => {
  * section with them grown in below. Active's + takes one of the four. */
 const MAX_CARDS = 4;
 const expanded = ref(new Set<string>());
+
+/** Opened with "Show more", a section can be sorted: Favorites by its pinned
+ * order, name or most used; Active by most used, name or recently used. */
+type SortMode = "pinned" | "used" | "name" | "recent";
+const sortModes = {
+  favorites: useLocalStorage<SortMode>("lz-connections-favorites-sort", "pinned"),
+  active: useLocalStorage<SortMode>("lz-connections-active-sort", "used"),
+};
+function sortOptions(key: "favorites" | "active") {
+  const all = {
+    pinned: t("$vuetify.navigation.sortPinned"),
+    used: t("$vuetify.navigation.sortUsed"),
+    name: t("$vuetify.navigation.sortName"),
+    recent: t("$vuetify.navigation.sortRecent"),
+  };
+  const modes: SortMode[] = key === "favorites" ? ["pinned", "name", "used"] : ["used", "name", "recent"];
+  return modes.map((value) => ({ value, title: all[value] }));
+}
+function sortTitles(key: "favorites" | "active", list: Title[]) {
+  const mode = sortModes[key].value;
+  const name = (title: Title) => String(store.titleName(title.name));
+  if (mode === "name") return [...list].sort((a, b) => name(a).localeCompare(name(b)));
+  if (mode === "recent") {
+    const used = (title: Title) => store.titleStates[title.id]?.visited_at ?? 0;
+    return [...list].sort((a, b) => used(b) - used(a) || name(a).localeCompare(name(b)));
+  }
+  if (mode === "used") return [...list].sort((a, b) => rankOf(a) - rankOf(b));
+  return list;
+}
 function shown(section: { key: string; titles: Title[] }) {
   const room = MAX_CARDS - (section.key === "active" ? 1 : 0);
   const open = expanded.value.has(section.key);
-  if (section.titles.length <= room) return { titles: section.titles, hidden: [] as Title[], more: false, open: false };
+  if (section.titles.length <= room) {
+    return { titles: sortTitles(section.key as "favorites" | "active", section.titles), hidden: [] as Title[], more: false, open: false };
+  }
   const top = [...section.titles].sort((a, b) => rankOf(a) - rankOf(b)).slice(0, room - 1);
   const keep = new Set(top.map((title) => title.id));
   const visible = section.titles.filter((title) => keep.has(title.id));
   const hidden = section.titles.filter((title) => !keep.has(title.id));
-  return { titles: open ? [...visible, ...hidden] : visible, hidden, more: !open, open };
+  const all = sortTitles(section.key as "favorites" | "active", [...visible, ...hidden]);
+  return { titles: open ? all : visible, hidden, more: !open, open };
 }
 const views = computed(() => sections.value.map((section) => ({ ...section, view: shown(section) })));
 // Cards grow in only when "Show more" opens a section, never as the page loads.
@@ -108,6 +141,10 @@ function setExpanded(key: string, open: boolean) {
   expanded.value = next;
 }
 
+/** A sort menu shows once all of a section's cards do. */
+type SectionView = { key: string; view: { more: boolean; titles: Title[] } };
+const canSort = (section: SectionView) => !section.view.more && section.view.titles.length > 1;
+
 /** With connections, the card opens or closes them; without, its page. */
 function open(title: Title, event?: Event) {
   // Its switch (or chip) and pin are their own; never the card's click.
@@ -122,7 +159,33 @@ function open(title: Title, event?: Event) {
   <!-- The same cards as Apps & Games: icon, name, and the dot that turns
        into the switch on hover (TitleActiveToggle). Off: half grey. -->
   <template v-for="section in views" :key="section.key">
-    <div class="ctc__head text-subtitle-2 text-medium-emphasis">{{ section.label }}</div>
+    <div class="ctc__head d-flex align-center text-subtitle-2 text-medium-emphasis">
+      <span class="flex-grow-1">{{ section.label }}</span>
+      <v-menu v-if="canSort(section)" location="bottom end">
+        <template #activator="{ props: menuProps }">
+          <v-btn
+            v-bind="menuProps"
+            icon
+            size="x-small"
+            variant="text"
+            density="comfortable"
+            color="on-surface"
+            :aria-label="t('$vuetify.navigation.sort')"
+          >
+            <v-icon size="16">mdi-sort</v-icon>
+          </v-btn>
+        </template>
+        <v-list density="compact">
+          <v-list-item
+            v-for="opt in sortOptions(section.key)"
+            :key="opt.value"
+            :title="opt.title"
+            :active="sortModes[section.key].value === opt.value"
+            @click="sortModes[section.key].value = opt.value"
+          />
+        </v-list>
+      </v-menu>
+    </div>
     <v-row dense class="ctc">
       <TransitionGroup :name="growing ? 'ctc-grow' : ''">
       <v-col

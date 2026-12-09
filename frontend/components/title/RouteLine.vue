@@ -376,6 +376,95 @@ const link = computed(() => {
   return { loss: loss > 0 ? pct(loss) : "", burst: burst > 0 ? pct(burst) : "", lossBad: loss >= 5, burstBad: burst >= 20 };
 });
 
+/* A small ball runs from You along every route to the game on each refresh of
+ * the chart. It follows the same lines the diagram draws, measured from the
+ * laid-out elements, and a slower route takes it longer. */
+const flowEl = ref<HTMLElement | null>(null);
+let flowFrame = 0;
+let flowRunning = false;
+
+function flowPaths(): { pts: [number, number][]; ms: number }[] {
+  const root = rootEl.value;
+  const map = root?.querySelector<HTMLElement>(".rl__map");
+  const you = map?.querySelector<HTMLElement>(".rl__pill--you");
+  const game = map?.querySelector<HTMLElement>(".rl__game");
+  const rowsEl = map?.querySelector<HTMLElement>(".rl__rows");
+  if (!map || !you || !game || !rowsEl) return [];
+  const m = map.getBoundingClientRect();
+  const rtl = getComputedStyle(map).direction === "rtl";
+  const dir = rtl ? -1 : 1;
+  const yr = you.getBoundingClientRect();
+  const gr = game.getBoundingClientRect();
+  const startX = (rtl ? yr.left : yr.right) - m.left;
+  const endX = (rtl ? gr.right : gr.left) - m.left;
+  const rowsTop = rowsEl.getBoundingClientRect().top - m.top;
+  const n = shown.value.length;
+  const joins = map.querySelectorAll<SVGElement>(".rl__join");
+  const out: { pts: [number, number][]; ms: number }[] = [];
+  shown.value.forEach((row, i) => {
+    const latency = row.route && !row.planned ? row.route.latency : 0;
+    const ms = 700 + Math.min(Math.max(latency, 0), 300) * 3;
+    const y = rowsTop + lineY(i);
+    if (n > 1 && joins.length >= 2) {
+      const a = joins[0]!.getBoundingClientRect();
+      const b = joins[1]!.getBoundingClientRect();
+      const inX = (rtl ? a.right : a.left) - m.left + dir * 10;
+      const outX = (rtl ? b.left : b.right) - m.left - dir * 10;
+      const mid = rowsTop + (lineY(0) + lineY(n - 1)) / 2;
+      out.push({
+        pts: [[startX, mid], [inX, mid], [inX, y], [outX, y], [outX, mid], [endX, mid]],
+        ms,
+      });
+    } else {
+      out.push({ pts: [[startX, y], [endX, y]], ms });
+    }
+  });
+  return out;
+}
+
+function pointAt(pts: [number, number][], f: number): [number, number] {
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
+  let left = f * lens.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < lens.length; i++) {
+    if (left <= lens[i]! || i === lens.length - 1) {
+      const k = lens[i]! > 0 ? Math.min(1, left / lens[i]!) : 1;
+      return [pts[i]![0] + (pts[i + 1]![0] - pts[i]![0]) * k, pts[i]![1] + (pts[i + 1]![1] - pts[i]![1]) * k];
+    }
+    left -= lens[i]!;
+  }
+  return pts[pts.length - 1]!;
+}
+
+function fireBall() {
+  if (flowRunning || estimate.value || document.hidden || !flowEl.value) return;
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const balls = [...flowEl.value.querySelectorAll<HTMLElement>(".rl__ball")];
+  const paths = flowPaths();
+  const active = paths.map((p, i) => ({ ...p, el: balls[i], live: !!shown.value[i]?.route })).filter((p) => p.el && p.live);
+  if (!active.length) return;
+  flowRunning = true;
+  const t0 = performance.now();
+  const total = Math.max(...active.map((p) => p.ms));
+  const step = (now: number) => {
+    const t = now - t0;
+    for (const p of active) {
+      const f = Math.min(1, t / p.ms);
+      const [x, y] = pointAt(p.pts, f);
+      const fade = Math.min(1, f / 0.08, (1 - f) / 0.08);
+      p.el!.style.transform = `translate(${x}px, ${y}px)`;
+      p.el!.style.opacity = f >= 1 ? "0" : String(Math.max(0, fade));
+    }
+    if (t < total) {
+      flowFrame = requestAnimationFrame(step);
+    } else {
+      flowRunning = false;
+    }
+  };
+  flowFrame = requestAnimationFrame(step);
+}
+watch(chart, () => nextTick(fireBall));
+onBeforeUnmount(() => cancelAnimationFrame(flowFrame));
+
 </script>
 
 <template>
@@ -391,6 +480,9 @@ const link = computed(() => {
     @keydown.enter.space.prevent="toggleable && emit('toggle')"
   >
     <div class="rl__map">
+      <div ref="flowEl" class="rl__flow" aria-hidden="true">
+        <span v-for="row in shown" :key="row.key" class="rl__ball" />
+      </div>
       <span class="rl__pill rl__pill--you">{{ t("$vuetify.title.profile.routeYou") }}</span>
 
       <svg v-if="shown.length > 1" class="rl__join" :width="JOIN_W" :height="boxHeight" aria-hidden="true">
@@ -644,9 +736,30 @@ const link = computed(() => {
 }
 
 .rl__map {
+  position: relative;
   display: flex;
   align-items: center;
   min-width: 0;
+}
+
+.rl__flow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rl__ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-on-surface));
+  box-shadow: 0 0 4px rgba(var(--v-theme-on-surface), 0.6);
+  opacity: 0;
+  will-change: transform;
 }
 
 .rl__rows {

@@ -325,8 +325,17 @@ const vipFact = (level: number) => ({
   option: null as PricingOption | null,
 });
 const SOON = new Set([...SOON_FACTS.map((f) => f.key), VIP_KEY]);
+/** Real-time optimization: a check from Advanced up, a cross on Basic (and Free). */
+const REALTIME_KEY = "realtime";
+const realtimeFact = (level: number) => ({
+  key: REALTIME_KEY,
+  icon: level >= 2 ? "mdi-check-circle-outline" : "mdi-close-circle-outline",
+  value: 1,
+  option: null as PricingOption | null,
+});
 /** A row the plan lacks (the cross). */
-const lacks = (key: string, level: number) => key === VIP_KEY && level < 3;
+const lacks = (key: string, level: number) =>
+  (key === VIP_KEY && level < 3) || (key === REALTIME_KEY && level < 2);
 
 function optionValue(plan: PricingPlan, q: QuoteData | undefined, key: string): number {
   if (key === "seats") return seats.value;
@@ -385,6 +394,7 @@ const cards = computed(() => {
       ]
         .filter((f) => f.value > 0 || f.option || f.key === "max_active_titles")
         .concat(CHECK_FACTS)
+        .concat([realtimeFact(level)])
         .concat([vipFact(level)])
         .concat(level === 3 ? SOON_FACTS : []),
     };
@@ -422,14 +432,15 @@ function optionValueText(option: string, value: number): string {
 const noPlan = computed(() => ["none", "expired"].includes(planAccess.status.value));
 /** What Free has (every plan has them too) and what it needs a plan for. */
 const FREE_INCLUDED = ["bypass", "splitTunnel", "bandwidthControl"];
-const FREE_MISSING = ["routing", "disconnect", "packetLoss", "geofence", "levels", "multiInternet", "vipRelays"];
+const FREE_MISSING = ["routing", "disconnect", "packetLoss", "geofence", "realtime", "levels", "multiInternet", "vipRelays"];
 /** Checkmark facts every plan has. */
-const CHECKS = new Set(["disconnect", "bypass", "splitTunnel", "bandwidthControl", "packetLoss", "geofence"]);
+const CHECKS = new Set(["disconnect", "bypass", "splitTunnel", "bandwidthControl", "packetLoss", "geofence", REALTIME_KEY]);
 /** Checkmark facts with an explaining tooltip. */
 const FACT_INFO: Record<string, string> = {
   routes: "$vuetify.plans.routesInfo",
   packetLoss: "$vuetify.plans.packetLossInfo",
   geofence: "$vuetify.plans.geofenceInfo",
+  realtime: "$vuetify.plans.realtimeInfo",
 };
 /** A fact's tooltip; the route level's is that level's own description. */
 function factInfo(key: string, level: number): string {

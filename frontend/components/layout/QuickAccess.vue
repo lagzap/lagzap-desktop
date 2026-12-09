@@ -63,6 +63,7 @@ const activeTitles = computed(() => {
   return [...list].sort((a, b) => name(a).localeCompare(name(b)));
 });
 function openTitle(title: Title) {
+  titleMenu.request(title.id, "main");
   void router.push({ name: "title-id", params: { id: title.id } });
 }
 
@@ -294,6 +295,7 @@ function onFavoriteClick(title: Title, event: MouseEvent) {
     event.stopPropagation();
     return;
   }
+  titleMenu.request(title.id, "main");
   void router.push({ name: "title-id", params: { id: title.id } });
 }
 
@@ -550,6 +552,7 @@ onBeforeUnmount(() => {
           :title="store.titleName(title.name)"
           :to="{ name: 'title-id', params: { id: title.id } }"
           rounded="xl"
+          @click="titleMenu.request(title.id, 'main')"
           @contextmenu="titleMenu.openAt($event, title.id)"
           lines="one"
         >

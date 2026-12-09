@@ -32,9 +32,9 @@ function toggle() {
   if (title.value && canToggle.value) void store.toggleTitleState(title.value);
 }
 
-function go(what?: "location" | "settings") {
+function go(what: "location" | "settings" | "main" = "main") {
   if (!title.value) return;
-  if (what) request(title.value.id, what);
+  request(title.value.id, what);
   state.open = false;
   void router.push({ name: "title-id", params: { id: title.value.id } });
 }
@@ -85,7 +85,7 @@ function go(what?: "location" | "settings") {
         :title="t('$vuetify.title.removeFromRecent')"
         @click="removeFromRecent(title.id); state.open = false"
       />
-      <v-list-item prepend-icon="mdi-map-marker-outline" :title="t('$vuetify.title.profile.location')" @click="go('location')" />
+      <v-list-item prepend-icon="mdi-map-marker-outline" :title="t('$vuetify.title.profile.changeLocation')" @click="go('location')" />
       <v-list-item prepend-icon="mdi-cog-outline" :title="t('$vuetify.title.profile.settings')" @click="go('settings')" />
     </v-list>
   </v-menu>

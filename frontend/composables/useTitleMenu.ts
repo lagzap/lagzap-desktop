@@ -2,7 +2,8 @@
  * overview): where it opens and for which title, and what the title page
  * should open once it is shown (its Play from picker or settings). */
 const state = reactive({ open: false, x: 0, y: 0, titleId: "" });
-const pending = reactive<{ titleId: string; what: "location" | "settings" | "" }>({ titleId: "", what: "" });
+type TitlePopup = "location" | "settings" | "main";
+const pending = reactive<{ titleId: string; what: TitlePopup | "" }>({ titleId: "", what: "" });
 /** One profile's popup to open on its title page: its route settings or its
  * download cap (from Bandwidth Control's "Through LagZap"). */
 type ProfilePopup = "settings" | "cap";
@@ -19,13 +20,13 @@ export function useTitleMenu() {
   }
 
   /** Asks the title page to open this once it is shown. */
-  function request(titleId: string, what: "location" | "settings") {
+  function request(titleId: string, what: TitlePopup) {
     pending.titleId = titleId;
     pending.what = what;
   }
 
   /** The page takes a request for its title (once). */
-  function take(titleId: string, what: "location" | "settings") {
+  function take(titleId: string, what: TitlePopup) {
     if (pending.titleId !== titleId || pending.what !== what) return false;
     pending.titleId = "";
     pending.what = "";

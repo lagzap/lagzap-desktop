@@ -4574,8 +4574,8 @@ export class PlanLimits {
         }
         if (!("max_routes" in $$source)) {
             /**
-             * MaxRoutes is how many routes a profile may use per connection, for
-             * each of TCP and UDP (or in total with Smart routes).
+             * MaxRoutes is how many routes a profile may use per connection: TCP
+             * and UDP together (or in total with Smart routes).
              * @member
              * @type {number}
              */

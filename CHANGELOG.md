@@ -7,6 +7,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 ## [Unreleased]
 
 ### Added
+- Plans show whether each plan includes Real-time optimization, with a check or a cross.
+- On the Connections page, Favorites and Active can be sorted by name, most used or recently used.
+- The route diagram shows a small ball travelling from You along every route to the game on each ping refresh. Slower routes take it longer.
 - Each internet can have its own speed cap in Bandwidth Control.
 - The free trial offer shows Discord and your browsers, so you can turn them on while you log in.
 - More internet ping targets to choose from.
@@ -20,6 +23,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Plans: each plan shows its routing level (Basic, Advanced or Ultimate) in that level's colour. Premium relay servers are coming soon on Ultimate.
 
 ### Changed
+- In the right-click menu on an app or game, Location is now Change Location. It opens the location picker even if the app's page is already open, and it, Settings and the app's name take you back to its main page first.
+- Persian: Favorites is now پین‌شده‌ها.
 - Internet Status and Multi Internet are now one page, Internet Routing.
 - Bandwidth Control moved to the account menu. You can pin it to the sidebar.
 - Settings has a new layout with clear sections and a search box.
@@ -44,6 +49,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - When your plan turns apps off, a short list shows which ones.
 
 ### Fixed
+- Improvements and bug fixes.
 - When starting fails, the app stays on the start screen with Retry instead of opening.
 - The update notice can be minimized.
 - The update notice is now easy to read in the light theme.

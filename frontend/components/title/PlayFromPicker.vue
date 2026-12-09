@@ -1244,13 +1244,33 @@ watch(routeSettingsOpen, (open) => {
 // settings (Settings); Bandwidth Control for a profile's settings or its
 // download cap (the card shows that profile, its cap button opens it).
 const titleMenu = useTitleMenu();
+let menuMounted = false;
 onMounted(() => {
+  menuMounted = true;
   if (titleMenu.take(titleId, "location")) openPlaces();
 });
 watch(
   () => [titleMenu.pending.titleId, titleMenu.pending.what, titleMenu.pendingProfile.profileId, titleMenu.pendingProfile.what] as const,
   () => {
+    // The page is already open: go back to its main view first (close the
+    // picker or settings), then open what the menu asked for.
+    // Clicking the title itself: back to its main view.
+    if (menuMounted && titleMenu.take(titleId, "main")) {
+      routeSettingsOpen.value = false;
+      if (placesOpen.value) closePlaces();
+      return;
+    }
+    if (menuMounted && titleMenu.take(titleId, "location")) {
+      routeSettingsOpen.value = false;
+      if (!placesOpen.value) openPlaces();
+      return;
+    }
     if (titleMenu.take(titleId, "settings")) {
+      if (placesOpen.value) {
+        closePlaces();
+        // Unapplied changes ask first: stay on the picker until answered.
+        if (placesOpen.value) return;
+      }
       setTimeout(() => (routeSettingsOpen.value = true), 150);
       return;
     }
