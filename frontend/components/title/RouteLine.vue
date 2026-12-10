@@ -378,9 +378,10 @@ const link = computed(() => {
 
 /* A small ball runs from You along every route to the game on each refresh of
  * the chart. It follows the same lines the diagram draws, measured from the
- * laid-out elements, and a slower route takes it longer. */
+ * laid-out elements, and a slower route takes it longer. The browser runs it
+ * (transform and opacity only), so no script or page update runs per frame. */
 const flowEl = ref<HTMLElement | null>(null);
-let flowFrame = 0;
+let flowAnims: Animation[] = [];
 let flowRunning = false;
 
 function flowPaths(): { pts: [number, number][]; ms: number }[] {
@@ -422,17 +423,30 @@ function flowPaths(): { pts: [number, number][]; ms: number }[] {
   return out;
 }
 
-function pointAt(pts: [number, number][], f: number): [number, number] {
+/** The ball's positions along a path: one at each corner, timed by the
+ * distance covered, so it keeps one speed along the whole path. */
+function pathKeyframes(pts: [number, number][]): Keyframe[] {
   const lens = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i]![0], p[1] - pts[i]![1]));
-  let left = f * lens.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < lens.length; i++) {
-    if (left <= lens[i]! || i === lens.length - 1) {
-      const k = lens[i]! > 0 ? Math.min(1, left / lens[i]!) : 1;
-      return [pts[i]![0] + (pts[i + 1]![0] - pts[i]![0]) * k, pts[i]![1] + (pts[i + 1]![1] - pts[i]![1]) * k];
-    }
-    left -= lens[i]!;
-  }
-  return pts[pts.length - 1]!;
+  const total = lens.reduce((a, b) => a + b, 0);
+  let done = 0;
+  return pts.map(([x, y], i) => {
+    if (i > 0) done += lens[i - 1]!;
+    return { transform: `translate(${x}px, ${y}px)`, offset: total > 0 ? done / total : i / (pts.length - 1) };
+  });
+}
+
+/** In over the first 8%, out over the last 8%. */
+const BALL_FADE: Keyframe[] = [
+  { opacity: 0, offset: 0 },
+  { opacity: 1, offset: 0.08 },
+  { opacity: 1, offset: 0.92 },
+  { opacity: 0, offset: 1 },
+];
+
+function stopFlow() {
+  for (const a of flowAnims) a.cancel();
+  flowAnims = [];
+  flowRunning = false;
 }
 
 function fireBall() {
@@ -443,27 +457,22 @@ function fireBall() {
   const active = paths.map((p, i) => ({ ...p, el: balls[i], live: !!shown.value[i]?.route })).filter((p) => p.el && p.live);
   if (!active.length) return;
   flowRunning = true;
-  const t0 = performance.now();
-  const total = Math.max(...active.map((p) => p.ms));
-  const step = (now: number) => {
-    const t = now - t0;
-    for (const p of active) {
-      const f = Math.min(1, t / p.ms);
-      const [x, y] = pointAt(p.pts, f);
-      const fade = Math.min(1, f / 0.08, (1 - f) / 0.08);
-      p.el!.style.transform = `translate(${x}px, ${y}px)`;
-      p.el!.style.opacity = f >= 1 ? "0" : String(Math.max(0, fade));
-    }
-    if (t < total) {
-      flowFrame = requestAnimationFrame(step);
-    } else {
-      flowRunning = false;
-    }
-  };
-  flowFrame = requestAnimationFrame(step);
+  const anims = active.flatMap((p) => [
+    p.el!.animate(pathKeyframes(p.pts), { duration: p.ms, easing: "linear" }),
+    p.el!.animate(BALL_FADE, { duration: p.ms, easing: "linear" }),
+  ]);
+  flowAnims = anims;
+  void Promise.all(anims.map((a) => a.finished))
+    .catch(() => {})
+    .finally(() => {
+      if (flowAnims === anims) {
+        flowAnims = [];
+        flowRunning = false;
+      }
+    });
 }
 watch(chart, () => nextTick(fireBall));
-onBeforeUnmount(() => cancelAnimationFrame(flowFrame));
+onBeforeUnmount(stopFlow);
 
 </script>
 

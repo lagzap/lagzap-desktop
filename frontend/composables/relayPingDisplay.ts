@@ -119,6 +119,7 @@ export function recentMinPingMsForRelay(
   // Plain objects: every read through Vue's proxies was tracked, and this
   // runs for every place on every probe update.
   const route = relayRoute ? toRaw(relayRoute) : relayRoute;
+  const routeKey = probeJudgeKey(route);
   let min: number | null = null;
   for (const proxied of key ? routeProbeHistory[key]! : []) {
     const event = toRaw(proxied);
@@ -126,10 +127,9 @@ export function recentMinPingMsForRelay(
     // out once (per relay route it was judged against), not on every update.
     let byRoute = probeRoundBest.get(event);
     if (!byRoute) {
-      byRoute = new WeakMap();
+      byRoute = new Map();
       probeRoundBest.set(event, byRoute);
     }
-    const routeKey = (route ?? NO_ROUTE) as object;
     let ms = byRoute.get(routeKey);
     if (ms === undefined) {
       ms = bestLiveProbeMsForRelay(key, route, { [key!]: [event] });
@@ -142,6 +142,14 @@ export function recentMinPingMsForRelay(
   return min ?? displayPingMsForRelay(tag, relayRoute, routeProbeHistory);
 }
 
-/** Each probe round's best ping, by the relay route it was judged with. */
-const probeRoundBest = new WeakMap<object, WeakMap<object, number | null>>();
-const NO_ROUTE = {};
+/** Each probe round's best ping, by what the relay route it was judged with
+ * holds (probeJudgeKey). */
+const probeRoundBest = new WeakMap<object, Map<string, number | null>>();
+
+/** What bestLiveProbeMsForRelay reads from a relay route: each path and its
+ * hop floor. By content, not the object: the store swaps in new route
+ * objects on every routes reload, which would work out every round again
+ * for every place. */
+function probeJudgeKey(relayRoute: RelayRoute | null | undefined): string {
+  return (relayRoute?.routes ?? []).map((r) => `${nodeRoutePathKey(r)}@${routeHopFloorMs(r)}`).join("|");
+}

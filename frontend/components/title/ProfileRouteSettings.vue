@@ -560,7 +560,7 @@ onMounted(async () => {
               <!-- Under its internets: a failed route tries the other transport. -->
               <v-divider
                 v-if="showAdvancedRouteOptions && !plan.basicRouteLevel.value"
-                class="my-3" />
+                class="my-3 ms-7" />
               <GlobalOverride
                 v-if="showAdvancedRouteOptions && !plan.basicRouteLevel.value"
                 v-model="transportFallback"
@@ -593,7 +593,7 @@ onMounted(async () => {
               <!-- Under its internets: the transport its leg uses. -->
               <v-divider
                 v-if="preventOnly"
-                class="my-3" />
+                class="my-3 ms-7" />
               <div
                 v-if="preventOnly"
               >
@@ -661,7 +661,7 @@ onMounted(async () => {
 
         <v-divider
           v-if="profile.route_action == 'route'"
-          class="my-3" />
+          class="my-3 ms-7" />
         <GlobalOverride
           v-if="profile.route_action == 'route'"
           v-model="domesticRoutes"

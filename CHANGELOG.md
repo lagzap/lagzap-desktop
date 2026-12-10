@@ -50,6 +50,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 
 ### Fixed
 - Improvements and bug fixes.
+- The game page and the sidebar's main switch use much less CPU.
 - When starting fails, the app stays on the start screen with Retry instead of opening.
 - The update notice can be minimized.
 - The update notice is now easy to read in the light theme.

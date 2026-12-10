@@ -9,6 +9,7 @@ import XIcon from "~/components/icons/XIcon.vue";
 import TelegramIcon from "~/components/icons/TelegramIcon.vue";
 import LatencyChip from "~/components/network/LatencyChip.vue";
 import TitleIcon from "~/components/title/TitleIcon.vue";
+import TickSpinner from "~/components/common/TickSpinner.vue";
 import { formatSpeed, localDigits } from "~/utils/localeFormat";
 import { useLocalStorage } from "@vueuse/core";
 import { useMonitoringStore } from "~/stores/monitoring";
@@ -251,8 +252,11 @@ async function confirmExit(restart: boolean) {
                       :aria-label="t(store.ndisRunning ? '$vuetify.accountStatus.running' : '$vuetify.accountStatus.paused')"
                       :aria-description="syncText || cloudText || undefined"
                       class="nav-main-switch flex-grow-0"
-                      @update:model-value="onRoutingToggle"
-                    />
+                      @update:model-value="onRoutingToggle">
+                      <template #loader="{ color }">
+                        <TickSpinner :color="color" />
+                      </template>
+                    </v-switch>
                   </span>
                 </template>
                 <v-card class="pa-3">
