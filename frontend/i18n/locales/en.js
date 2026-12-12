@@ -885,6 +885,7 @@
         clearDNSCacheFailed: 'Could not clear the DNS cache',
         version: 'Version',
         versionDescription: 'Current version of the app is {0}',
+        versionDescriptionCore: 'Current version of the app is {0} (core {1})',
         checkForUpdate: 'Check for Update',
         checkingForUpdate: 'Checking for updates…',
         checkingForUpdateHint: 'This may take a moment.',

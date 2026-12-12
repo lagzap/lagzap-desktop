@@ -73,8 +73,8 @@ function stopWaiting() {
 /** The plan as usePlanAccess last gave it: "loading" until it is known. */
 const planStatus = ref("loading");
 const planActive = ref(false);
-/** The offer can be taken: the server allows it and no plan is running
- * (the server refuses a user who has one). */
+/** The offer can be taken: the server allows it and no paid plan is running
+ * (the server refuses a user who has one; the free plan doesn't count). */
 const offerOpen = computed(() => canStartOffer(offer.value) && planStatus.value !== "loading" && !planActive.value);
 
 function maybeAutoOpen() {
@@ -92,8 +92,8 @@ export function useAccessOffer() {
       [plan.status, plan.active],
       ([status, active]) => {
         planStatus.value = status;
-        planActive.value = active;
-        if (active && !login.value) screenOpen.value = false;
+        planActive.value = active && status !== "free";
+        if (planActive.value && !login.value) screenOpen.value = false;
         maybeAutoOpen();
       },
       { immediate: true },

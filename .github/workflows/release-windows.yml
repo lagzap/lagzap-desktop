@@ -197,7 +197,6 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
           BUILD_NUMBER: ${{ steps.ver.outputs.build_number }}
           RELEASES_REPO: ${{ steps.ver.outputs.releases_repo }}
-          CORE_VERSION: unknown
           BUILD_TYPE: production
           UPDATE_MIRRORS: ${{ vars.UPDATE_MIRRORS }}
           GOPRIVATE: github.com/lagzap/*
@@ -205,6 +204,7 @@ jobs:
           GIT_TERMINAL_PROMPT: "0"
           CI_SKIP_GO_MOD_TIDY: "1"
         run: |
+          CORE_VERSION="$(awk '$1=="github.com/lagzap/lagzap"{print $2; exit}' go.mod)"
           task release:windows:build \
             VERSION="$VERSION" \
             BUILD_NUMBER="$BUILD_NUMBER" \

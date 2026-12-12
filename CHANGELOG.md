@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Plans: each plan shows its routing level (Basic, Advanced or Ultimate) in that level's colour. Premium relay servers are coming soon on Ultimate.
 
 ### Changed
+- Smart, TCP and UDP route counts are now number boxes with up and down buttons, with TCP and UDP side by side.
 - In the right-click menu on an app or game, Location is now Change Location. It opens the location picker even if the app's page is already open, and it, Settings and the app's name take you back to its main page first.
 - Persian: Favorites is now پین‌شده‌ها.
 - Internet Status and Multi Internet are now one page, Internet Routing.

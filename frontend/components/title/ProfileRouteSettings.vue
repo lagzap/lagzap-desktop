@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import RouteStepper from "~/components/common/RouteStepper.vue";
 import { ref, computed, onMounted, watch } from "vue";
 import { useStore } from "@/stores";
 import { useLocale } from "vuetify";
@@ -492,15 +491,17 @@ onMounted(async () => {
                 <PlanLock v-if="planRoutesCapped" chip />
               </div>
               <template v-if="!showAdvancedRouteOptions">
-                <RouteStepper
+                <v-number-input
+                  :model-value="totalRouteCap"
                   :label="t('$vuetify.title.profile.smartRoutes')"
-                  :value="totalRouteCap"
-                  :custom="state.route_connections != null"
                   :min="1"
                   :max="routeMax"
                   :disabled="!store.appReady"
-                  @update="totalRouteCap = $event"
-                  @reset="totalRouteCap = null" />
+                  control-variant="default"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  @update:model-value="$event != null && $event !== totalRouteCap && (totalRouteCap = $event)" />
                 <div class="text-caption text-medium-emphasis mt-1">
                   {{ t("$vuetify.title.profile.routesHint") }}
                 </div>
@@ -509,24 +510,28 @@ onMounted(async () => {
               <div
                 v-else
                 class="route-steppers">
-                <RouteStepper
+                <v-number-input
+                  :model-value="tcpRoutes"
                   :label="t('$vuetify.title.profile.tcpRoutes')"
-                  :value="tcpRoutes"
-                  :custom="state.tcp_connections != null"
                   :min="tcpRoutesMin"
                   :max="tcpRoutesMax"
                   :disabled="!store.appReady"
-                  @update="tcpRoutes = $event"
-                  @reset="tcpRoutes = null" />
-                <RouteStepper
+                  control-variant="default"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  @update:model-value="$event != null && $event !== tcpRoutes && (tcpRoutes = $event)" />
+                <v-number-input
+                  :model-value="udpRoutes"
                   :label="t('$vuetify.title.profile.udpRoutes')"
-                  :value="udpRoutes"
-                  :custom="state.udp_connections != null"
                   :min="udpRoutesMin"
                   :max="udpRoutesMax"
                   :disabled="!store.appReady"
-                  @update="udpRoutes = $event"
-                  @reset="udpRoutes = null" />
+                  control-variant="default"
+                  variant="outlined"
+                  density="compact"
+                  hide-details
+                  @update:model-value="$event != null && $event !== udpRoutes && (udpRoutes = $event)" />
               </div>
             </v-col>
             <v-col cols="12">
@@ -543,7 +548,6 @@ onMounted(async () => {
             cols="12"
           >
             <template v-if="(profile.flags & ProfileFlag.MULTIPATH) !== 0">
-              <v-divider class="mb-3" />
               <MultiInternetCard
                 flat
                 :highlight="highlight"
@@ -683,11 +687,11 @@ onMounted(async () => {
    text's own color. */
 .override-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  opacity: 0.75;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.75;
+  width: 6px;
+  height: 6px;
 }
 .route-settings__profiles {
   flex: 1 1 auto;

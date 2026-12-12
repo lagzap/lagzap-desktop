@@ -33,8 +33,10 @@ const (
 	// expires).
 	discordServerURL = "https://discord.gg/spshhDFcbw"
 
-	// Discord accepts about 5 updates per 20 seconds.
-	discordMinSendGap = 4 * time.Second
+	// Discord accepts about 5 updates per 20 seconds; the gap keeps a margin.
+	discordMinSendGap = 10 * time.Second
+	// discordRefresh: how often an unchanged status is sent again.
+	discordRefresh = 30 * time.Second
 	// discordRetry: how often a closed Discord is looked for again.
 	discordRetry = 15 * time.Second
 
@@ -131,7 +133,14 @@ func (d *discordPresence) run() {
 			conn, sent, sentAny = c, nil, false
 		}
 		if sentAny && reflect.DeepEqual(want, sent) {
-			continue
+			if want == nil {
+				continue
+			}
+			// Discord may have dropped it silently: send it again now and then.
+			if wait := discordRefresh - time.Since(lastSend); wait > 0 {
+				retry.Reset(wait)
+				continue
+			}
 		}
 		if wait := discordMinSendGap - time.Since(lastSend); wait > 0 {
 			retry.Reset(wait)

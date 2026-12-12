@@ -387,6 +387,10 @@ func (s *Service) GetVersion() string {
 	return constant.SemVer()
 }
 
+func (s *Service) GetCoreVersion() string {
+	return lagzapConstant.Version
+}
+
 func (s *Service) GetChannel() string {
 	return constant.Channel()
 }

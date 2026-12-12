@@ -421,6 +421,13 @@ export function GetConnections() {
 }
 
 /**
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetCoreVersion() {
+    return $Call.ByID(4060787376);
+}
+
+/**
  * GetDNSQueries returns the DNS lookups LagZap captured newer than after
  * (a record id; 0 for all kept), for the Admin Tools DNS page.
  * @param {number} after

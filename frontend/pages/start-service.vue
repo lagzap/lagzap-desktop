@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { onMounted } from "vue";
 import { useLocale } from "vuetify";
-import { GetVersion } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
+import { GetCoreVersion, GetVersion } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import { useStartup } from "~/composables/useStartup";
 import { signOut } from "~/composables/useAuthSession";
 
@@ -65,9 +65,11 @@ definePageMeta({
 
 /** This build's version, small at the bottom of the splash. */
 const appVersion = ref("");
+const coreVersion = ref("");
 onMounted(async () => {
   try {
     appVersion.value = (await GetVersion()) || "";
+    coreVersion.value = (await GetCoreVersion()) || "";
   } catch {
     // unknown: nothing shown
   }
@@ -206,7 +208,7 @@ async function handleCancelStartup() {
         </template>
       </template>
     </div>
-    <div v-if="appVersion" class="splash-version">v{{ appVersion }}</div>
+    <div v-if="appVersion" class="splash-version">v{{ appVersion }}<template v-if="coreVersion"> · {{ coreVersion }}</template></div>
     <v-dialog v-model="driverDialog" width="500" persistent>
       <v-card :title="t('$vuetify.startService.installLagZapDriver')">
         <v-card-text>

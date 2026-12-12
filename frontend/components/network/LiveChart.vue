@@ -756,10 +756,15 @@ function tooltip(params: any[]) {
       ? `<div style="display:flex;gap:12px;justify-content:space-between;margin-bottom:2px"><span>${t("$vuetify.networkLatency.routeQuality")}</span><span style="color:${qualityColor(score, 1)};font-weight:600">${localDigits(score)}/${localDigits(100)}</span></div>`
       : "";
   const shown = params.filter((p) => !String(p.seriesName).startsWith("__"));
+  // ECharts' own marker carries margin-right, which hugs the name in RTL.
+  const dot = (p: any) =>
+    typeof p.color === "string"
+      ? `<span style="flex:none;width:8px;height:8px;border-radius:50%;background:${p.color}"></span>`
+      : p.marker;
   const row = (marker: string, name: string, value: string) =>
-    `<div style="display:flex;gap:12px;justify-content:space-between"><span>${marker}${name}</span><span>${value}</span></div>`;
+    `<div style="display:flex;gap:12px;justify-content:space-between;align-items:center"><span style="display:inline-flex;align-items:center;gap:6px">${marker}${name}</span><span>${value}</span></div>`;
   if (!latencyLed.value) {
-    const rows = shown.map((p) => row(p.marker, p.seriesName, p.value === null || p.value === undefined ? "—" : useHumanSpeed(p.value)));
+    const rows = shown.map((p) => row(dot(p), p.seriesName, p.value === null || p.value === undefined ? "—" : useHumanSpeed(p.value)));
     return `<div style="opacity:.6;margin-bottom:4px">${at}</div>${rows.join("")}`;
   }
   const byId = new Map(shown.map((p) => [p.seriesName as string, p]));
@@ -791,7 +796,7 @@ function tooltip(params: any[]) {
               ? formatMs(Math.round(drawn))
               : "—";
         const name = then ? pathName(then.pathKey) : item.label;
-        return row(p.marker, `${name}${networkTag(then?.network ?? item.network)}`, value);
+        return row(dot(p), `${name}${networkTag(then?.network ?? item.network)}`, value);
       })
       .filter(Boolean);
     if (rows.length === 0) return "";

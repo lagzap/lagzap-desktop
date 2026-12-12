@@ -125,7 +125,9 @@ const connectionCount = computed(
   () => connections.value?.filter((c) => !!c.profile_id).length ?? 0
 );
 /** The titles with the most connections, for the Connections item: the top
- * two as overlapping icons, then the number of connections left. */
+ * two as overlapping icons, then the number of connections left. Hovering
+ * that number lists the next titles' icons, then what is left after them. */
+const HIDDEN_TITLES_SHOWN = 10;
 const connectionTitles = computed(() => {
   const byTitle = new Map<string, number>();
   for (const c of connections.value ?? []) {
@@ -138,7 +140,10 @@ const connectionTitles = computed(() => {
     .filter((x) => !!x.title);
   const top = ranked.slice(0, 2);
   const shown = top.reduce((n, x) => n + x.count, 0);
-  return { top, left: ranked.length > 2 ? connectionCount.value - shown : 0 };
+  const left = ranked.length > 2 ? connectionCount.value - shown : 0;
+  const hidden = ranked.slice(2, 2 + HIDDEN_TITLES_SHOWN);
+  const hiddenLeft = left - hidden.reduce((n, x) => n + x.count, 0);
+  return { top, left, hidden, hiddenLeft };
 });
 const model = defineModel<boolean>({
   required: false,
@@ -504,9 +509,38 @@ async function confirmExit(restart: boolean) {
             <v-avatar v-for="x in connectionTitles.top" :key="x.title?.id" class="nav-titles__icon">
               <TitleIcon :image="x.title?.icon_url" :size="22" rounded="circle" />
             </v-avatar>
-            <v-avatar v-if="connectionTitles.left > 0" class="nav-titles__more">
-              +{{ localDigits(connectionTitles.left) }}
-            </v-avatar>
+            <v-menu
+              v-if="connectionTitles.left > 0"
+              open-on-hover
+              location="end"
+              :offset="8"
+              :open-delay="100"
+            >
+              <template #activator="{ props: menuProps }">
+                <v-avatar
+                  v-bind="menuProps"
+                  class="nav-titles__more"
+                >
+                  +{{ localDigits(connectionTitles.left) }}
+                </v-avatar>
+              </template>
+              <div class="nav-titles-popup">
+                <TitleIcon
+                  v-for="x in connectionTitles.hidden"
+                  :key="x.title?.id"
+                  v-tooltip="store.titleName(x.title?.name ?? {})"
+                  :image="x.title?.icon_url"
+                  :size="24"
+                  rounded="circle"
+                />
+                <span
+                  v-if="connectionTitles.hiddenLeft > 0"
+                  class="nav-titles-popup__more"
+                >
+                  +{{ localDigits(connectionTitles.hiddenLeft) }}
+                </span>
+              </div>
+            </v-menu>
           </v-avatar-group>
           <span v-else class="nav-count">{{ localDigits(connectionCount) }}</span>
         </template>
@@ -686,6 +720,33 @@ async function confirmExit(restart: boolean) {
   font-weight: 600;
   line-height: 1;
   background: rgb(var(--v-theme-surface-container-high));
+  color: rgb(var(--v-theme-on-surface));
+}
+
+/* The hidden titles' icons, five to a row, then what is left as "+n". */
+.nav-titles-popup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(5 * 24px + 4 * 6px + 2 * 8px);
+  padding: 8px;
+  border-radius: 12px;
+  background: rgb(var(--v-theme-surface-container-high));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+
+.nav-titles-popup__more {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  background: rgb(var(--v-theme-surface-container-highest));
   color: rgb(var(--v-theme-on-surface));
 }
 </style>

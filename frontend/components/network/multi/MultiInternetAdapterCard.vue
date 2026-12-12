@@ -504,10 +504,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   margin-inline-end: -8px;
 }
 
-.v-locale--is-rtl .adapter-card__open {
-  transform: scaleX(-1);
-}
-
 .adapter-card__empty {
   height: 40px;
   display: flex;

@@ -885,6 +885,7 @@ export default {
         clearDNSCacheFailed: 'پاک کردن حافظه‌ی داخلی DNS انجام نشد',
         version: 'نسخه',
         versionDescription: 'نسخه فعلی برنامه {0}',
+        versionDescriptionCore: 'نسخه فعلی برنامه {0} (هسته {1})',
         checkForUpdate: 'بررسی بروزرسانی',
         checkingForUpdate: 'در حال بررسی بروزرسانی…',
         checkingForUpdateHint: 'ممکن است کمی طول بکشد.',

@@ -2366,6 +2366,12 @@ async function openEmojiPicker() {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
+/* English app: every title sits on the left, RTL text still reads right-to-left */
+.ticket-row:dir(ltr) .ticket-row__subject,
+.ticket-row:dir(ltr) .ticket-row__preview {
+  text-align: left;
+}
+
 .ticket-row__dot {
   flex-shrink: 0;
   width: 8px;

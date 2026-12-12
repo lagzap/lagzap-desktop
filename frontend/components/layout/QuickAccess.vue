@@ -247,9 +247,11 @@ function onPointerMove(event: PointerEvent) {
       }
     }
   } else {
+    // Layout offsets, not rects: rects include the move animation and make rows swap back and forth.
+    const listTop = rows[0].parentElement!.getBoundingClientRect().top;
     for (let i = 0; i < rows.length; i++) {
-      const rect = rows[i].getBoundingClientRect();
-      if (event.clientY < rect.top + rect.height / 2) {
+      const top = listTop + rows[i].offsetTop - rows[0].offsetTop;
+      if (event.clientY < top + rows[i].offsetHeight / 2) {
         targetIndex = i;
         break;
       }
@@ -788,7 +790,7 @@ onBeforeUnmount(() => {
 }
 
 .qa-fav-row {
-  cursor: grab;
+  cursor: pointer;
   touch-action: none;
   user-select: none;
 }
@@ -812,12 +814,9 @@ onBeforeUnmount(() => {
 </style>
 
 <style>
-.qa-favorites-sorting {
-  cursor: grabbing !important;
-}
-
+.qa-favorites-sorting,
 .qa-favorites-sorting * {
-  cursor: grabbing !important;
+  cursor: pointer !important;
 }
 
 .qa-fav-ghost {

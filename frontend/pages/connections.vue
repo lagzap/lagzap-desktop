@@ -12,6 +12,7 @@ import { useLocale, type DataTableHeader } from "vuetify";
 import { DisconnectProfile, DisconnectTitle } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 
 const store = useStore();
+const contentReady = useDeferredRender();
 const { admin } = usePlanAccess();
 const locale = useLocale();
 const { t } = locale;
@@ -248,7 +249,11 @@ const sortBy = ref<VDataTable["sortBy"]>([
           {{ t("$vuetify.connections.connections") }}
         </v-app-bar-title>
       </template>
-      <div class="connections-page">
+      <!-- The page renders a frame later: its place holds a skeleton meanwhile. -->
+      <div v-if="!contentReady" class="connections-page">
+        <v-skeleton-loader type="heading, table-row@6" class="connections-skeleton" />
+      </div>
+      <div v-else class="connections-page">
       <!-- Favorites and the apps on: a card opens its connections below. -->
       <ConnectionTitleCards :counts="titleCounts" :usage="titleUsage" :is-open="isTitleOpen" @toggle="toggleTitleGroup" />
       <!-- The connections, in a card of their own. Every row at once: the
@@ -481,6 +486,12 @@ const sortBy = ref<VDataTable["sortBy"]>([
 </template>
 
 <style scoped>
+/* The page's placeholder: a card's size and corners. */
+.connections-skeleton {
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
 /* The page's padding, as on Apps & Games. */
 .connections-page {
   padding: 16px;

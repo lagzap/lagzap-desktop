@@ -19,6 +19,7 @@ const { titleUnavailable, profileUnavailable } = usePlanAccess();
 const route = useRoute();
 const router = useRouter();
 const data = useSanctumUser<DataResponse>();
+const contentReady = useDeferredRender();
 
 const title = computed(() =>
   store.titles.find((t) => t.id === (route.params.id as string))
@@ -192,7 +193,11 @@ watch(
           </v-switch>
         </template>
       </template>
-      <div v-if="comingSoon" class="title-soon">
+      <!-- The page's card renders a frame later: its place holds a skeleton meanwhile. -->
+      <div v-if="!contentReady" class="pa-3">
+        <v-skeleton-loader type="card, list-item-two-line" class="title-skeleton" />
+      </div>
+      <div v-else-if="comingSoon" class="title-soon">
         <v-icon icon="mdi-clock-outline" size="48" class="title-soon__icon" />
         <div class="text-h6">{{ t("$vuetify.title.comingSoon") }}</div>
         <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.title.comingSoonHint") }}</div>
@@ -347,6 +352,12 @@ watch(
   height: 100%;
   padding: 24px;
   text-align: center;
+}
+
+/* A card's placeholder: a card's size and corners. */
+.title-skeleton {
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
 .title-soon__icon {

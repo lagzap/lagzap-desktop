@@ -161,6 +161,7 @@ function openInterface(name: string) {
 // this page's order. Without an active plan none joins Multi Internet or
 // backups, and route counts stop at the plan's.
 const store = useStore();
+const contentReady = useDeferredRender();
 const plan = usePlanAccess();
 const maxInternets = computed(() => plan.limits.value?.max_internets ?? 0);
 const planCapsInternets = computed(() => maxInternets.value > 0 && names.value.length > maxInternets.value);
@@ -491,7 +492,11 @@ const routeSteppers = computed(() => [
         </v-btn>
       </template>
 
-      <div class="multi-internet pa-4 pb-16">
+      <!-- The page renders a frame later: its place holds a skeleton meanwhile. -->
+      <div v-if="!contentReady" class="pa-4">
+        <v-skeleton-loader type="heading, card, list-item-two-line@3" class="monitoring-skeleton" />
+      </div>
+      <div v-else class="multi-internet pa-4 pb-16">
         <NetworkSummaryCard
           class="mb-6"
           :loading="loading">
@@ -1029,6 +1034,12 @@ const routeSteppers = computed(() => [
 </template>
 
 <style scoped>
+/* The page's placeholder: cards' size and corners. */
+.monitoring-skeleton {
+  border-radius: 8px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
 .multi-internet {
   max-width: 1100px;
 }
