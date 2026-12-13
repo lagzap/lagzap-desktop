@@ -39,6 +39,9 @@ type Service struct {
 	lastDiscovery    atomic.Int64
 	stopMu           sync.Mutex // one StopService at a time (see there)
 	proxyDNSRequests bool
+	dnsResolver      string
+	// dnsResolverApplied: the resolver id the running DNS transports use.
+	dnsResolverApplied string
 	// proxyDNSApplied: proxyDNSAppliedValue is what the running service uses.
 	proxyDNSApplied      bool
 	proxyDNSAppliedValue bool
@@ -118,6 +121,9 @@ func (s *Service) ReloadService() error {
 		// are not proxied. Snapshot cloning belongs only in startMonitoring /
 		// GetConnections / GetLatestRouteProbes (once per second).
 		s.app.Event.Emit(event, data)
+		if event == "client_info" {
+			go s.refreshDNSResolver()
+		}
 	})
 	s.applyUIBackground()
 	coordinator.SetGamingPriority(s.gamingPriority)
@@ -127,7 +133,11 @@ func (s *Service) ReloadService() error {
 	if settings := coordinator.GetClientSettings(); settings != nil && settings.ProxyDnsRequests != nil {
 		s.proxyDNSRequests = settings.GetProxyDnsRequests()
 	}
+	if settings := coordinator.GetClientSettings(); settings != nil {
+		s.dnsResolver = settings.GetDnsResolver()
+	}
 	s.lagzap = instance
+	s.refreshDNSResolver()
 
 	lap("setup")
 	if err := s.startKnownEndpoints(); err != nil {

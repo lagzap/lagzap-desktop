@@ -9,6 +9,7 @@ export {
 
 export {
     AppInfo,
+    DNSResolverOptions,
     DiscordPresence,
     JumpListContent,
     JumpListLabels,

@@ -348,6 +348,13 @@ export class ClientSettings {
              */
             this["preferred_transport"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | null | undefined}
+             */
+            this["dns_resolver"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1362,12 +1369,11 @@ export class Profile {
 /**
  * A profile's own route choices. Each group of route fields left unset
  * follows the title's (TitleState), and the defaults after that:
- * 
- * 	location  mode set: mode, regions, countries, cities, node_id
- * 	internet  default_interface set: default_interface, network_interfaces
- * 	routes    any set: tcp_connections, udp_connections, route_connections
- * 	and allow_local_routes, relay_transport_fallback, preferred_transport
- * 	one by one.
+ *   location  mode set: mode, regions, countries, cities, node_id
+ *   internet  default_interface set: default_interface, network_interfaces
+ *   routes    any set: tcp_connections, udp_connections, route_connections
+ *   and allow_local_routes, relay_transport_fallback, preferred_transport
+ *   one by one.
  */
 export class ProfileState {
     /**

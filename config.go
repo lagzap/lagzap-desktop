@@ -162,7 +162,7 @@ func (c *Service) generateConfig() option.Options {
 					{
 						Type:    C.DNSTypeUDP,
 						Tag:     "remote-lagzap",
-						Options: remoteLagZapDNSServerOptions(c.proxyDNSRequests),
+						Options: remoteLagZapDNSServerOptions(c.proxyDNSRequests, c.effectiveDNSResolver()),
 					},
 					{
 						Type:    C.DNSTypeUDP,
@@ -246,10 +246,10 @@ func (c *Service) dnsFinal() string {
 	return "local"
 }
 
-func remoteLagZapDNSServerOptions(proxyDNS bool) *option.RemoteDNSServerOptions {
+func remoteLagZapDNSServerOptions(proxyDNS bool, resolver string) *option.RemoteDNSServerOptions {
 	opts := &option.RemoteDNSServerOptions{
 		DNSServerAddressOptions: option.DNSServerAddressOptions{
-			Server:     "8.8.8.8",
+			Server:     dnsResolverAddr(resolver),
 			ServerPort: 53,
 		},
 	}

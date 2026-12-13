@@ -509,6 +509,53 @@ func (s *Service) GetProxyDNSRequests() bool {
 	return s.proxyDNSRequests
 }
 
+func (s *Service) dnsCountryAdmin() (string, bool) {
+	coord := s.coord()
+	if coord == nil {
+		return "", false
+	}
+	return coord.GetClientInfo().GetCountry(), coord.IsAdmin()
+}
+
+func (s *Service) effectiveDNSResolver() string {
+	country, admin := s.dnsCountryAdmin()
+	return effectiveDNSResolver(s.dnsResolver, country, admin)
+}
+
+// refreshDNSResolver opens the DNS transports again when the resolver in
+// effect changed (a new choice, or the country or admin status arrived).
+func (s *Service) refreshDNSResolver() {
+	if s.lagzap == nil || s.effectiveDNSResolver() == s.dnsResolverApplied {
+		return
+	}
+	if err := s.reopenRemoteDNSTransports(); err != nil {
+		fmt.Printf("dns resolver update: %v\n", err)
+	}
+}
+
+func (s *Service) GetDNSResolverOptions() DNSResolverOptions {
+	country, admin := s.dnsCountryAdmin()
+	return DNSResolverOptions{
+		Allowed: allowedDNSResolvers(country, admin),
+		Default: defaultDNSResolverFor(country),
+		Current: effectiveDNSResolver(s.dnsResolver, country, admin),
+		Restricted: restrictedDNS(country, admin),
+	}
+}
+
+// SetDNSResolver saves the user's choice ("" = the default for their
+// country) and applies it at once.
+func (s *Service) SetDNSResolver(id string) {
+	if _, known := dnsResolverAddrs[id]; !known {
+		id = ""
+	}
+	s.dnsResolver = id
+	s.refreshDNSResolver()
+	if coord := s.coord(); coord != nil {
+		coord.SetClientSettings(&D.ClientSettings{DnsResolver: &id})
+	}
+}
+
 func (s *Service) SetClientSettings(settings *D.ClientSettings) {
 	coord := s.coord()
 	if coord == nil || settings == nil {

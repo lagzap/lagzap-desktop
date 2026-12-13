@@ -10,6 +10,7 @@ import {
   SetInternetPingTarget,
   SetAdapterOrder,
   SetDNSRelay,
+  SetDNSResolver,
   SetGamingPriority,
   SetLoadBalanceWeights,
   SetRoutingSettings,
@@ -66,6 +67,8 @@ interface AppSettings {
   routeIp?: RouteIPSetting
   realtimeOptimization?: boolean
   proxyDnsRequests?: boolean
+  /** The user's DNS provider id; unset follows the default for their country. */
+  dnsResolver?: string
   /** Mark Gaming Traffic profiles as real-time traffic, for routers and
    * networks that prioritize it. */
   gamingPriority?: boolean
@@ -302,6 +305,9 @@ export const useSettings = (locale?: any, theme?: any) => {
     if (clientSettings.internet_ping_target) {
       patch.internetPingTarget = clientSettings.internet_ping_target as InternetPingTargetId
     }
+    if (clientSettings.dns_resolver) {
+      patch.dnsResolver = clientSettings.dns_resolver
+    }
 
     if (Object.keys(patch).length > 0) {
       settings.value = { ...settings.value, ...patch }
@@ -328,6 +334,7 @@ export const useSettings = (locale?: any, theme?: any) => {
     next.allow_local_routes = settings.value.allowLocalRoutes ?? true
     next.internet_ping_target = settings.value.internetPingTarget ?? DEFAULT_INTERNET_PING_TARGET
     next.proxy_dns_requests = settings.value.proxyDnsRequests ?? true
+    next.dns_resolver = settings.value.dnsResolver ?? ''
     next.tcp_routes = existing?.tcp_routes
     next.udp_routes = existing?.udp_routes
     next.default_interface = existing?.default_interface ?? ''
@@ -352,6 +359,7 @@ export const useSettings = (locale?: any, theme?: any) => {
         settings.value.proxyDnsRequests ?? true,
       )
       await SetClientSettings(await buildClientSettingsPayload())
+      await SetDNSResolver(settings.value.dnsResolver ?? '')
       await SetInternetPingTarget(settings.value.internetPingTarget ?? DEFAULT_INTERNET_PING_TARGET)
       await SetAdapterOrder(settings.value.adapterOrder ?? [])
       await SetDNSRelay(settings.value.dnsRelay ?? '')
@@ -511,6 +519,10 @@ export const useSettings = (locale?: any, theme?: any) => {
 
   const setProxyDnsRequests = async (proxyDnsRequests: boolean) => {
     await saveSettings({ proxyDnsRequests })
+  }
+
+  const setDnsResolver = async (dnsResolver: string) => {
+    await saveSettings({ dnsResolver })
   }
 
   const setGamingPriority = async (gamingPriority: boolean) => {
@@ -742,6 +754,7 @@ export const useSettings = (locale?: any, theme?: any) => {
     setRouteIp,
     setRealtimeOptimization,
     setProxyDnsRequests,
+    setDnsResolver,
     setGamingPriority,
     setRelayTransportFallback,
     setPreferredTransport,

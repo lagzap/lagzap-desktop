@@ -34,6 +34,11 @@ body {
   user-select: auto !important;
 }
 
+/* Menu entries that are links (Settings, Bandwidth Control) must not drag out as a URL. */
+.v-overlay-container a {
+  -webkit-user-drag: none !important;
+}
+
 /* Dev build errors: their text can be selected and copied. */
 vite-error-overlay {
   user-select: text !important;

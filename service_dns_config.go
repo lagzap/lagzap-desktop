@@ -24,16 +24,18 @@ func (s *Service) applyProxyDNSConfig() error {
 	if transportMgr == nil {
 		return E.New("dns transport manager unavailable")
 	}
+	resolver := s.effectiveDNSResolver()
 	err := transportMgr.Create(
 		s.runtimeCtx,
 		s.logFactory.Logger(),
 		"remote-lagzap",
 		C.DNSTypeUDP,
-		remoteLagZapDNSServerOptions(s.proxyDNSRequests),
+		remoteLagZapDNSServerOptions(s.proxyDNSRequests, resolver),
 	)
 	if err != nil {
 		return E.Cause(err, "update remote-lagzap dns transport")
 	}
+	s.dnsResolverApplied = resolver
 
 	defaultTag := "local"
 	if s.proxyDNSRequests {
@@ -64,9 +66,11 @@ func (s *Service) reopenRemoteDNSTransports() error {
 	if transportMgr == nil {
 		return E.New("dns transport manager unavailable")
 	}
-	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap", C.DNSTypeUDP, remoteLagZapDNSServerOptions(s.proxyDNSRequests)); err != nil {
+	resolver := s.effectiveDNSResolver()
+	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap", C.DNSTypeUDP, remoteLagZapDNSServerOptions(s.proxyDNSRequests, resolver)); err != nil {
 		return E.Cause(err, "reopen remote-lagzap dns transport")
 	}
+	s.dnsResolverApplied = resolver
 	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap-proxied", C.DNSTypeUDP, remoteLagZapProxiedDNSServerOptions()); err != nil {
 		return E.Cause(err, "reopen remote-lagzap-proxied dns transport")
 	}

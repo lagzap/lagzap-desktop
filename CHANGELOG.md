@@ -7,6 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 ## [Unreleased]
 
 ### Added
+- Choose which DNS provider LagZap uses to look up game and app domains, on the Internet Routing page. It blocks malware and phishing sites, and it follows you across devices.
 - Plans show whether each plan includes Real-time optimization, with a check or a cross.
 - On the Connections page, Favorites and Active can be sorted by name, most used or recently used.
 - The route diagram shows a small ball travelling from You along every route to the game on each ping refresh. Slower routes take it longer.
@@ -23,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Plans: each plan shows its routing level (Basic, Advanced or Ultimate) in that level's colour. Premium relay servers are coming soon on Ultimate.
 
 ### Changed
+- In some regions the DNS provider choice is limited to family-safe providers, which also filter adult sites.
 - Smart, TCP and UDP route counts are now number boxes with up and down buttons, with TCP and UDP side by side.
 - In the right-click menu on an app or game, Location is now Change Location. It opens the location picker even if the app's page is already open, and it, Settings and the app's name take you back to its main page first.
 - Persian: Favorites is now پین‌شده‌ها.
@@ -50,6 +52,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - When your plan turns apps off, a short list shows which ones.
 
 ### Fixed
+- The Settings and Bandwidth Control links in the menu can no longer be dragged out as a link.
 - Improvements and bug fixes.
 - The game page and the sidebar's main switch use much less CPU.
 - When starting fails, the app stays on the start screen with Retry instead of opening.

@@ -50,6 +50,59 @@ export class AppInfo {
     }
 }
 
+export class DNSResolverOptions {
+    /**
+     * Creates a new DNSResolverOptions instance.
+     * @param {Partial<DNSResolverOptions>} [$$source = {}] - The source object to create the DNSResolverOptions.
+     */
+    constructor($$source = {}) {
+        if (!("allowed" in $$source)) {
+            /**
+             * @member
+             * @type {string[]}
+             */
+            this["allowed"] = [];
+        }
+        if (!("default" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["default"] = "";
+        }
+        if (!("current" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["current"] = "";
+        }
+        if (!("restricted" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["restricted"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new DNSResolverOptions instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {DNSResolverOptions}
+     */
+    static createFrom($$source = {}) {
+        const $$createField0_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("allowed" in $$parsedSource) {
+            $$parsedSource["allowed"] = $$createField0_0($$parsedSource["allowed"]);
+        }
+        return new DNSResolverOptions(/** @type {Partial<DNSResolverOptions>} */($$parsedSource));
+    }
+}
+
 /**
  * DiscordPresence is what the status shows; Details empty clears it.
  */
@@ -183,9 +236,9 @@ export class JumpListContent {
      * @returns {JumpListContent}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType0;
-        const $$createField3_0 = $$createType2;
-        const $$createField4_0 = $$createType2;
+        const $$createField0_0 = $$createType1;
+        const $$createField3_0 = $$createType3;
+        const $$createField4_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("labels" in $$parsedSource) {
             $$parsedSource["labels"] = $$createField0_0($$parsedSource["labels"]);
@@ -400,7 +453,7 @@ export class MyTicketsResult {
      * @returns {MyTicketsResult}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType5;
+        const $$createField0_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tickets" in $$parsedSource) {
             $$parsedSource["tickets"] = $$createField0_0($$parsedSource["tickets"]);
@@ -598,8 +651,8 @@ export class ProfileDraft {
      * @returns {ProfileDraft}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType6;
-        const $$createField8_0 = $$createType6;
+        const $$createField2_0 = $$createType0;
+        const $$createField8_0 = $$createType0;
         const $$createField9_0 = $$createType7;
         const $$createField10_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -681,11 +734,11 @@ export class UpdateStatus {
 }
 
 // Private type creation functions
-const $$createType0 = JumpListLabels.createFrom;
-const $$createType1 = JumpListTitle.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = data$0.Ticket.createFrom;
-const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = $Create.Array($Create.Any);
+const $$createType0 = $Create.Array($Create.Any);
+const $$createType1 = JumpListLabels.createFrom;
+const $$createType2 = JumpListTitle.createFrom;
+const $$createType3 = $Create.Array($$createType2);
+const $$createType4 = data$0.Ticket.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = $Create.Array($$createType5);
 const $$createType7 = $Create.Map($Create.Any, $Create.Any);
