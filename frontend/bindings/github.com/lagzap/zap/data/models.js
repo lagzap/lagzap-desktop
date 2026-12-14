@@ -449,6 +449,62 @@ export class CredentialsPayload {
     }
 }
 
+export class EgressLatency {
+    /**
+     * Creates a new EgressLatency instance.
+     * @param {Partial<EgressLatency>} [$$source = {}] - The source object to create the EgressLatency.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["avg_latency"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["min_latency"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["max_latency"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["jitter"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["packet_loss"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new EgressLatency instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {EgressLatency}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new EgressLatency(/** @type {Partial<EgressLatency>} */($$parsedSource));
+    }
+}
+
 export class Hop {
     /**
      * Creates a new Hop instance.
@@ -778,6 +834,27 @@ export class Node {
              */
             this["provider_id"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["host_node_id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["egress_slot"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {EgressLatency | null | undefined}
+             */
+            this["egress_latency"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -791,6 +868,7 @@ export class Node {
         const $$createField5_0 = $$createType9;
         const $$createField10_0 = $$createType0;
         const $$createField11_0 = $$createType0;
+        const $$createField17_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("city" in $$parsedSource) {
             $$parsedSource["city"] = $$createField5_0($$parsedSource["city"]);
@@ -800,6 +878,9 @@ export class Node {
         }
         if ("allowed_plans" in $$parsedSource) {
             $$parsedSource["allowed_plans"] = $$createField11_0($$parsedSource["allowed_plans"]);
+        }
+        if ("egress_latency" in $$parsedSource) {
+            $$parsedSource["egress_latency"] = $$createField17_0($$parsedSource["egress_latency"]);
         }
         return new Node(/** @type {Partial<Node>} */($$parsedSource));
     }
@@ -939,7 +1020,7 @@ export class NodeRoute {
      * @returns {NodeRoute}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType12;
+        const $$createField0_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("hops" in $$parsedSource) {
             $$parsedSource["hops"] = $$createField0_0($$parsedSource["hops"]);
@@ -1035,7 +1116,7 @@ export class Optimize {
      * @returns {Optimize}
      */
     static createFrom($$source = {}) {
-        const $$createField9_0 = $$createType15;
+        const $$createField9_0 = $$createType17;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("interfaces" in $$parsedSource) {
             $$parsedSource["interfaces"] = $$createField9_0($$parsedSource["interfaces"]);
@@ -1342,7 +1423,7 @@ export class Profile {
         const $$createField6_0 = $Create.ByteSlice;
         const $$createField8_0 = $Create.ByteSlice;
         const $$createField11_0 = $$createType0;
-        const $$createField12_0 = $$createType18;
+        const $$createField12_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("name" in $$parsedSource) {
             $$parsedSource["name"] = $$createField4_0($$parsedSource["name"]);
@@ -1624,7 +1705,7 @@ export class RelayRoute {
      * @returns {RelayRoute}
      */
     static createFrom($$source = {}) {
-        const $$createField2_0 = $$createType21;
+        const $$createField2_0 = $$createType23;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("routes" in $$parsedSource) {
             $$parsedSource["routes"] = $$createField2_0($$parsedSource["routes"]);
@@ -1920,7 +2001,7 @@ export class StatsGameSession {
     static createFrom($$source = {}) {
         const $$createField7_0 = $$createType0;
         const $$createField8_0 = $$createType0;
-        const $$createField13_0 = $$createType23;
+        const $$createField13_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("relay_node_ids" in $$parsedSource) {
             $$parsedSource["relay_node_ids"] = $$createField7_0($$parsedSource["relay_node_ids"]);
@@ -2020,7 +2101,7 @@ export class StatsLatency {
      * @returns {StatsLatency}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType24;
+        const $$createField8_0 = $$createType26;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("buckets" in $$parsedSource) {
             $$parsedSource["buckets"] = $$createField8_0($$parsedSource["buckets"]);
@@ -2198,7 +2279,7 @@ export class StatsSessionInterval {
      * @returns {StatsSessionInterval}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType23;
+        const $$createField6_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("latency" in $$parsedSource) {
             $$parsedSource["latency"] = $$createField6_0($$parsedSource["latency"]);
@@ -2359,7 +2440,7 @@ export class Ticket {
      * @returns {Ticket}
      */
     static createFrom($$source = {}) {
-        const $$createField11_0 = $$createType27;
+        const $$createField11_0 = $$createType29;
         const $$createField18_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("messages" in $$parsedSource) {
@@ -2462,8 +2543,8 @@ export class TicketMessage {
      * @returns {TicketMessage}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType29;
-        const $$createField9_0 = $$createType32;
+        const $$createField8_0 = $$createType31;
+        const $$createField9_0 = $$createType34;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("reply_to" in $$parsedSource) {
             $$parsedSource["reply_to"] = $$createField8_0($$parsedSource["reply_to"]);
@@ -2584,7 +2665,7 @@ export class TicketReaction {
      * @returns {TicketReaction}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType35;
+        const $$createField3_0 = $$createType37;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("users" in $$parsedSource) {
             $$parsedSource["users"] = $$createField3_0($$parsedSource["users"]);
@@ -2725,8 +2806,8 @@ export class Title {
      */
     static createFrom($$source = {}) {
         const $$createField3_0 = $$createType9;
-        const $$createField8_0 = $$createType18;
-        const $$createField9_0 = $$createType38;
+        const $$createField8_0 = $$createType20;
+        const $$createField9_0 = $$createType40;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("name" in $$parsedSource) {
             $$parsedSource["name"] = $$createField3_0($$parsedSource["name"]);
@@ -2985,7 +3066,7 @@ export class UpdatePayload {
      * @returns {UpdatePayload}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType40;
+        const $$createField0_0 = $$createType42;
         const $$createField1_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("last_update_at" in $$parsedSource) {
@@ -3009,34 +3090,36 @@ const $$createType6 = PingPoint.createFrom;
 const $$createType7 = $Create.Nullable($$createType6);
 const $$createType8 = $Create.Array($$createType7);
 const $$createType9 = $Create.Map($Create.Any, $Create.Any);
-const $$createType10 = Hop.createFrom;
+const $$createType10 = EgressLatency.createFrom;
 const $$createType11 = $Create.Nullable($$createType10);
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = OptimizeInterfaceProgress.createFrom;
-const $$createType14 = $Create.Nullable($$createType13);
-const $$createType15 = $Create.Array($$createType14);
-const $$createType16 = ChangelogEntry.createFrom;
-const $$createType17 = $Create.Nullable($$createType16);
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = NodeRoute.createFrom;
-const $$createType20 = $Create.Nullable($$createType19);
-const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = StatsLatency.createFrom;
-const $$createType23 = $Create.Nullable($$createType22);
-const $$createType24 = $Create.Array($Create.Any);
-const $$createType25 = TicketMessage.createFrom;
-const $$createType26 = $Create.Nullable($$createType25);
-const $$createType27 = $Create.Array($$createType26);
-const $$createType28 = TicketMessageQuote.createFrom;
-const $$createType29 = $Create.Nullable($$createType28);
-const $$createType30 = TicketReaction.createFrom;
+const $$createType12 = Hop.createFrom;
+const $$createType13 = $Create.Nullable($$createType12);
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = OptimizeInterfaceProgress.createFrom;
+const $$createType16 = $Create.Nullable($$createType15);
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = ChangelogEntry.createFrom;
+const $$createType19 = $Create.Nullable($$createType18);
+const $$createType20 = $Create.Array($$createType19);
+const $$createType21 = NodeRoute.createFrom;
+const $$createType22 = $Create.Nullable($$createType21);
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = StatsLatency.createFrom;
+const $$createType25 = $Create.Nullable($$createType24);
+const $$createType26 = $Create.Array($Create.Any);
+const $$createType27 = TicketMessage.createFrom;
+const $$createType28 = $Create.Nullable($$createType27);
+const $$createType29 = $Create.Array($$createType28);
+const $$createType30 = TicketMessageQuote.createFrom;
 const $$createType31 = $Create.Nullable($$createType30);
-const $$createType32 = $Create.Array($$createType31);
-const $$createType33 = TicketReactor.createFrom;
-const $$createType34 = $Create.Nullable($$createType33);
-const $$createType35 = $Create.Array($$createType34);
-const $$createType36 = TitleCategory.createFrom;
-const $$createType37 = $Create.Nullable($$createType36);
-const $$createType38 = $Create.Array($$createType37);
-const $$createType39 = timestamppb$0.Timestamp.createFrom;
-const $$createType40 = $Create.Nullable($$createType39);
+const $$createType32 = TicketReaction.createFrom;
+const $$createType33 = $Create.Nullable($$createType32);
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = TicketReactor.createFrom;
+const $$createType36 = $Create.Nullable($$createType35);
+const $$createType37 = $Create.Array($$createType36);
+const $$createType38 = TitleCategory.createFrom;
+const $$createType39 = $Create.Nullable($$createType38);
+const $$createType40 = $Create.Array($$createType39);
+const $$createType41 = timestamppb$0.Timestamp.createFrom;
+const $$createType42 = $Create.Nullable($$createType41);

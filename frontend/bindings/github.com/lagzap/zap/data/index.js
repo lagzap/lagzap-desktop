@@ -7,6 +7,7 @@ export {
     ClientInfo,
     ClientSettings,
     CredentialsPayload,
+    EgressLatency,
     Hop,
     HopStatus,
     IPVersion,
