@@ -40,7 +40,7 @@ const { t } = useLocale();
 const store = useStore();
 const { chart } = useProfileChart(props.profile.id);
 const { selectedInterfaceKey } = useProfileViewInterface(props.profile.id);
-const { getNodeLabelByIp } = useNodeLocationLabel();
+const { getNodeLabelForHop } = useNodeLocationLabel();
 const wireGuard = useProfileWireGuard(props.profile.id);
 /** The routes it is set to use (Route Settings' TCP and UDP), whatever is
  * up right now: the count the chip shows, and the rows when exact. */
@@ -78,7 +78,7 @@ function stopsOf(route: DiagramRoute): Stop[] {
   return (route.hops ?? []).map((hop, i) => {
     const node = hop.node_id ? store.nodes[hop.node_id] : undefined;
     return {
-      label: getNodeLabelByIp(hop.ip) || (node ? String(store.localized(node.city) || node.name) : "?"),
+      label: getNodeLabelForHop(hop) || (node ? String(store.localized(node.city) || node.name) : "?"),
       country: node?.country ?? "",
       // The first leg can be direct (0); a server-to-server leg never is.
       ms: i === 0 ? (hop.latency >= 0 ? hop.latency : -1) : hop.latency > 0 ? hop.latency : -1,

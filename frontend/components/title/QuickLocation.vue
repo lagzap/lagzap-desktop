@@ -56,9 +56,9 @@ const cities = computed(() => {
         ms: bestMs(route),
       };
     })
-    // Every city, by country then city, A to Z: one that cannot connect now
-    // says Unavailable instead of its ping.
-    .sort((a, b) => countryName(a.country).localeCompare(countryName(b.country)) || a.label.localeCompare(b.label));
+    // Every city, lowest ping first: one that cannot connect now says
+    // Unavailable instead of its ping and goes last.
+    .sort((a, b) => (a.ms === b.ms ? 0 : a.ms < b.ms ? -1 : 1) || a.label.localeCompare(b.label));
 });
 
 /** Cities the plan locks: listed after, picking one offers the plans. */

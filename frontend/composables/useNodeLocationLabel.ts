@@ -183,6 +183,11 @@ export function useNodeLocationLabel() {
     return labelByIp.value.get(ip) ?? "Server";
   }
 
+  /** A hop's server: by its node when known (a host and its egresses share one IP), else by its IP. */
+  function getNodeLabelForHop(hop: { ip?: string | null; node_id?: string | null } | null | undefined): string {
+    return (hop?.node_id && labelByNodeId.value.get(hop.node_id)) || getNodeLabelByIp(hop?.ip);
+  }
+
   function getNodeLabelByName(name: string | null | undefined): string {
     if (!name) {
       return "-";
@@ -202,6 +207,7 @@ export function useNodeLocationLabel() {
     getNodeLabel,
     getNodeNumberedLabel,
     getNodeLabelByIp,
+    getNodeLabelForHop,
     getNodeLabelByName,
   };
 }

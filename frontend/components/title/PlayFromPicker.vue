@@ -140,7 +140,7 @@ type Item = {
   locked: boolean;
 };
 /** The list's order: by continent and name, or by ping. */
-const sortBy = useLocalStorage<"name" | "ping">("lz-play-from-sort", "name");
+const sortBy = useLocalStorage<"name" | "ping">("lz-play-from-sort-v2", "ping");
 const sortOptions = computed(() => [
   { value: "name" as const, title: t("$vuetify.title.playFrom.sortName") },
   { value: "ping" as const, title: t("$vuetify.title.playFrom.sortPing") },
@@ -1446,7 +1446,7 @@ watch(
                   </span>
                 </button>
                 <button
-                  v-for="item in servers.filter((x) => !x.locked)"
+                  v-for="item in servers.filter((x) => !x.locked && !store.nodes?.[x.key]?.egress_slot)"
                   :key="item.key"
                   type="button"
                   class="pick-tile"

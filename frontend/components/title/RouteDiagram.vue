@@ -31,7 +31,7 @@ const emit = defineEmits<{
 const store = useStore();
 const { t } = useLocale();
 const theme = useTheme();
-const { getNodeLabelByIp } = useNodeLocationLabel();
+const { getNodeLabelForHop } = useNodeLocationLabel();
 
 // Go builds the whole diagram (routes, per-NIC latency, estimate); this
 // component only lays it out.
@@ -258,10 +258,6 @@ function routeDiagramColor(routeIndex: number): string {
   return interfaceConnectionColor(iface, routeIndex, ifaceIndex, isDarkTheme());
 }
 
-function locationForHopIp(ip?: string | null): string {
-  return getNodeLabelByIp(ip);
-}
-
 function locationForRouteHop(
   hop: { ip?: string | null; node_id?: string | null } | null | undefined
 ): string {
@@ -277,7 +273,7 @@ function locationForRouteHop(
   if (preview.value && !hop?.ip) {
     return t("$vuetify.title.profile.server.automaticServer");
   }
-  return locationForHopIp(hop?.ip);
+  return getNodeLabelForHop(hop);
 }
 
 /** Preview exit: the selection's first city, "1+N" like the server button. */
@@ -750,20 +746,18 @@ function buildRouteTooltipPayload(
 }
 
 function buildEndpointTooltipPayload(
-  hop: { ip?: string | null; latency?: number | null } | null | undefined,
+  hop: { ip?: string | null; node_id?: string | null; latency?: number | null } | null | undefined,
   route: DiagramRoute | null | undefined
 ): EndpointTooltipPayload {
   const ip = hop?.ip || undefined;
-  const node = ip
-    ? Object.values(store.nodes).find(
-        (n) => n.ipv4 === ip || n.ipv6 === ip
-      )
-    : null;
+  const node =
+    (hop?.node_id ? store.nodes[hop.node_id] : undefined) ??
+    (ip ? Object.values(store.nodes).find((n) => n.ipv4 === ip || n.ipv6 === ip) : null);
   // The route's whole ping: a hop's own latency is only its last segment
   // (edge to relay), a few ms, not what the game sees.
   return {
     endpointTooltip: true,
-    title: locationForHopIp(ip),
+    title: getNodeLabelForHop(hop),
     country: countryDisplayName(node?.country),
     ping: route?.latency ?? 0,
     score: route?.score ?? 0,
