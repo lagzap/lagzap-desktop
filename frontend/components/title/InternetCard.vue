@@ -165,6 +165,7 @@ function toggle() {
 }
 .internet-card--flat .internet-card__rows {
   padding: 2px 0 0;
+  margin-inline-start: 28px;
 }
 .internet-card--disabled {
   opacity: 0.6;
