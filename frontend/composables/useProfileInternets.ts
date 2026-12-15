@@ -162,6 +162,12 @@ export function useProfileInternets(
   const balancePoolCount = computed(
     () => loadBalancePool.selection.value.filter((n) => presentAdapters.value.includes(n) && !isMetered(n)).length,
   );
+  /** Whether the Multi Internet page flags the internet for load balancing. */
+  const balanceEnabled = (name: string) => loadBalancePool.has(name);
+  /** Flags these internets for load balancing (the settings' list). */
+  function enableBalance(names: string[]) {
+    for (const name of names) loadBalancePool.toggle(name, true);
+  }
   /** Back to the settings: nothing of its own for its internets (the
    * profile follows its game, the game the settings). */
   function followBalanceSettings() {
@@ -171,6 +177,14 @@ export function useProfileInternets(
       st.default_interface = null as unknown as string;
       st.network_interfaces = [];
       changed();
+      return;
+    }
+    // The game sets its own internets (even off): following it would keep
+    // them, so the profile asks for the settings' list itself.
+    const game = store.titleStates[profile.title_id ?? ""] as Partial<TitleState> | undefined;
+    if (game?.default_interface || (game?.network_interfaces ?? []).some(Boolean)) {
+      setSplitAdapter("");
+      setOwnInternets([LOAD_BALANCE_POOL]);
       return;
     }
     void store.followTitle(profile.id, ["internet"]);
@@ -235,6 +249,8 @@ export function useProfileInternets(
     pickBalanceInternet,
     pickSingleBalance,
     balancePoolCount,
+    balanceEnabled,
+    enableBalance,
     followBalanceSettings,
     dedicatedIpOn,
     settings,

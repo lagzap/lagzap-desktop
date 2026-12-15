@@ -44,9 +44,10 @@ import {
   type Latency,
   Optimize,
   ClientInfo,
+  RoutingMode,
 } from "~/bindings/github.com/lagzap/zap/data";
 import { Events } from "@wailsio/runtime";
-import { clearGroup, liftGroups, profileView, type RouteGroup } from "~/utils/profileRoute";
+import { clearGroup, hasGroup, liftGroups, profileView, type RouteGroup } from "~/utils/profileRoute";
 import { displayAlert, displayError } from "~/composables/alert";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import { getToken } from "~/utils/indexedDB";
@@ -55,6 +56,9 @@ import { isAuthError } from "~/utils/httpError";
 import { useMonitoringStore } from "~/stores/monitoring";
 import { useLocale } from "vuetify";
 import { ConnectionStatus } from "~/constants/status";
+import { ProfileFlag } from "~/constants/profile";
+import { removedPicks } from "~/utils/removedServer";
+import { nodeFitsProfile } from "~/utils/nodeFitsProfile";
 import type { Interface } from "~/bindings/github.com/lagzap/zap/common/control";
 import type { MultiInterfaceLatency } from "~/composables/useLatencyMetrics";
 import { PING_RAW_CAP } from "~/constants/pingChart";
@@ -1508,6 +1512,46 @@ export const useStore = defineStore("index", () => {
     return [...new Set(allUnavailableInterfaces)]; // Remove duplicates
   };
 
+  /** What a profile (or, given st, a state being edited) picked that the
+   * servers it can use no longer have. */
+  const getRemovedServers = (profileId: string, st: ProfileState | TitleState | undefined = profileStates.value[profileId]): string[] => {
+    const profile = profiles.value.find((p) => p.id === profileId);
+    if (!profile) return [];
+    const allowed = planAccess.access.value?.profile_nodes?.[profileId];
+    const usable = Object.fromEntries(Object.entries(nodes.value).filter(([, n]) => nodeFitsProfile(n, profile, allowed)));
+    return removedPicks(st, usable);
+  };
+
+  const hasTitleRemovedServer = (titleId: string): boolean =>
+    profiles.value.some((p) => p.title_id === titleId && getRemovedServers(p.id).length > 0);
+
+  /** The profile sets its own location (else it follows its title's). */
+  const ownsLocation = (profileId: string): boolean => hasGroup(ownProfileStates.value[profileId], "location");
+
+  /** Sets the location where the profile reads it from: its own, or its
+   * title's (so every profile following the title gets it). Automatic when
+   * no city is given. */
+  const setProfileLocation = async (profileId: string, city = "") => {
+    const own = ownProfileStates.value[profileId];
+    const profile = profiles.value.find((p) => p.id === profileId);
+    if (!own || !profile) return;
+    const title = titleStates.value[own.titleId ?? ""];
+    const toTitle = !!title && !ownsLocation(profileId);
+    const target = toTitle ? title : own;
+    const multipath = (profile.flags & (ProfileFlag.MULTIPATH | ProfileFlag.GAME_PACKET)) !== 0;
+    target.node_id = null;
+    target.regions = [];
+    target.countries = [];
+    target.cities = city ? [city] : [];
+    target.mode = city
+      ? RoutingMode.RoutingMode_ROUTING_MODE_CITY
+      : multipath || toTitle
+        ? RoutingMode.RoutingMode_ROUTING_MODE_GLOBAL
+        : RoutingMode.RoutingMode_ROUTING_MODE_NODE;
+    if (toTitle) await saveTitleState(title.titleId!);
+    else await saveProfileState(profileId);
+  };
+
   const clearUnavailableInterfaces = async (profileId: string) => {
     const profileState = profileStates.value[profileId];
     if (!profileState) {
@@ -1699,6 +1743,10 @@ export const useStore = defineStore("index", () => {
     hasUnavailableInterfaces,
     getUnavailableInterfaces,
     hasTitleUnavailableInterfaces,
+    getRemovedServers,
+    hasTitleRemovedServer,
+    ownsLocation,
+    setProfileLocation,
     getTitleUnavailableInterfaces,
   };
 });

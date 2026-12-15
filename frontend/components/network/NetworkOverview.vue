@@ -3,6 +3,7 @@ import OverviewChart from "~/components/network/OverviewChart.vue";
 import TopConnectionsPreview from "~/components/network/TopConnectionsPreview.vue";
 import OverviewTitleGrid from "~/components/title/OverviewTitleGrid.vue";
 import OverviewGetStarted from "~/components/title/OverviewGetStarted.vue";
+import OverviewTips from "~/components/title/OverviewTips.vue";
 import { getJitterAccent, getLossAccent, getScoreAccent } from "~/composables/useLatencyMetrics";
 import { useOverviewChart } from "~/composables/useOverviewChart";
 import { useHumanSpeed } from "~/composables/helper";
@@ -62,6 +63,8 @@ function openBandwidth(open?: string) {
 
     <!-- Nothing on yet: where to start, above the Favorites. -->
     <OverviewGetStarted />
+
+    <OverviewTips />
 
     <OverviewTitleGrid />
 

@@ -57,6 +57,8 @@ const {
   pickBalanceInternet,
   pickSingleBalance,
   balancePoolCount,
+  balanceEnabled,
+  enableBalance,
   followBalanceSettings,
   dedicatedIpOn,
   setLoadBalanceWeight,
@@ -119,6 +121,8 @@ onMounted(() => {
       @mode="setBalanceMode"
       @pick="pickBalanceInternet"
       :pool-size="balancePoolCount"
+      :enabled="balanceEnabled"
+      @enable="enableBalance"
       @single="pickSingleBalance"
       @reset="followBalanceSettings"
       @weight="(name: string, weight: number) => setLoadBalanceWeight(name, weight)"

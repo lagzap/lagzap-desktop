@@ -3,18 +3,41 @@ import { useLocale } from "vuetify";
 import type { Profile } from "~/bindings/github.com/lagzap/zap/data";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import { useProfileMultipath } from "~/composables/useProfileMultipath";
+import { useProfileRouteCounts } from "~/composables/useProfileRouteCounts";
+import { useStore } from "@/stores";
+import { formatMs } from "~/utils/localeFormat";
 
 /** A game profile on one route: multipath is off. Says to use more routes,
  * or, when the plan has one, offers the plans that have more. Shown only
  * while it is off. dismissable: a tip on the profile card the user may
- * close (route settings always shows it). */
-const props = defineProps<{ profile: Profile; dismissable?: boolean }>();
+ * close (route settings always shows it). gainMs: how much lower the ping
+ * measured with one more route; then it says so and adds that route. */
+const props = defineProps<{ profile: Profile; dismissable?: boolean; gainMs?: number }>();
 
 const { t } = useLocale();
 const plan = usePlanAccess();
+const store = useStore();
 const { multipathOff, routesInPlan } = useProfileMultipath(() => props.profile);
 const { hintShown, dismissHint } = useSettings();
-const hintKey = computed(() => `multipathOff.${props.profile.id}`);
+const { resolvedCounts, tcpRoutes, udpRoutes, applySimpleRouteCap } = useProfileRouteCounts(() => props.profile.id);
+const gain = computed(() => props.gainMs ?? 0);
+// A measured gain is new news with its own action: shown again even when
+// the plain tip was hidden.
+const hintKey = computed(() => `${gain.value > 0 ? "extraRoute" : "multipathOff"}.${props.profile.id}`);
+/** The transport the added route uses: the one in use; Smart picks its own. */
+const transport = computed(() => {
+  if (resolvedCounts.value.unified) return "";
+  return resolvedCounts.value.udp > 0 ? "UDP" : "TCP";
+});
+const phrase = (key: string, ...args: string[]) => t(key, ...args).replace(/\s+/g, " ").trim();
+
+async function addRoute() {
+  const counts = resolvedCounts.value;
+  if (counts.unified) applySimpleRouteCap(counts.total + 1);
+  else if (counts.udp > 0) udpRoutes.value = counts.udp + 1;
+  else tcpRoutes.value = counts.tcp + 1;
+  await store.saveProfileState(props.profile.id);
+}
 const shown = computed(() => multipathOff.value && (!props.dismissable || hintShown(hintKey.value)));
 </script>
 
@@ -27,16 +50,36 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
       <div class="multipath-hint__text">
         <div class="d-flex align-center flex-wrap ga-2">
           <span class="text-body-2 font-weight-medium">
-            {{ t("$vuetify.title.profile.multiPathDisabled") }}
+            {{
+              gain > 0
+                ? phrase("$vuetify.title.profile.extraRouteTitle", transport, formatMs(gain))
+                : t("$vuetify.title.profile.multiPathDisabled")
+            }}
           </span>
           <v-chip v-if="!routesInPlan" size="x-small" variant="tonal" color="amber">
             {{ t("$vuetify.title.multiInternetHint.premium") }}
           </v-chip>
         </div>
         <div class="text-caption text-medium-emphasis">
-          {{ routesInPlan ? t("$vuetify.title.profile.multiPathWarning") : t("$vuetify.title.profile.multiPathPremium") }}
+          {{
+            !routesInPlan
+              ? t("$vuetify.title.profile.multiPathPremium")
+              : gain > 0
+                ? t("$vuetify.title.profile.extraRouteBody")
+                : t("$vuetify.title.profile.multiPathWarning")
+          }}
         </div>
       </div>
+      <v-btn
+        v-if="routesInPlan && gain > 0"
+        size="small"
+        variant="tonal"
+        prepend-icon="mdi-plus"
+        class="text-none flex-none"
+        @click="addRoute"
+      >
+        {{ phrase("$vuetify.title.profile.extraRouteAdd", transport) }}
+      </v-btn>
       <v-btn
         v-if="!routesInPlan"
         size="small"

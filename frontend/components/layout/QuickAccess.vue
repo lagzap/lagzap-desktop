@@ -92,6 +92,7 @@ function tileTip(title: Title): string {
   const parts = [store.titleName(title.name)];
   const count = connectionCounts.value.get(title.id) ?? 0;
   if (count > 0) parts.push(t("$vuetify.navigation.favoritesConnections", count));
+  if (store.hasTitleRemovedServer(title.id)) parts.push(t("$vuetify.title.profile.serverRemoved"));
   if (store.hasTitleUnavailableInterfaces(title.id)) {
     parts.push(`${t("$vuetify.title.profile.unavailableInterfaces")}: ${store.getTitleUnavailableInterfaces(title.id).join(", ")}`);
   }
@@ -360,7 +361,7 @@ onBeforeUnmount(() => {
               :image="title.icon_url" />
             <!-- A problem with its internets. -->
             <span
-              v-if="store.hasTitleUnavailableInterfaces(title.id)"
+              v-if="store.hasTitleUnavailableInterfaces(title.id) || store.hasTitleRemovedServer(title.id)"
               class="qa-fav-badge qa-fav-badge--warn">!</span>
             <!-- Its connections now. -->
             <span
@@ -435,6 +436,11 @@ onBeforeUnmount(() => {
                   </template>
                 </v-tooltip>
 
+                <v-tooltip v-if="store.hasTitleRemovedServer(title.id)" :text="t('$vuetify.title.profile.serverRemoved')">
+                  <template #activator="{ props }">
+                    <v-icon v-bind="props" size="small" color="warning" class="mr-2">mdi-server-off</v-icon>
+                  </template>
+                </v-tooltip>
                 <TitleActiveToggle :title="title" />
               </div>
             </template>
@@ -508,7 +514,7 @@ onBeforeUnmount(() => {
         >
           <TitleAvatar :size="28" :image="title.icon_url" />
           <span
-            v-if="store.hasTitleUnavailableInterfaces(title.id)"
+            v-if="store.hasTitleUnavailableInterfaces(title.id) || store.hasTitleRemovedServer(title.id)"
             class="qa-fav-badge qa-fav-badge--warn">!</span>
           <span
             v-else-if="connectionCounts.get(title.id)"
@@ -585,6 +591,11 @@ onBeforeUnmount(() => {
                 </template>
               </v-tooltip>
 
+              <v-tooltip v-if="store.hasTitleRemovedServer(title.id)" :text="t('$vuetify.title.profile.serverRemoved')">
+                <template #activator="{ props }">
+                  <v-icon v-bind="props" size="small" color="warning" class="mr-2">mdi-server-off</v-icon>
+                </template>
+              </v-tooltip>
               <TitleActiveToggle :title="title" />
             </div>
           </template>

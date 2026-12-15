@@ -71,13 +71,16 @@ const lockedCities = computed(() =>
 /** The plan gives this profile no server: Fastest has nothing to pick. */
 const noServers = computed(() => Object.keys(sel.cityMap.value).length === 0);
 
+const removed = computed(() => store.getRemovedServers(props.profile.id).length > 0);
 const label = computed(() => {
+  if (removed.value) return t("$vuetify.title.profile.serverRemovedShort");
   if (current.value === "auto") return t("$vuetify.title.playFrom.fastestShort");
   if (current.value === "several") return t("$vuetify.title.playFrom.severalPlaces");
   if (current.value.startsWith("country:")) return countryName(current.value.slice(8)) || current.value.slice(8);
   return sel.getCityLabel(current.value);
 });
 const flag = computed(() => {
+  if (removed.value) return "";
   if (current.value === "auto" || current.value === "several") return "";
   if (current.value.startsWith("country:")) return current.value.slice(8);
   return sel.cityMap.value[current.value]?.[0]?.country ?? "";
@@ -109,6 +112,7 @@ function pickCity(key: string) {
     <template #activator="{ props: menuProps }">
       <v-chip v-bind="menuProps" size="small" class="quick-location" @click.stop>
         <FlagImg v-if="flag" :country="flag" :height="11" class="me-2" />
+        <v-icon v-else-if="removed" icon="mdi-server-off" size="14" color="amber" class="me-1" />
         <v-icon v-else-if="noServers" icon="mdi-lock-outline" size="14" color="amber" class="me-1" />
         <v-icon v-else :icon="current === 'auto' ? 'mdi-lightning-bolt' : 'mdi-map-marker-multiple-outline'" size="14" class="me-1" />
         {{ label }}

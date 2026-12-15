@@ -35,6 +35,13 @@ const headers = computed<DataTableHeader[]>(() => [
   { title: "From", key: "from_name", align: "start", nowrap: true },
   { title: "To", key: "to_name", align: "start", nowrap: true },
   {
+    title: "IP",
+    key: "ip_version",
+    align: "center",
+    nowrap: true,
+    width: "70px",
+  },
+  {
     title: "Avg",
     key: "avg_latency",
     align: "center",
@@ -308,6 +315,12 @@ onMounted(() => {
               }}</span>
             </div>
           </div>
+        </template>
+
+        <template #item.ip_version="{ item }">
+          <span class="text-caption">
+            IPv{{ item.ip_version || 4 }}
+          </span>
         </template>
 
         <template #item.avg_latency="{ item }">

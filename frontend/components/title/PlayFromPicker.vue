@@ -28,6 +28,7 @@ import { useNodeLocationLabel } from "~/composables/useNodeLocationLabel";
 import { recentMinPingMsForRelay } from "~/composables/relayPingDisplay";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import UnavailableInternetAlert from "~/components/title/UnavailableInternetAlert.vue";
+import RemovedServerAlerts from "~/components/title/RemovedServerAlerts.vue";
 
 /* The title's page: a bar with the Server button (where the game connects
  * from; hover: a quick pick) and Route Settings, then the game's live ping,
@@ -815,7 +816,9 @@ function clickTile(item: Item) {
 }
 
 /** The Server button: what the game connects from now. */
+const removedPick = computed(() => !dedicatedOn.value && store.getRemovedServers(main.profile.id, state.value).length > 0);
 const selected = computed(() => {
+  if (removedPick.value) return { icon: "mdi-server-off", country: "", label: t("$vuetify.title.profile.serverRemovedShort") };
   if (dedicatedOn.value) {
     const c = wireguardPicked.value;
     return { icon: c?.country ? "" : "mdi-tunnel-outline", country: c?.country ?? "", label: t("$vuetify.title.profile.wireguard.title") };
@@ -834,6 +837,7 @@ const selected = computed(() => {
     case "city": {
       const list = st?.cities ?? [];
       const city = cities.value.find((c) => c.key === list[0]);
+      if (list.length && !city) return { icon: "mdi-server-off", country: "", label: t("$vuetify.title.profile.serverRemovedShort") };
       return { icon: city?.country ? "" : "mdi-city-variant-outline", country: city?.country ?? "", label: `${city?.label ?? ""}${more(list.length)}` };
     }
     case "server": {
@@ -847,7 +851,7 @@ const selected = computed(() => {
   }
 });
 const selectedMs = computed(() => {
-  if (mode.value === "direct" || dedicatedOn.value) return undefined;
+  if (mode.value === "direct" || dedicatedOn.value || removedPick.value) return undefined;
   if (mode.value === "global") return fastest.value?.ms;
   const ms = main.sel.bestPingMsForCurrentSelection.value;
   return ms != null && ms > 0 ? ms : undefined;
@@ -857,7 +861,7 @@ const selectedMs = computed(() => {
  * answered), "unavailable" (none can), "" while it is being checked, or
  * for Direct and a Dedicated IP. */
 const selectedAvailability = computed<"" | "available" | "unavailable">(() => {
-  if (mode.value === "direct" || dedicatedOn.value) return "";
+  if (mode.value === "direct" || dedicatedOn.value || removedPick.value) return "";
   if (selectedMs.value) return "available";
   if (store.optimizing) return "";
   return "unavailable";
@@ -1018,8 +1022,7 @@ async function turnOffProfilesOn() {
 function beAware() {
   offAware.value = [...new Set([...offAware.value, ...offShown.value.map((p) => p.id)])];
 }
-/** A profile's options (the Advanced row's ⋮), from its card's chevron or a
- * right-click on it. */
+/** A profile's options (the Advanced row's ⋮), beside its card on hover. */
 const optionsFor = ref<Profile | null>(null);
 const optionsTarget = ref<Element | [number, number] | undefined>(undefined);
 const optionsOpen = ref(false);
@@ -1028,13 +1031,10 @@ function openOptions(p: Profile, target: Element | [number, number]) {
   optionsTarget.value = target;
   optionsOpen.value = true;
 }
-/** Hovering a card this long opens its options beside it; once one is open
- * from a hover, the rest open at once, and it hides when the pointer has
- * left both the card and the menu. */
-const OPTIONS_HOVER_MS = 600;
+/** Hovering a card opens its options beside it at once; it hides when the
+ * pointer has left both the card and the menu. */
 const OPTIONS_CLOSE_MS = 300;
 const optionsHoverOpen = ref(false);
-let optionsHoverTimer: ReturnType<typeof setTimeout> | undefined;
 let optionsCloseTimer: ReturnType<typeof setTimeout> | undefined;
 function openOptionsOnHover(p: Profile, el: Element) {
   cancelOptionsClose();
@@ -1042,17 +1042,7 @@ function openOptionsOnHover(p: Profile, el: Element) {
   optionsHoverOpen.value = true;
 }
 function startOptionsHover(p: Profile, e: MouseEvent) {
-  cancelOptionsHover();
-  const el = e.currentTarget as Element;
-  if (optionsHoverOpen.value && optionsOpen.value) {
-    openOptionsOnHover(p, el);
-    return;
-  }
-  optionsHoverTimer = setTimeout(() => openOptionsOnHover(p, el), OPTIONS_HOVER_MS);
-}
-function cancelOptionsHover() {
-  clearTimeout(optionsHoverTimer);
-  optionsHoverTimer = undefined;
+  openOptionsOnHover(p, e.currentTarget as Element);
 }
 function cancelOptionsClose() {
   clearTimeout(optionsCloseTimer);
@@ -1061,7 +1051,6 @@ function cancelOptionsClose() {
 /** The pointer left a card or the menu: a hover-opened menu hides shortly,
  * unless the pointer is back on one of them. */
 function leaveOptionsHover() {
-  cancelOptionsHover();
   if (!optionsHoverOpen.value) return;
   cancelOptionsClose();
   optionsCloseTimer = setTimeout(() => (optionsOpen.value = false), OPTIONS_CLOSE_MS);
@@ -1672,6 +1661,8 @@ watch(
       </v-expand-transition>
       <!-- An internet one of its profiles uses is not connected: fix it here. -->
       <UnavailableInternetAlert :profiles="allProfiles ?? profiles" />
+      <!-- A server a profile picked was removed: say so, suggest others. -->
+      <RemovedServerAlerts :profiles="allProfiles ?? profiles" />
       <!-- How it goes: the game's own card, full width (its ping, route
            diagram, chart and hints). -->
       <div class="play-from title-outlined">
@@ -1756,7 +1747,6 @@ watch(
                     class="card-pick__item"
                     :class="{ 'card-pick__item--on': shown.id === p.id, 'card-pick__item--auto': shown.id === p.id && cardFollows }"
                     @click="pinnedShown = p.id; cardMenuOpen = false"
-                    @contextmenu.prevent="openOptions(p, [$event.clientX, $event.clientY])"
                     @mouseenter="startOptionsHover(p, $event)"
                     @mouseleave="leaveOptionsHover"
                   >
@@ -1783,7 +1773,7 @@ watch(
                         </div>
                       </div>
                       <!-- What it shows until hovered: a download's speed, else its ping. Hovered: the switch, as a title's. -->
-                      <div class="card-pick__end flex-grow-0">
+                      <div class="card-pick__end flex-grow-0" @click.stop>
                         <span class="card-pick__stat text-body-2">
                           <template v-if="isDownloadKind(p)">
                             <v-icon icon="mdi-arrow-down" size="14" />{{ formatSpeed(speedOf(p)) }}
@@ -1802,8 +1792,7 @@ watch(
                           @click.stop.prevent="setProfileOn(p, !store.isProfileActive(p.id))"
                         />
                       </div>
-                      <!-- Clicking the card picks it; right-click has its
-                           options. -->
+                      <!-- Clicking the card picks it; hovering shows its options. -->
                       <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis" />
                     </div>
                   </v-card>

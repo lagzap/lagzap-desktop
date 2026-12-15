@@ -48,6 +48,9 @@ const props = defineProps<{
   /** How many internets the Multi Internet page flags for load balancing:
    * two or more and following the settings balances. */
   poolSize?: number;
+  /** Whether an internet is flagged Load balance on the Multi Internet page:
+   * one that is not cannot be ticked until it is turned on. */
+  enabled: (name: string) => boolean;
 }>();
 const emit = defineEmits<{
   mode: [mode: LoadBalanceMode];
@@ -57,6 +60,8 @@ const emit = defineEmits<{
   refresh: [];
   /** Back to the settings: nothing of its own for its internets. */
   reset: [];
+  /** Flag these internets for load balancing in the settings. */
+  enable: [names: string[]];
 }>();
 const { t } = useLocale();
 
@@ -92,10 +97,42 @@ function pickDefault() {
   if (!settingsBalance.value) emit("reset");
   else emit("single", "");
 }
-/** Load balance: the settings' (following them), or its own ticked ones. */
+/** Internets that load balancing is off for: asked about before they are
+ * turned on. forPool: from the Load balance row (a profile that follows the
+ * settings), else from ticking one of them. */
+const ask = ref<{ names: string[]; forPool: boolean } | null>(null);
+const askOpen = computed({
+  get: () => !!ask.value,
+  set: (open: boolean) => {
+    if (!open) ask.value = null;
+  },
+});
+/** Load balance: the settings' (following them) when they balance two or
+ * more; else it asks to turn load balancing on for the internets that have
+ * it off. */
 function pickBalance() {
   if (props.locked || balancing.value) return;
-  emit("reset");
+  const off = props.adapters.filter((name) => !props.enabled(name) && !props.missing.includes(name));
+  if (settingsBalance.value || off.length === 0) {
+    emit("reset");
+    return;
+  }
+  ask.value = { names: off, forPool: true };
+}
+function pickInternet(name: string) {
+  if (inUse(name) || props.enabled(name)) {
+    emit("pick", name);
+    return;
+  }
+  ask.value = { names: [name], forPool: false };
+}
+function confirmAsk() {
+  const a = ask.value;
+  ask.value = null;
+  if (!a) return;
+  emit("enable", a.names);
+  if (a.forPool) emit("reset");
+  else emit("pick", a.names[0]!);
 }
 </script>
 
@@ -268,12 +305,14 @@ function pickBalance() {
         :missing="broken(name)"
         :missing-text="brokenText(name)"
         :disabled="disabled"
+        :class="{ 'load-balance__off': !enabled(name) }"
         :share="inUse(name) && !broken(name) ? shares[name]?.percent : undefined"
-        @pick="emit('pick', name)"
+        @pick="pickInternet(name)"
       >
         <template
           v-if="!broken(name)"
           #append>
+          <span v-if="!enabled(name)" class="text-caption text-medium-emphasis">{{ t("$vuetify.title.profile.server.loadBalanceNameOff") }}</span>
           <LoadBalanceWeight
             v-if="inUse(name)"
             :share="shares[name]"
@@ -285,10 +324,30 @@ function pickBalance() {
         </template>
       </InternetRow>
     </div>
+
+    <v-dialog v-model="askOpen" max-width="400">
+      <v-card v-if="ask" rounded="xl" class="pa-2">
+        <v-card-title class="text-wrap">
+          {{ ask.forPool ? t("$vuetify.title.profile.server.loadBalanceAskPoolTitle") : t("$vuetify.title.profile.server.loadBalanceAskTitle", ask.names[0]) }}
+        </v-card-title>
+        <v-card-text>
+          {{ ask.forPool ? t("$vuetify.title.profile.server.loadBalanceAskPoolText", ask.names.join(", ")) : t("$vuetify.title.profile.server.loadBalanceAskText", ask.names[0]) }}
+        </v-card-text>
+        <v-card-actions>
+          <v-spacer />
+          <v-btn variant="text" color="on-surface" class="text-none" @click="ask = null">{{ t("$vuetify.title.profile.server.loadBalanceAskCancel") }}</v-btn>
+          <v-btn variant="tonal" color="on-surface" class="text-none" @click="confirmAsk">{{ t("$vuetify.title.profile.server.loadBalanceAskTurnOn") }}</v-btn>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
   </InternetCard>
 </template>
 
 <style scoped>
+.load-balance__off {
+  opacity: 0.6;
+}
+
 /* Load balance's internets, under its choice. */
 .load-balance__internets {
   display: flex;

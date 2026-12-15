@@ -1006,7 +1006,11 @@ const routeSettingsText = computed(() => {
     </div>
     <!-- A game on one route: multipath is off, above the hint. -->
     <div v-if="isGameMultiProfile" class="profile-hint-wrap">
-      <MultipathOffHint :profile="props.profile" dismissable />
+      <MultipathOffHint
+        :profile="props.profile"
+        :gain-ms="routeLevel?.extra_route_ms ?? 0"
+        dismissable
+      />
     </div>
     <!-- A game on one internet while another is clearly faster. -->
     <div v-if="isGameProfile" class="profile-hint-wrap">

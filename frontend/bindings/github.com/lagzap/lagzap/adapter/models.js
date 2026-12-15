@@ -6030,6 +6030,15 @@ export class RouteLevel {
              */
             this["upgrade_ms"] = 0;
         }
+        if (!("extra_route_ms" in $$source)) {
+            /**
+             * ExtraRouteMs is how much lower the ping goes with a second route,
+             * which takes the lowest-ping path (0: not worth it).
+             * @member
+             * @type {number}
+             */
+            this["extra_route_ms"] = 0;
+        }
         if (/** @type {any} */(false)) {
             /**
              * RelayID is the relay the gain was measured on (overview summary).

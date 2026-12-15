@@ -5,42 +5,35 @@ import { Connect, IsConnecting } from "~/bindings/github.com/lagzap/lagzap-deskt
 import { localDigits } from "~/utils/localeFormat";
 
 /** A small floating card at the bottom while the app cannot reach the cloud
- * service; it confirms briefly once the connection is back, then goes away.
- * Offline (not retrying on its own), Retry tries now, then rests a moment. */
+ * service and is not retrying on its own: Retry tries now, then rests a
+ * moment. It goes away as soon as the connection is back or retrying. */
 
 const { t } = useLocale();
 const store = useStore();
 
 // Short blips (a reconnect that succeeds right away) never show the card.
 const SHOW_AFTER_MS = 2500;
-const CONNECTED_FOR_MS = 1500;
 
 const visible = ref(false);
-const recovered = ref(false);
 let showTimer: ReturnType<typeof setTimeout> | null = null;
-let hideTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearTimers() {
   if (showTimer) clearTimeout(showTimer);
-  if (hideTimer) clearTimeout(hideTimer);
-  showTimer = hideTimer = null;
+  showTimer = null;
 }
 
+const reconnecting = computed(() => store.status == ConnectionStatus.StatusReconnecting);
+const offline = computed(() => !store.connected && !reconnecting.value);
+
 watch(
-  () => store.connected,
-  (connected) => {
+  offline,
+  (off) => {
     clearTimers();
-    if (!connected) {
-      recovered.value = false;
-      showTimer = setTimeout(() => (visible.value = true), SHOW_AFTER_MS);
+    if (!off) {
+      visible.value = false;
       return;
     }
-    if (!visible.value) return;
-    recovered.value = true;
-    hideTimer = setTimeout(() => {
-      visible.value = false;
-      recovered.value = false;
-    }, CONNECTED_FOR_MS);
+    showTimer = setTimeout(() => (visible.value = true), SHOW_AFTER_MS);
   },
   { immediate: true },
 );
@@ -73,19 +66,6 @@ onUnmounted(() => {
   if (cooldownTimer) clearInterval(cooldownTimer);
 });
 
-const reconnecting = computed(() => store.status == ConnectionStatus.StatusReconnecting);
-/** Offline and not retrying on its own: Retry is offered. */
-const canRetry = computed(() => !recovered.value && !reconnecting.value);
-
-const state = computed(() => {
-  if (recovered.value) {
-    return { icon: "mdi-check", color: "success", title: t("$vuetify.status.internetOnline"), hint: "" };
-  }
-  if (reconnecting.value) {
-    return { icon: "", color: "primary", title: t("$vuetify.status.internetReconnecting"), hint: t("$vuetify.status.offlineHint") };
-  }
-  return { icon: "mdi-cloud-off-outline", color: "warning", title: t("$vuetify.status.offline"), hint: t("$vuetify.status.offlineHint") };
-});
 </script>
 
 <template>
@@ -103,21 +83,19 @@ const state = computed(() => {
         aria-live="polite"
       >
         <div class="d-flex align-center ga-3 px-3 py-2">
-          <v-avatar :color="state.color" variant="tonal" size="28">
-            <v-progress-circular v-if="!state.icon" indeterminate size="14" width="2" />
-            <v-icon v-else :icon="state.icon" size="16" />
+          <v-avatar color="warning" variant="tonal" size="28">
+            <v-icon icon="mdi-cloud-off-outline" size="16" />
           </v-avatar>
           <div class="min-w-0">
             <div class="text-body-2 font-weight-medium">
               <span class="text-medium-emphasis">{{ t("$vuetify.status.coordinatorService") }}:</span>
-              {{ state.title }}
+              {{ t("$vuetify.status.offline") }}
             </div>
-            <div v-if="state.hint" class="text-caption text-medium-emphasis text-truncate">
-              {{ state.hint }}
+            <div class="text-caption text-medium-emphasis text-truncate">
+              {{ t("$vuetify.status.offlineHint") }}
             </div>
           </div>
           <v-btn
-            v-if="canRetry"
             size="small"
             variant="tonal"
             class="text-none flex-0-0 ms-1"

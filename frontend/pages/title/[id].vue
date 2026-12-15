@@ -11,6 +11,7 @@ import { usePlanAccess } from "~/composables/usePlanAccess";
 import PlanLock from "~/components/plan/PlanLock.vue";
 import ComingSoonMark from "~/components/title/ComingSoonMark.vue";
 import UnavailableInternetAlert from "~/components/title/UnavailableInternetAlert.vue";
+import RemovedServerAlerts from "~/components/title/RemovedServerAlerts.vue";
 import { useLocalStorage } from "@vueuse/core";
 
 const { t } = useLocale();
@@ -257,6 +258,7 @@ watch(
       <!-- No location to pick: each profile its own card, as before. -->
       <div v-else-if="title" class="d-flex flex-column ga-3 pa-3">
         <UnavailableInternetAlert :profiles="orderedProfiles" />
+        <RemovedServerAlerts :profiles="orderedProfiles" />
         <ProfileCard
           v-for="profile in orderedProfiles"
           :key="profile.id"
