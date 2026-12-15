@@ -7,6 +7,18 @@ import (
 	"github.com/lagzap/zap/service"
 )
 
+// dnsTransportType is the transport type of the lookup protocol the user
+// chose: Auto asks over UDP and falls back to TCP.
+func (s *Service) dnsTransportType() string {
+	switch s.dnsLookupProtocol {
+	case "tcp":
+		return C.DNSTypeTCP
+	case "udp":
+		return C.DNSTypeUDP
+	}
+	return C.DNSTypeUDPTCP
+}
+
 func (s *Service) applyProxyDNSConfig() error {
 	// Not while StopService closes the service: its DNS servers are gone then.
 	s.stopMu.Lock()
@@ -29,13 +41,18 @@ func (s *Service) applyProxyDNSConfig() error {
 		s.runtimeCtx,
 		s.logFactory.Logger(),
 		"remote-lagzap",
-		C.DNSTypeUDP,
+		s.dnsTransportType(),
 		remoteLagZapDNSServerOptions(s.proxyDNSRequests, resolver),
 	)
 	if err != nil {
 		return E.Cause(err, "update remote-lagzap dns transport")
 	}
 	s.dnsResolverApplied = resolver
+	err = transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap-proxied", s.dnsTransportType(), remoteLagZapProxiedDNSServerOptions())
+	if err != nil {
+		return E.Cause(err, "update remote-lagzap-proxied dns transport")
+	}
+	s.dnsProtocolApplied = s.dnsLookupProtocol
 
 	defaultTag := "local"
 	if s.proxyDNSRequests {
@@ -67,11 +84,11 @@ func (s *Service) reopenRemoteDNSTransports() error {
 		return E.New("dns transport manager unavailable")
 	}
 	resolver := s.effectiveDNSResolver()
-	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap", C.DNSTypeUDP, remoteLagZapDNSServerOptions(s.proxyDNSRequests, resolver)); err != nil {
+	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap", s.dnsTransportType(), remoteLagZapDNSServerOptions(s.proxyDNSRequests, resolver)); err != nil {
 		return E.Cause(err, "reopen remote-lagzap dns transport")
 	}
 	s.dnsResolverApplied = resolver
-	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap-proxied", C.DNSTypeUDP, remoteLagZapProxiedDNSServerOptions()); err != nil {
+	if err := transportMgr.Create(s.runtimeCtx, s.logFactory.Logger(), "remote-lagzap-proxied", s.dnsTransportType(), remoteLagZapProxiedDNSServerOptions()); err != nil {
 		return E.Cause(err, "reopen remote-lagzap-proxied dns transport")
 	}
 	return nil

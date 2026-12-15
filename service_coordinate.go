@@ -505,6 +505,21 @@ func (s *Service) GetLoadBalanceShares(names []string) []adapter.LoadBalanceShar
 	return coord.LoadBalanceShares(names)
 }
 
+// SetDNSLookupProtocol sets how DNS lookups travel to the resolver: auto (UDP,
+// falling back to TCP), tcp or udp. Turning lookups off is SetRoutingSettings.
+func (s *Service) SetDNSLookupProtocol(protocol string) {
+	if protocol != "tcp" && protocol != "udp" {
+		protocol = "auto"
+	}
+	s.dnsLookupProtocol = protocol
+	if s.dnsProtocolApplied == protocol {
+		return
+	}
+	if err := s.applyProxyDNSConfig(); err != nil {
+		fmt.Printf("dns lookup protocol update: %v\n", err)
+	}
+}
+
 func (s *Service) GetProxyDNSRequests() bool {
 	return s.proxyDNSRequests
 }

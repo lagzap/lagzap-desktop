@@ -40,6 +40,10 @@ type Service struct {
 	stopMu           sync.Mutex // one StopService at a time (see there)
 	proxyDNSRequests bool
 	dnsResolver      string
+	// dnsLookupProtocol: auto, tcp or udp (DNS lookups off is proxyDNSRequests false).
+	dnsLookupProtocol string
+	// dnsProtocolApplied: the protocol the running DNS transports use.
+	dnsProtocolApplied string
 	// dnsResolverApplied: the resolver id the running DNS transports use.
 	dnsResolverApplied string
 	// proxyDNSApplied: proxyDNSAppliedValue is what the running service uses.

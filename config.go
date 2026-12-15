@@ -160,12 +160,12 @@ func (c *Service) generateConfig() option.Options {
 						},
 					},
 					{
-						Type:    C.DNSTypeUDP,
+						Type:    c.dnsTransportType(),
 						Tag:     "remote-lagzap",
 						Options: remoteLagZapDNSServerOptions(c.proxyDNSRequests, c.effectiveDNSResolver()),
 					},
 					{
-						Type:    C.DNSTypeUDP,
+						Type:    c.dnsTransportType(),
 						Tag:     "remote-lagzap-proxied",
 						Options: remoteLagZapProxiedDNSServerOptions(),
 					},
