@@ -551,7 +551,7 @@ onUnmounted(() => {
         </v-btn-toggle>
         <v-spacer />
         <v-chip size="small" variant="tonal" class="me-2">
-          {{ totals.relays }} relays · {{ totals.routes }} routes
+          {{ totals.relays }} relays   {{ totals.routes }} routes
         </v-chip>
         <v-chip size="small" variant="tonal" class="me-2">
           udp {{ totals.udp }} / tcp {{ totals.tcp }}
@@ -615,8 +615,8 @@ onUnmounted(() => {
                 </v-list-item-title>
                 <v-list-item-subtitle class="text-caption">
                   {{ formatMs(board.bestMs) }}
-                  · {{ board.routeCount }} routes
-                  <span v-if="board.city"> · {{ board.city }}</span>
+                    {{ board.routeCount }} routes
+                  <span v-if="board.city">   {{ board.city }}</span>
                 </v-list-item-subtitle>
               </v-list-item>
               <v-list-item
@@ -656,11 +656,11 @@ onUnmounted(() => {
               </v-card-title>
               <v-card-subtitle class="pb-2 text-caption">
                 <template v-if="liveSessionRoutesForNode(selected.nodeId).length">
-                  Live session routes from connections (same as profile) ·
+                  Live session routes from connections (same as profile)   
                   {{ liveSessionRoutesForNode(selected.nodeId).length }} paths
                 </template>
                 <template v-else>
-                  Idle path cache · sections
+                  Idle path cache   sections
                   <span class="font-mono">
                     {{
                       selected.sections.map((s) => s.suffix).join(", ") || "none"

@@ -192,7 +192,7 @@ function viewPlans() {
   gap: 12px;
   padding: 12px 8px 12px 14px;
   border: thin dashed rgba(var(--v-theme-primary), 0.35);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-primary), 0.05);
 }
 

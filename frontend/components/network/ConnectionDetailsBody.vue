@@ -370,7 +370,7 @@ function legPath(leg: Leg): string {
 
 .connection-details__stat {
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-on-surface) / 0.04);
 }
 
@@ -383,7 +383,7 @@ function legPath(leg: Leg): string {
 
 .connection-details__leg {
   padding: 8px 10px 8px 12px;
-  border-radius: 8px;
+  border-radius: 24px;
   border-inline-start: 3px solid var(--leg-color);
   background: rgb(var(--v-theme-on-surface) / 0.04);
 }

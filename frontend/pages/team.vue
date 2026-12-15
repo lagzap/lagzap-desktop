@@ -158,7 +158,7 @@ async function joinWithCode() {
 
           <div class="text-body-2 text-medium-emphasis">
             {{ isOwner ? t("$vuetify.team.youOwn") : t("$vuetify.team.ownedBy", team.owner?.name) }}
-            <template v-if="team.ends_at"> · {{ t("$vuetify.team.endsOn", formatTeamDate(team.ends_at)) }}</template>
+            <template v-if="team.ends_at">   {{ t("$vuetify.team.endsOn", formatTeamDate(team.ends_at)) }}</template>
           </div>
 
           <v-alert v-if="!active" type="info" variant="tonal" density="compact" :text="t('$vuetify.team.inactiveNote')" />
@@ -275,7 +275,7 @@ async function joinWithCode() {
               <v-btn
                 variant="tonal"
                 color="primary"
-                rounded="lg"
+                rounded="xl"
                 :loading="inviteBusy"
                 :disabled="(inviteMode === 'email' && !inviteEmail.trim()) || (inviteMode === 'phone' && !invitePhone.trim())"
                 @click="sendInvite"
@@ -407,7 +407,8 @@ async function joinWithCode() {
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  max-width: 900px;
+  width: 100%;
+  max-width: 1100px;
 }
 
 .team-row {

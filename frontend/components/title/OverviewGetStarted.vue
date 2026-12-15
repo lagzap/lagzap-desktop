@@ -229,7 +229,7 @@ async function start(title: Title) {
   gap: 6px;
   padding: 22px 16px 18px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   text-align: center;
 }
@@ -285,7 +285,7 @@ async function start(title: Title) {
   width: 7rem;
   padding: 10px 6px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 10px;
+  border-radius: 24px;
 }
 
 .get-started__card-name {
@@ -310,12 +310,12 @@ async function start(title: Title) {
   width: 4.5rem;
   padding: 6px 4px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 24px;
   background: none;
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .get-started__tile:hover {

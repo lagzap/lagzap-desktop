@@ -24,7 +24,7 @@ const data = useSanctumUser<DataResponse>();
 const user = computed(() => data.value.user);
 const { planName, planStatusLabel } = useAccountStatus();
 const planSubtitle = computed(
-  () => `${planName.value} · ${planStatusLabel.value}`
+  () => `${planName.value}   ${planStatusLabel.value}`
 );
 const { mobile } = useDisplay();
 const store = useStore();
@@ -223,13 +223,6 @@ async function confirmExit(restart: boolean) {
                 <v-avatar rounded="circle" size="40">
                   <LagzapLogo />
                 </v-avatar>
-                <v-badge
-                  :content="tickets.navBadgeCount"
-                  :model-value="tickets.navBadgeCount > 0"
-                  color="info"
-                  floating
-                  inline
-                />
                 <v-icon icon="mdi-chevron-down" size="xs" />
               </span>
             </template>
@@ -623,7 +616,7 @@ async function confirmExit(restart: boolean) {
   font-size: 0.9rem;
   color: rgba(var(--v-theme-on-surface), 0.7);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .nav-pinnable:hover .nav-pin,

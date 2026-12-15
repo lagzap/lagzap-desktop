@@ -77,7 +77,21 @@ onMounted(async () => {
 });
 
 const optimize = computed(() => store.optimizeProgress);
-const showOptimizePanel = computed(() => store.optimizing && !!optimize.value);
+const optimizeRunning = computed(() => store.optimizing && !!optimize.value);
+/** When the run ends the panel stays a moment at 100%, then closes. */
+const OPTIMIZE_LINGER_MS = 1500;
+const optimizeLinger = ref(false);
+let optimizeLingerTimer: ReturnType<typeof setTimeout> | undefined;
+watch(optimizeRunning, (on, was) => {
+  clearTimeout(optimizeLingerTimer);
+  optimizeLinger.value = false;
+  if (was && !on) {
+    optimizeLinger.value = true;
+    optimizeLingerTimer = setTimeout(() => (optimizeLinger.value = false), OPTIMIZE_LINGER_MS);
+  }
+});
+onBeforeUnmount(() => clearTimeout(optimizeLingerTimer));
+const showOptimizePanel = computed(() => optimizeRunning.value || optimizeLinger.value);
 
 /** The run has started but no analysis yet: the service first rechecks
  * the internets. */
@@ -159,7 +173,8 @@ const globalProgress = computed(() => {
  * (real progress only raises it) and reaches 100 only when the run is done,
  * so it never spins without a number or sits still between updates. */
 const realOptimizePct = computed(() => (optimize.value?.is_complete ? 100 : Math.min(99, globalProgress.value)));
-const shownProgress = usePsychoProgress(realOptimizePct, showOptimizePanel);
+const runningProgress = usePsychoProgress(realOptimizePct, optimizeRunning);
+const shownProgress = computed(() => (optimizeRunning.value ? runningProgress.value : 100));
 
 const phaseLabel = computed(() => {
   if (checkingInternet.value) {
@@ -168,19 +183,29 @@ const phaseLabel = computed(() => {
   if (findingBestPaths.value) {
     return t("$vuetify.routeAnalysis.findingBestPaths");
   }
+  if (!optimizeRunning.value) return t("$vuetify.routeAnalysis.phaseComplete");
   const phase = optimize.value?.phase || "probe";
   if (phase === "verify") return t("$vuetify.routeAnalysis.phaseVerifying");
   if (phase === "done") return t("$vuetify.routeAnalysis.phaseComplete");
   return t("$vuetify.routeAnalysis.phaseAnalyzing");
 });
 
-const interfaceRows = computed(() => optimize.value?.interfaces ?? []);
+const liveRows = computed(() => optimize.value?.interfaces ?? []);
+const lastRows = ref<any[]>([]);
+watch(liveRows, (rows) => {
+  if (optimizeRunning.value && rows.length) lastRows.value = rows;
+});
+// Once the run ends, its rows stay at 100% until the panel closes.
+const interfaceRows = computed(() =>
+  optimizeRunning.value ? liveRows.value : lastRows.value.map((row) => ({ ...row, phase: "done", progress: 100 })),
+);
 
 /** The run's two steps, each pending, running or done. */
 const optimizeSteps = computed(() => {
   const phase = optimize.value?.phase || "probe";
-  const verifyStarted = phase === "verify" || phase === "done" || findingBestPaths.value;
-  const allDone = phase === "done" || !!optimize.value?.is_complete || findingBestPaths.value;
+  const ended = !optimizeRunning.value;
+  const verifyStarted = ended || phase === "verify" || phase === "done" || findingBestPaths.value;
+  const allDone = ended || phase === "done" || !!optimize.value?.is_complete || findingBestPaths.value;
   return [
     { key: "check", label: t("$vuetify.routeAnalysis.checkingInternet"), state: checkingInternet.value ? "running" : "done" },
     { key: "probe", label: t("$vuetify.routeAnalysis.phaseAnalyzing"), state: checkingInternet.value ? "pending" : verifyStarted ? "done" : "running" },
@@ -202,12 +227,8 @@ function expandOptimize() {
     <NavigationDrawer v-model="sidebar" />
 
     <NuxtPage
-      :transition="{
-        name: 'zoom-transition',
-        mode: 'in-out',
-        type: 'transition',
-        persisted: true,
-      }"
+      :page-key="(route) => route.path"
+      :transition="{ name: 'page', mode: 'out-in' }"
     />
 
     <TicketChatPopup />
@@ -219,12 +240,13 @@ function expandOptimize() {
     <CloudStatusCard />
 
     <Teleport to="body">
+      <Transition name="lz-pop">
       <v-btn
         v-if="showOptimizePanel && store.optimizeMinimized"
         class="optimize-fab"
-        color="surface"
-        rounded="lg"
-        elevation="10"
+        color="on-surface"
+        variant="outlined"
+        rounded="xl"
         @click="expandOptimize"
       >
         <v-progress-circular
@@ -242,7 +264,9 @@ function expandOptimize() {
           )
         }}
       </v-btn>
+      </Transition>
 
+      <Transition name="lz-pop">
       <v-card
         v-if="showOptimizePanel && !store.optimizeMinimized"
         class="optimize-panel"
@@ -284,7 +308,7 @@ function expandOptimize() {
             color="on-surface"
             bg-opacity="0.12"
             height="4"
-            rounded
+            rounded="xl"
             :model-value="shownProgress"
           />
 
@@ -315,18 +339,25 @@ function expandOptimize() {
             </div>
           </div>
 
-          <div
-            v-if="interfaceRows.length"
-            class="optimize-ifaces">
-            <OptimizeIfaceRow
-              v-for="iface in interfaceRows"
-              :key="iface.name"
-              :iface="iface"
-              :running="showOptimizePanel"
-            />
-          </div>
+          <Transition name="lz-collapse">
+            <div
+              v-if="interfaceRows.length"
+              class="lz-collapse">
+              <div class="lz-collapse__inner">
+                <div class="optimize-ifaces">
+                  <OptimizeIfaceRow
+                    v-for="iface in interfaceRows"
+                    :key="iface.name"
+                    :iface="iface"
+                    :running="showOptimizePanel"
+                  />
+                </div>
+              </div>
+            </div>
+          </Transition>
         </div>
       </v-card>
+      </Transition>
     </Teleport>
   </v-app>
 </template>
@@ -339,7 +370,6 @@ function expandOptimize() {
   z-index: 20000 !important;
   width: min(420px, calc(100vw - 32px));
   background-color: rgb(var(--v-theme-surface)) !important;
-  opacity: 1 !important;
   backdrop-filter: none !important;
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.55),
@@ -398,5 +428,6 @@ function expandOptimize() {
   bottom: 24px;
   z-index: 20000 !important;
   text-transform: none;
+  background-color: rgb(var(--v-theme-surface)) !important;
 }
 </style>

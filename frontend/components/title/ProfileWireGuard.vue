@@ -540,7 +540,7 @@ const handshakeAgo = computed(() => {
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border-radius: 8px;
+  border-radius: 24px;
   cursor: pointer;
   border: 1px solid transparent;
 }
@@ -561,7 +561,7 @@ const handshakeAgo = computed(() => {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 .wireguard__fact-label {
@@ -574,9 +574,9 @@ const handshakeAgo = computed(() => {
 }
 .wireguard__drop {
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.25);
-  border-radius: 8px;
+  border-radius: 24px;
   padding: 8px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .wireguard__drop--over {
   border-color: rgb(var(--v-theme-on-surface));

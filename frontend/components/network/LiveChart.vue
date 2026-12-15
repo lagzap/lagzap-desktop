@@ -241,7 +241,7 @@ function toggleStats() {
 const statsSummary = computed(() => {
   if (latencyLed.value && latency.value) {
     const { avg, loss } = latency.value.stats;
-    return `${t("$vuetify.networkLatency.avg")} ${formatMs(avg, "—", 1)} · ${localDigits(`${loss.toFixed(1)}%`)} ${t("$vuetify.networkLatency.loss").toLowerCase()}`;
+    return `${t("$vuetify.networkLatency.avg")} ${formatMs(avg, "—", 1)}   ${localDigits(`${loss.toFixed(1)}%`)} ${t("$vuetify.networkLatency.loss").toLowerCase()}`;
   }
   if (view.value === "traffic" && traffic.value) {
     return null;
@@ -1034,7 +1034,7 @@ onBeforeUnmount(() => {
           <template v-else-if="traffic">
             <!-- Live: the latest second, every internet added up. -->
             <v-icon icon="mdi-arrow-down" size="12" />{{ useHumanSpeed(traffic.stats.live_download) }}
-            <span class="mx-1">·</span>
+            <span class="mx-1"></span>
             <v-icon icon="mdi-arrow-up" size="12" />{{ useHumanSpeed(traffic.stats.live_upload) }}
           </template>
           <v-icon :icon="statsOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="16" />
@@ -1076,19 +1076,19 @@ onBeforeUnmount(() => {
 
     <div v-else-if="!hideStats && statsOpen && view === 'traffic' && traffic" class="live-chart__stats mb-3">
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }} · {{ t("$vuetify.networkLatency.avg") }}</div>
+        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
         <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_download) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }} · {{ t("$vuetify.networkLatency.peak") }}</div>
+        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
         <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_download) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }} · {{ t("$vuetify.networkLatency.avg") }}</div>
+        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
         <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_upload) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }} · {{ t("$vuetify.networkLatency.peak") }}</div>
+        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
         <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_upload) }}</div>
       </div>
     </div>
@@ -1262,7 +1262,7 @@ onBeforeUnmount(() => {
   color: rgba(var(--v-theme-on-surface), 0.62);
   font-size: 0.75rem;
   line-height: 1.2;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), border-color 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .live-chart__divider {
@@ -1325,7 +1325,7 @@ onBeforeUnmount(() => {
   cursor: pointer;
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), 0.6);
-  transition: color 0.15s;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .chart-header-legend__toggle:hover,

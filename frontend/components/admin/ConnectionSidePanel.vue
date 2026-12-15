@@ -72,7 +72,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
           >
             <v-list-item-title class="text-body-2">{{ other.host || `${other.destination_ip}:${other.destination_port}` }}</v-list-item-title>
             <v-list-item-subtitle class="text-caption">
-              {{ other.process_name }} · {{ other.network?.toUpperCase() }} · {{ useHumanSpeed((other.upload_speed || 0) + (other.download_speed || 0)) }} · {{ other.node_id ? getNodeLabel(other.node_id) || other.node_id : "Direct" }}
+              {{ other.process_name }}   {{ other.network?.toUpperCase() }}   {{ useHumanSpeed((other.upload_speed || 0) + (other.download_speed || 0)) }}   {{ other.node_id ? getNodeLabel(other.node_id) || other.node_id : "Direct" }}
             </v-list-item-subtitle>
           </v-list-item>
         </v-list>
@@ -94,7 +94,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 /* Slides in from the end edge; the table narrows as it comes. */
 .side-panel-enter-active,
 .side-panel-leave-active {
-  transition: margin-inline-end 0.2s ease, opacity 0.2s ease;
+  transition: margin-inline-end 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .side-panel-enter-from,

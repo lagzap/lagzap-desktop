@@ -409,7 +409,7 @@ function lineLabel(line: { type?: string; option?: string; label?: string; value
   if (line.type === "credit") return t("$vuetify.plans.lines.credit");
   if (line.option) {
     const name = optionName(line.option);
-    return line.value ? `${name} · ${optionValueText(line.option, line.value)}` : name;
+    return line.value ? `${name}   ${optionValueText(line.option, line.value)}` : name;
   }
   return line.label || line.type || "";
 }
@@ -568,6 +568,7 @@ const currencyModel = computed({
 
 // These run last, after everything they read is defined: on a return visit
 // the plans are already loaded and the plans watch fires during setup.
+const flashLevel = ref(0);
 let picked = false;
 watch(
   plans,
@@ -575,6 +576,11 @@ watch(
     if (!picked && plans.value.length) {
       picked = true;
       pickInitial();
+      const need = parseNeed();
+      if (need?.option === "max_hops") {
+        flashLevel.value = need.value;
+        setTimeout(() => (flashLevel.value = 0), 2400);
+      }
     }
     // A team size no plan sells any more falls back to the nearest one.
     const sizes = teamSizes.value;
@@ -643,7 +649,7 @@ if (!pricing.value) void loadPlans();
           :text="t('$vuetify.plans.teamMemberNote')"
         />
 
-        <v-banner v-if="checkout" lines="one" rounded="lg" class="plans-banner">
+        <v-banner v-if="checkout" lines="one" rounded="xl" class="plans-banner">
           <template #prepend>
             <v-avatar variant="tonal" icon="mdi-open-in-new" size="36" />
           </template>
@@ -757,7 +763,7 @@ if (!pricing.value) void loadPlans();
               v-for="col in cards"
               :key="col.plan.id"
               class="lz-panel level-card"
-              :class="{ 'level-card--popular': col.popular, 'level-card--current': col.current }"
+              :class="{ 'level-card--popular': col.popular, 'level-card--current': col.current, 'level-card--flash': flashLevel === col.level }"
             >
               <div v-if="col.popular && !col.current" class="level-card__ribbon">{{ t("$vuetify.plans.popular") }}</div>
 
@@ -814,7 +820,7 @@ if (!pricing.value) void loadPlans();
 
               <v-btn
                 block
-                rounded="lg"
+                rounded="xl"
                 height="44"
                 class="flex-grow-0"
                 color="success"
@@ -865,7 +871,7 @@ if (!pricing.value) void loadPlans();
                       v-if="fact.option.type === 'choices'"
                       :model-value="current(col.plan, fact.option)"
                       mandatory
-                      rounded="lg"
+                      rounded="xl"
                       density="compact"
                       variant="outlined"
                       color="on-surface"
@@ -1021,6 +1027,16 @@ if (!pricing.value) void loadPlans();
 
 /* Never the primary: the popular column a stronger neutral border, the
    user's own a solid one and a light wash. */
+.level-card--flash {
+  animation: level-card-flash 0.8s ease-in-out 3;
+}
+
+@keyframes level-card-flash {
+  50% {
+    box-shadow: 0 0 0 3px rgba(var(--v-theme-on-surface), 0.55);
+  }
+}
+
 .level-card--popular {
   border: 2px solid rgba(var(--v-theme-on-surface), 0.32);
 }

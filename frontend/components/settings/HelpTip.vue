@@ -25,7 +25,7 @@ defineProps<{ text: string }>();
   opacity: 0.6;
   cursor: help;
   vertical-align: middle;
-  transition: opacity 0.15s;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .help-tip:hover,

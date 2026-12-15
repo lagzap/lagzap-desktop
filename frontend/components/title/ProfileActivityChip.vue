@@ -67,7 +67,7 @@ const visible = computed(() => {
       <span class="profile-activity__down"
         ><v-icon icon="mdi-arrow-down" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(downloadSpeed) }}</span
       >
-      <span class="profile-activity__sep">·</span>
+      <span class="profile-activity__sep"></span>
       <span class="profile-activity__up"
         ><v-icon icon="mdi-arrow-up" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(uploadSpeed) }}</span
       >
@@ -78,12 +78,12 @@ const visible = computed(() => {
         <span class="profile-activity__down"
           ><v-icon icon="mdi-arrow-down" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(downloadSpeed) }}</span
         >
-        <span class="profile-activity__sep">·</span>
+        <span class="profile-activity__sep"></span>
         <span class="profile-activity__up"
           ><v-icon icon="mdi-arrow-up" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(uploadSpeed) }}</span
         >
         <template v-if="totalBytes > 0">
-          <span class="profile-activity__sep">·</span>
+          <span class="profile-activity__sep"></span>
           <span
             class="profile-activity__usage"
             :class="{ 'profile-activity__usage--link': clickable }"
@@ -150,7 +150,7 @@ const visible = computed(() => {
 
 .profile-activity__sep {
   opacity: 0.45;
-  margin: 0 0.15rem;
+  margin: 0 0.3rem;
 }
 
 .profile-activity__down,

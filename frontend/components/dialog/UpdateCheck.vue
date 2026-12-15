@@ -14,7 +14,7 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
     opacity="0.55"
     @update:model-value="(open) => { if (!open) hideUpdateCheck(); }"
   >
-    <v-card class="update-check-dialog" rounded="lg">
+    <v-card class="update-check-dialog" rounded="xl">
       <v-card-text class="update-check-dialog__body text-center">
         <template v-if="checking || status === 'checking'">
           <v-progress-circular

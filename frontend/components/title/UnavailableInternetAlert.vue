@@ -66,7 +66,7 @@ async function remove(name: string, profiles: Profile[]) {
       type="warning"
       variant="tonal"
       density="compact"
-      rounded="lg"
+      rounded="xl"
       icon="mdi-lan-disconnect"
     >
       <div class="d-flex align-center flex-wrap ga-2">

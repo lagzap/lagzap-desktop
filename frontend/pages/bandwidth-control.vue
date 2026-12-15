@@ -9,6 +9,7 @@ import AppSparkline, { type SparkSeries } from "~/components/network/bandwidth/A
 import AppLimitDialog from "~/components/network/bandwidth/AppLimitDialog.vue";
 import AppRouteDialog from "~/components/network/bandwidth/AppRouteDialog.vue";
 import AppTunnelDialog from "~/components/network/bandwidth/AppTunnelDialog.vue";
+import AppRulesDialog from "~/components/network/bandwidth/AppRulesDialog.vue";
 import CountryFlag from "vue-country-flag-next";
 import { GetProfileWireGuard } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { WireGuardConfig } from "~/composables/useProfileWireGuard";
@@ -63,21 +64,29 @@ function capLabel(limit: AppLimit, active: boolean) {
   if (limit.kind === "profile" && limit.download <= 0) return bc("neverCapped");
   const speed = formatSpeed(limit.download);
   let label = active || !limit.only_while_gaming ? bc("capped", speed) : bc("capWaiting", speed);
-  if (limit.until_restart) label += ` · ${bc("untilRestartShort")}`;
-  else if (limit.expires_at) label += ` · ${bc("endsIn", untilText(limit.expires_at, t, nowMs.value))}`;
+  if (limit.until_restart) label += `   ${bc("untilRestartShort")}`;
+  else if (limit.expires_at) label += `   ${bc("endsIn", untilText(limit.expires_at, t, nowMs.value))}`;
   return label;
 }
 
 const limitActive = (limit: AppLimit) => limitActiveNow(limit);
 
 const store = useStore();
-/** A routed profile as "Title · Profile". */
+/** A routed profile as "Title and Profile". */
+/** A routed profile's cap shows its title's icon, as its apps do. */
+function profileIcon(id: string) {
+  const profile = store.profiles.find((item) => item.id === id);
+  return store.titles.find((item) => item.id === profile?.title_id)?.icon_url ?? "";
+}
+
 function profileName(id: string) {
   const profile = store.profiles.find((item) => item.id === id);
   if (!profile) return bc("unknown");
   const title = store.titles.find((item) => item.id === profile.title_id);
   const name = store.localized(profile.name);
-  return title ? `${store.titleName(title.name)} · ${name}` : name;
+  const titleName = title ? store.titleName(title.name) : "";
+  // A title's only profile is named like it: say it once.
+  return titleName && titleName.toLowerCase() !== name.toLowerCase() ? `${titleName}   ${name}` : name;
 }
 
 const limitIcon = (limit: AppLimit) =>
@@ -251,25 +260,59 @@ function openTunnelForApp(app: AppTraffic) {
   tunnelDialog.value = true;
 }
 
-/** From the chip: send the rule's apps through config now (turning it on). */
-function useConfigFor(tunnel: AppTunnel, id: string) {
-  if (tunnel.enabled && tunnel.config_id === id) return;
-  saveTunnel({ ...tunnel, config_id: id, enabled: true });
+// One popup for an app, with a tab each for a speed cap, another internet and a
+// Dedicated IP. Clicking or right-clicking a row opens it.
+const rulesDialog = ref(false);
+const rulesTab = ref<"cap" | "internet" | "dedicated">("cap");
+const rulesName = ref("");
+const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+
+function openRules(
+  path: string,
+  name: string,
+  tab: "cap" | "internet" | "dedicated",
+  rules: { limit?: AppLimit | null; route?: AppRoute | null; tunnel?: AppTunnel | null; speed?: number } = {},
+) {
+  dialogTarget.value = { path, name, limit: rules.limit ?? null, speed: rules.speed };
+  routeTarget.value = { path, name, route: rules.route ?? null };
+  tunnelTarget.value = { path, name, tunnel: rules.tunnel ?? null, wholePc: false };
+  rulesName.value = name;
+  rulesTab.value = tab;
+  rulesDialog.value = true;
 }
 
-// Right-click on an app: the same speed cap and internet actions as its
-// buttons, at the cursor.
-const contextApp = ref<AppTraffic | null>(null);
-const contextAt = ref<[number, number]>([0, 0]);
-const contextOpen = ref(false);
+/** The rules an app (or folder) path already has, one per tab. */
+const rulesAt = (path: string) => ({
+  limit: limits.value.find((limit) => (limit.kind === "exe" || limit.kind === "folder") && samePath(limit.path, path)) ?? null,
+  route: routes.value.find((route) => samePath(route.path, path)) ?? null,
+  tunnel: tunnels.value.find((tunnel) => tunnel.kind !== "pc" && samePath(tunnel.path, path)) ?? null,
+});
 
 // A routed app can be capped too (its routed traffic is slowed by pausing,
 // the rest by dropping); LagZap still picks its internet and Dedicated IP.
-function openContext(event: MouseEvent, app: AppTraffic) {
+function openApp(app: AppTraffic, tab: "cap" | "internet" | "dedicated" = "cap") {
   if (app.path.startsWith(":")) return;
-  contextApp.value = app;
-  contextAt.value = [event.clientX, event.clientY];
-  contextOpen.value = true;
+  const own = routeFor(app.path);
+  openRules(app.path, displayName(app.path, app.name), tab, {
+    limit: app.rule_id ? limitById.value.get(app.rule_id) ?? null : null,
+    route: own?.kind === "exe" ? own : null,
+    tunnel: rulesAt(app.path).tunnel,
+    speed: app.download_speed,
+  });
+}
+
+function openLimitRow(limit: AppLimit) {
+  if (["pc", "adapter", "high_traffic", "profile"].includes(limit.kind)) return openForLimit(limit);
+  openRules(limit.path, limitName(limit), "cap", { ...rulesAt(limit.path), limit });
+}
+
+function openRouteRow(route: AppRoute) {
+  openRules(route.path, routeName(route), "internet", { ...rulesAt(route.path), route });
+}
+
+function openTunnelRow(tunnel: AppTunnel) {
+  if (tunnel.kind === "pc") return openTunnel(tunnel);
+  openRules(tunnel.path, tunnelName(tunnel), "dedicated", { ...rulesAt(tunnel.path), tunnel });
 }
 
 function openRouteForApp(app: AppTraffic) {
@@ -294,12 +337,6 @@ function toggleRoute(route: AppRoute, enabled: boolean | null) {
 
 /** The internets Multi Internet knows, by the name Windows gives them. */
 const internetNames = computed(() => [...new Set(store.interfaces.map((iface) => iface.Name).filter(Boolean))]);
-
-/** From the chip: send the rule's apps through name now (turning it on). */
-function useInternetFor(route: AppRoute, name: string) {
-  if (route.enabled && route.interface === name) return;
-  saveRoute({ ...route, interface: name, enabled: true });
-}
 
 // Shortcuts from other pages: ?open=cap caps the whole PC, ?open=internet
 // sends an app through another internet.
@@ -408,9 +445,24 @@ const total = computed(() => {
 /** The line and bar color: cyan, never the gold primary. */
 const lineColor = computed(() => chartLineColor(theme.current.value.dark));
 
-/** Each app's download bar: its speed against the fastest app's now. */
-const fastest = computed(() => Math.max(1, ...apps.value.map((app) => app.download_speed)));
-const speedShare = (app: AppTraffic) => Math.round((app.download_speed / fastest.value) * 100);
+/** An app's fastest second in the last minute (its internets' lines added up). */
+const lastMinutePeak = (path: string) => {
+  const series = sparks.value.get(path)?.series ?? [];
+  const length = Math.max(0, ...series.map((line) => line.points.length));
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    peak = Math.max(peak, series.reduce((sum, line) => sum + (line.points[i] ?? 0), 0));
+  }
+  return peak;
+};
+
+/** Each app's download bar: its speed against the fastest second any app had in
+ * the last minute, so the bars share one steady scale and don't jump when the
+ * leader changes. */
+const barScale = computed(() =>
+  Math.max(1, ...apps.value.map((app) => Math.max(app.download_speed, lastMinutePeak(app.path)))),
+);
+const speedShare = (app: AppTraffic) => Math.min(100, Math.round((app.download_speed / barScale.value) * 100));
 
 /** "using Wi-Fi, Ethernet 4": the internets the app's download arrived on
  * in the last minute. */
@@ -499,12 +551,36 @@ function openRoutedProfile(app: AppTraffic) {
         />
 
         <template v-else>
+          <!-- Sort, top right above every card, where the range chips sit on the other pages. -->
+          <div class="bw-sortbar">
+            <v-menu location="bottom end">
+              <template #activator="{ props: menu }">
+                <v-chip
+                  v-bind="menu"
+                  size="small"
+                  variant="tonal"
+                  :prepend-icon="sortOptions.find((option) => option.value === sortKey)?.icon"
+                  append-icon="mdi-menu-down"
+                  :aria-label="bc('sortBy')">
+                  {{ bc("sortBy") }}: {{ sortTitle }}
+                </v-chip>
+              </template>
+              <v-list density="compact">
+                <v-list-item
+                  v-for="option in sortOptions"
+                  :key="option.value"
+                  :title="option.title"
+                  :prepend-icon="option.icon"
+                  :active="sortKey === option.value"
+                  @click="sortKey = option.value"
+                />
+              </v-list>
+            </v-menu>
+          </div>
+
           <!-- The whole PC: download now, its last minute, today and month. -->
           <div class="bw-hero">
             <div class="bw-hero__text">
-              <div class="text-caption text-medium-emphasis bw-num">
-                {{ hoverTime || bc("allInternets") }}
-              </div>
               <div class="bw-hero__speed bw-num">
                 <v-icon
                   icon="mdi-arrow-down"
@@ -513,15 +589,20 @@ function openRoutedProfile(app: AppTraffic) {
                 {{ formatSpeed(atHover(total.series[0].points, total.speed)) }}
               </div>
               <div class="text-caption text-medium-emphasis bw-num">
-                {{ bc("today") }} {{ formatSize(total.today) }} · {{ bc("thisMonth") }} {{ formatSize(total.month) }}
+                <template v-if="hoverTime">{{ hoverTime }}</template>
+                <template v-else>
+                  {{ bc("today") }} {{ formatSize(total.today) }}   {{ bc("thisMonth") }} {{ formatSize(total.month) }}
+                </template>
               </div>
             </div>
-            <AppSparkline
-              :series="total.series"
-              :width="240"
-              :height="48"
-              :cursor-ago="hoverAgo"
-              @hover="hoverAgo = $event" />
+            <v-btn
+              prepend-icon="mdi-speedometer-slow"
+              size="large"
+              color="on-surface"
+              variant="tonal"
+              :text="pcLimit ? capLabel(pcLimit, limitActive(pcLimit)) : bc('pcCap')"
+              @click="openForPC"
+            />
           </div>
 
           <!-- One card per internet. -->
@@ -531,32 +612,33 @@ function openRoutedProfile(app: AppTraffic) {
             <v-sheet
               v-for="card in internetCards"
               :key="card.name"
-              rounded="lg"
+              rounded="xl"
               class="bw-card bw-internet">
               <div class="d-flex align-center ga-2">
                 <v-icon
                   :icon="internetIcon(card.name)"
                   size="18"
-                  class="text-medium-emphasis" />
-                <span class="text-body-2 font-weight-medium text-truncate">{{ card.name }}</span>
-                <v-spacer />
+                  class="text-medium-emphasis flex-shrink-0" />
+                <span class="bw-internet__name text-body-2 font-weight-medium text-truncate">{{ card.name }}</span>
                 <v-chip
                   v-if="card.isDefault"
                   size="x-small"
-                  variant="tonal">
+                  variant="tonal"
+                  class="flex-shrink-0">
                   {{ bc("defaultInternet") }}
                 </v-chip>
+                <v-spacer />
+                <v-chip
+                  size="small"
+                  variant="tonal"
+                  class="flex-shrink-0"
+                  prepend-icon="mdi-speedometer-slow"
+                  :color="adapterCapOf(card.name) && limitActive(adapterCapOf(card.name)!) ? 'warning' : undefined"
+                  @click="openForInternet(card.name)"
+                >
+                  {{ adapterCapOf(card.name) ? capLabel(adapterCapOf(card.name)!, limitActive(adapterCapOf(card.name)!)) : bc("addCap") }}
+                </v-chip>
               </div>
-              <v-chip
-                size="x-small"
-                variant="tonal"
-                class="mt-1 align-self-start"
-                prepend-icon="mdi-speedometer-slow"
-                :color="adapterCapOf(card.name) && limitActive(adapterCapOf(card.name)!) ? 'warning' : undefined"
-                @click="openForInternet(card.name)"
-              >
-                {{ adapterCapOf(card.name) ? capLabel(adapterCapOf(card.name)!, limitActive(adapterCapOf(card.name)!)) : bc("addCap") }}
-              </v-chip>
               <div
                 class="bw-internet__speed bw-num"
                 :style="{ color: card.color }">
@@ -570,8 +652,9 @@ function openRoutedProfile(app: AppTraffic) {
                 :width="240"
                 :height="40"
                 fill />
-              <div class="text-caption text-medium-emphasis bw-num mt-1">
-                {{ bc("today") }} {{ formatSize(card.today) }} · {{ bc("thisMonth") }} {{ formatSize(card.month) }}
+              <div class="d-flex justify-space-between text-caption text-medium-emphasis bw-num mt-1">
+                <span>{{ bc("today") }} {{ formatSize(card.today) }}</span>
+                <span>{{ bc("thisMonth") }} {{ formatSize(card.month) }}</span>
               </div>
             </v-sheet>
           </div>
@@ -579,7 +662,7 @@ function openRoutedProfile(app: AppTraffic) {
           <!-- The rules: caps, apps on another internet, Dedicated IPs. -->
           <v-sheet
             v-if="limits.length || routes.length || tunnels.length"
-            rounded="lg"
+            rounded="xl"
             class="bw-card bw-list">
             <section v-if="limits.length">
               <div class="bw-section-title">
@@ -588,13 +671,18 @@ function openRoutedProfile(app: AppTraffic) {
               <div
                 v-for="limit in sortedLimits"
                 :key="limit.id"
-                class="bw-row">
+                class="bw-row bw-row--click"
+                @click="openLimitRow(limit)"
+                @contextmenu.prevent="openLimitRow(limit)">
                 <v-avatar
                   size="32"
                   rounded="0"
                   class="flex-none">
+                  <v-img
+                    v-if="limit.kind === 'profile' && profileIcon(limit.path)"
+                    :src="profileIcon(limit.path)" />
                   <v-icon
-                    v-if="limitIcon(limit)"
+                    v-else-if="limitIcon(limit)"
                     :icon="limitIcon(limit)"
                     class="text-medium-emphasis" />
                   <v-img
@@ -624,22 +712,6 @@ function openRoutedProfile(app: AppTraffic) {
                 >
                   {{ capLabel(limit, limitActive(limit)) }}
                 </v-chip>
-                <v-switch
-                  :model-value="limit.enabled"
-                  color="primary"
-                  density="compact"
-                  hide-details
-                  class="flex-none"
-                  @update:model-value="toggle(limit, $event)"
-                />
-                <v-btn
-                  icon="mdi-pencil-outline"
-                  size="small"
-                  variant="text"
-                  color="medium-emphasis"
-                  :aria-label="bc('editCap')"
-                  @click="openForLimit(limit)"
-                />
               </div>
             </section>
 
@@ -650,7 +722,9 @@ function openRoutedProfile(app: AppTraffic) {
               <div
                 v-for="route in routes"
                 :key="route.id"
-                class="bw-row">
+                class="bw-row bw-row--click"
+                @click="openRouteRow(route)"
+                @contextmenu.prevent="openRouteRow(route)">
                 <v-avatar
                   size="32"
                   rounded="0"
@@ -675,53 +749,13 @@ function openRoutedProfile(app: AppTraffic) {
                     <span dir="ltr">{{ route.path }}</span>
                   </div>
                 </div>
-                <!-- The chip picks the internet right here. -->
-                <v-menu location="bottom end">
-                  <template #activator="{ props: menu }">
-                    <v-chip
-                      v-bind="menu"
-                      size="small"
-                      variant="tonal"
-                      prepend-icon="mdi-swap-horizontal"
-                      append-icon="mdi-menu-down"
-                      :class="{ 'text-medium-emphasis': !route.enabled }"
-                    >
-                      {{ route.enabled ? bc("viaInternet", route.interface) : bc("internetOff") }}
-                    </v-chip>
-                  </template>
-                  <v-list density="compact">
-                    <v-list-item
-                      v-for="name in internetNames"
-                      :key="name"
-                      :title="name"
-                      :active="route.enabled && route.interface === name"
-                      @click="useInternetFor(route, name)"
-                    >
-                      <template #append>
-                        <v-icon
-                          v-if="route.enabled && route.interface === name"
-                          icon="mdi-check"
-                          size="18" />
-                      </template>
-                    </v-list-item>
-                  </v-list>
-                </v-menu>
-                <v-switch
-                  :model-value="route.enabled"
-                  color="primary"
-                  density="compact"
-                  hide-details
-                  class="flex-none"
-                  @update:model-value="toggleRoute(route, $event)"
-                />
-                <v-btn
-                  icon="mdi-pencil-outline"
+                <v-chip
                   size="small"
-                  variant="text"
-                  color="medium-emphasis"
-                  :aria-label="bc('editInternet')"
-                  @click="openRoute(route)"
-                />
+                  variant="tonal"
+                  prepend-icon="mdi-swap-horizontal"
+                  :class="{ 'text-medium-emphasis': !route.enabled }">
+                  {{ route.enabled ? route.interface : bc("internetOff") }}
+                </v-chip>
               </div>
             </section>
 
@@ -732,7 +766,9 @@ function openRoutedProfile(app: AppTraffic) {
               <div
                 v-for="tunnel in tunnels"
                 :key="tunnel.id"
-                class="bw-row">
+                class="bw-row bw-row--click"
+                @click="openTunnelRow(tunnel)"
+                @contextmenu.prevent="openTunnelRow(tunnel)">
                 <v-avatar
                   size="32"
                   rounded="0"
@@ -762,68 +798,24 @@ function openRoutedProfile(app: AppTraffic) {
                     <span v-else dir="ltr">{{ tunnel.path }}</span>
                   </div>
                 </div>
-                <!-- The chip picks the config right here. -->
-                <v-menu location="bottom end">
-                  <template #activator="{ props: menu }">
-                    <v-chip
-                      v-bind="menu"
-                      size="small"
-                      variant="tonal"
-                      append-icon="mdi-menu-down"
-                      :class="{ 'text-medium-emphasis': !tunnel.enabled }"
-                    >
-                      <CountryFlag
-                        v-if="configOf(tunnel.config_id)?.country"
-                        :country="configOf(tunnel.config_id)!.country"
-                        size="small"
-                        class="me-1" />
-                      {{ tunnel.enabled ? (configOf(tunnel.config_id)?.name ?? bc("dedicatedIpGone")) : bc("dedicatedIpOff") }}
-                    </v-chip>
-                  </template>
-                  <v-list density="compact">
-                    <v-list-item
-                      v-for="config in wireGuardConfigs"
-                      :key="config.id"
-                      :active="tunnel.enabled && tunnel.config_id === config.id"
-                      @click="useConfigFor(tunnel, config.id)"
-                    >
-                      <template #prepend>
-                        <CountryFlag
-                          v-if="config.country"
-                          :country="config.country"
-                          size="small"
-                          class="me-2" />
-                      </template>
-                      <v-list-item-title>{{ config.name }}</v-list-item-title>
-                      <v-list-item-subtitle>
-                        <SensitiveText :text="config.ip" />
-                      </v-list-item-subtitle>
-                    </v-list-item>
-                  </v-list>
-                </v-menu>
-                <v-switch
-                  :model-value="tunnel.enabled"
-                  color="primary"
-                  density="compact"
-                  hide-details
-                  class="flex-none"
-                  @update:model-value="saveTunnel({ ...tunnel, enabled: Boolean($event) })"
-                />
-                <v-btn
-                  icon="mdi-pencil-outline"
+                <v-chip
                   size="small"
-                  variant="text"
-                  color="medium-emphasis"
-                  :aria-label="bc('editDedicatedIp')"
-                  @click="openTunnel(tunnel)"
-                />
+                  variant="tonal"
+                  :class="{ 'text-medium-emphasis': !tunnel.enabled }">
+                  <CountryFlag
+                    v-if="configOf(tunnel.config_id)?.country"
+                    :country="configOf(tunnel.config_id)!.country"
+                    size="small"
+                    class="me-1" />
+                  {{ tunnel.enabled ? (configOf(tunnel.config_id)?.name ?? bc("dedicatedIpGone")) : bc("dedicatedIpOff") }}
+                </v-chip>
               </div>
             </section>
           </v-sheet>
 
           <!-- Every app: last minute, download now, data used. -->
           <v-sheet
-            rounded="lg"
+            rounded="xl"
             class="bw-card bw-list">
             <div class="bw-apps-head d-flex align-center">
               <span class="text-subtitle-2">{{ bc("apps") }}</span>
@@ -837,11 +829,6 @@ function openRoutedProfile(app: AppTraffic) {
                     class="bw-search ms-1"
                     :class="{ 'bw-search--open': searchOpen, 'bw-search--off': !apps.length }"
                     @click="openSearch">
-                    <v-icon
-                      v-if="!searchOpen"
-                      icon="mdi-magnify"
-                      size="18"
-                      class="bw-search__icon" />
                 <v-text-field
                   ref="searchField"
                   v-model="search"
@@ -892,13 +879,14 @@ function openRoutedProfile(app: AppTraffic) {
                 <span class="bw-col-chart">{{ bc("colLastMinute") }}</span>
                 <span>{{ bc("colDownload") }}</span>
                 <span class="text-end">{{ bc("colUsed") }}</span>
-                <span />
               </div>
               <div
                 v-for="app in shownApps"
                 :key="app.path"
                 class="bw-app bw-row"
-                @contextmenu.prevent="openContext($event, app)">
+                :class="{ 'bw-row--click': !app.path.startsWith(':') }"
+                @click="openApp(app)"
+                @contextmenu.prevent="openApp(app)">
                 <v-avatar
                   size="32"
                   rounded="0">
@@ -922,7 +910,7 @@ function openRoutedProfile(app: AppTraffic) {
                         size="x-small"
                         variant="tonal"
                         v-tooltip:top="bc('openRoutedProfile', store.localized(routedProfile(app)!.name))"
-                        @click="openRoutedProfile(app)"
+                        @click.stop="openRoutedProfile(app)"
                       >
                         {{ bc("routed") }}
                         <v-icon
@@ -944,7 +932,7 @@ function openRoutedProfile(app: AppTraffic) {
                       size="x-small"
                       variant="tonal"
                       prepend-icon="mdi-speedometer-slow"
-                      @click="openForApp(app)"
+                      @click.stop="openApp(app, 'cap')"
                     >
                       {{ capLabel(limitById.get(app.rule_id)!, app.limited) }}
                     </v-chip>
@@ -953,7 +941,7 @@ function openRoutedProfile(app: AppTraffic) {
                       size="x-small"
                       variant="tonal"
                       prepend-icon="mdi-swap-horizontal"
-                      @click="openRouteForApp(app)"
+                      @click.stop="openApp(app, 'internet')"
                     >
                       {{ bc("viaInternet", activeRoute(app.path)!.interface) }}
                     </v-chip>
@@ -962,6 +950,7 @@ function openRoutedProfile(app: AppTraffic) {
                 </div>
                 <AppSparkline
                   class="bw-col-chart"
+                  :height="27"
                   :series="sparks.get(app.path)?.series ?? []" />
                 <div class="bw-download">
                   <div class="text-body-2 font-weight-medium bw-num">
@@ -983,60 +972,11 @@ function openRoutedProfile(app: AppTraffic) {
                     {{ bc("usedMonth", formatSize(app.month)) }}
                   </div>
                 </div>
-                <div class="bw-actions">
-                  <v-btn
-                    :icon="app.rule_id ? 'mdi-speedometer-slow' : 'mdi-speedometer'"
-                    size="small"
-                    variant="text"
-                    color="medium-emphasis"
-                    :disabled="app.path.startsWith(':')"
-                    :aria-label="app.rule_id ? bc('editCap') : bc('addCap')"
-                    v-tooltip="app.rule_id ? bc('editCap') : bc('addCap')"
-                    @click="openForApp(app)"
-                  />
-                  <!-- LagZap picks the internet for apps it routes. -->
-                  <v-btn
-                    icon="mdi-swap-horizontal"
-                    size="small"
-                    variant="text"
-                    color="medium-emphasis"
-                    :disabled="app.path.startsWith(':')"
-                    :aria-label="bc('useInternet')"
-                    v-tooltip="bc('useInternet')"
-                    @click="openRouteForApp(app)"
-                  />
-                </div>
               </div>
             </template>
           </v-sheet>
         </template>
       </div>
-
-      <v-menu
-        v-model="contextOpen"
-        :target="contextAt"
-        location="bottom start">
-        <v-list
-          v-if="contextApp"
-          density="compact">
-          <v-list-item
-            :prepend-icon="contextApp.rule_id ? 'mdi-speedometer-slow' : 'mdi-speedometer'"
-            :title="contextApp.rule_id ? bc('editCap') : bc('addCap')"
-            @click="openForApp(contextApp)"
-          />
-          <v-list-item
-            prepend-icon="mdi-swap-horizontal"
-            :title="bc('useInternet')"
-            @click="openRouteForApp(contextApp)"
-          />
-          <v-list-item
-            prepend-icon="mdi-tunnel-outline"
-            :disabled="contextApp.routed"
-            :title="bc('useDedicatedIp')"
-            @click="openTunnelForApp(contextApp)"
-          />
-        </v-list>
-      </v-menu>
 
       <div
         v-if="running"
@@ -1048,38 +988,9 @@ function openRoutedProfile(app: AppTraffic) {
             <v-fab
               v-bind="menu"
               appear
-              icon="mdi-sort"
-              size="small"
-              color="surface-variant"
-              variant="elevated"
-              v-tooltip="`${bc('sortBy')}: ${sortTitle}`"
-              :aria-label="bc('sortBy')"
-            />
-          </template>
-          <v-list density="compact">
-            <v-list-subheader>
-              {{ bc("sortBy") }}
-            </v-list-subheader>
-            <v-list-item
-              v-for="option in sortOptions"
-              :key="option.value"
-              :title="option.title"
-              :prepend-icon="option.icon"
-              :active="sortKey === option.value"
-              @click="sortKey = option.value"
-            />
-          </v-list>
-        </v-menu>
-        <v-menu
-          location="top end"
-          offset="8">
-          <template #activator="{ props: menu }">
-            <v-fab
-              v-bind="menu"
-              appear
               icon="mdi-plus"
-              size="small"
-              color="surface-variant"
+              size="large"
+              color="primary"
               variant="elevated"
               v-tooltip="bc('addRule')"
               :aria-label="bc('addRule')"
@@ -1108,18 +1019,23 @@ function openRoutedProfile(app: AppTraffic) {
             />
           </v-list>
         </v-menu>
-        <v-fab
-          appear
-          prepend-icon="mdi-speedometer-slow"
-          size="large"
-          color="primary"
-          variant="elevated"
-          :text="pcLimit ? capLabel(pcLimit, limitActive(pcLimit)) : bc('pcCap')"
-          @click="openForPC"
-        />
       </div>
     </Container>
 
+    <AppRulesDialog
+      v-model="rulesDialog"
+      v-model:tab="rulesTab"
+      :name="rulesName"
+      :limit="dialogTarget"
+      :route="routeTarget"
+      :tunnel="tunnelTarget"
+      @save-limit="saveLimit"
+      @remove-limit="deleteLimit"
+      @save-route="saveRoute"
+      @remove-route="deleteRoute"
+      @save-tunnel="saveTunnel"
+      @remove-tunnel="deleteTunnel"
+    />
     <AppLimitDialog
       v-model="dialog"
       :path="dialogTarget.path"
@@ -1152,7 +1068,7 @@ function openRoutedProfile(app: AppTraffic) {
 
 <style scoped>
 .bw-skeleton {
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
@@ -1198,9 +1114,13 @@ function openRoutedProfile(app: AppTraffic) {
 
 .bw-hero {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 4px 4px 0;
+  gap: 12px 28px;
+  padding: 12px 16px 12px 20px;
+  border: thin solid rgba(var(--v-theme-on-surface), 0.1);
+  border-radius: 24px;
+  background: rgba(var(--v-theme-surface), 0.45);
 }
 
 .bw-hero__text {
@@ -1229,6 +1149,10 @@ function openRoutedProfile(app: AppTraffic) {
   min-width: 0;
 }
 
+.bw-internet__name {
+  line-height: 18px;
+}
+
 .bw-internet__speed {
   font-size: 1.125rem;
   font-weight: 500;
@@ -1251,22 +1175,42 @@ function openRoutedProfile(app: AppTraffic) {
   height: 32px;
 }
 
+.bw-sortbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.bw-row--click {
+  cursor: pointer;
+}
+
+.bw-row--click:hover,
+.bw-app.bw-row:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+/* Rows sit 8px in from the card's edge, so a hovered row's rounded fill
+ * stays clear of the card's own round corners. */
 .bw-row {
   position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 16px;
+  margin-inline: 8px;
+  padding: 8px;
   min-height: 52px;
+  border-radius: 16px;
 }
 
-/* Inset dividers: from the text on, past the icon. */
-.bw-row + .bw-row::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  inset-inline: 60px 16px;
-  border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+/* The trailing control (a switch or the menu button) is one 56px slot, so
+ * they line up in a column across both cards. */
+.bw-row > .v-switch {
+  flex: none;
+  width: 56px;
+}
+
+.bw-row > .v-switch :deep(.v-selection-control) {
+  justify-content: center;
 }
 
 .bw-name {
@@ -1281,13 +1225,14 @@ function openRoutedProfile(app: AppTraffic) {
 /* The apps table: icon, app, last minute, download, data used, actions. */
 .bw-app {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 120px 140px 110px 72px;
+  grid-template-columns: 32px minmax(0, 1fr) 120px 140px 110px;
   align-items: center;
   gap: 12px;
 }
 
 .bw-app--head {
-  padding: 4px 16px 2px;
+  margin-inline: 8px;
+  padding: 4px 8px 2px;
 }
 
 .bw-tags {
@@ -1310,6 +1255,13 @@ function openRoutedProfile(app: AppTraffic) {
   min-width: 0;
 }
 
+/* The chart's baseline and the download bar share one line: the download block is
+ * 28px (a 20px line, 4px, a 4px bar) so its bar is centred 26px down; the chart
+ * is 27px with its line 1px up from its bottom, plus 1px below, so it sits at 26px too. */
+.bw-col-chart {
+  margin-bottom: 1px;
+}
+
 .bw-bar {
   height: 4px;
   margin-top: 4px;
@@ -1322,18 +1274,13 @@ function openRoutedProfile(app: AppTraffic) {
   display: block;
   height: 100%;
   border-radius: 2px;
-  transition: width 0.4s ease;
-}
-
-.bw-actions {
-  display: flex;
-  justify-content: flex-end;
+  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Narrow windows drop the last-minute column first. */
 @media (max-width: 1100px) {
   .bw-app {
-    grid-template-columns: 32px minmax(0, 1fr) 120px 100px 72px;
+    grid-template-columns: 32px minmax(0, 1fr) 120px 100px;
   }
 
   .bw-col-chart {
@@ -1350,9 +1297,9 @@ function openRoutedProfile(app: AppTraffic) {
   width: 32px;
   min-width: 32px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 24px;
   cursor: pointer;
-  transition: width 0.26s cubic-bezier(0.2, 0, 0, 1);
+  transition: width 250ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .bw-search--open {
@@ -1366,21 +1313,27 @@ function openRoutedProfile(app: AppTraffic) {
   opacity: 0.38;
 }
 
-/* Closed, the magnifier is a centred icon of the pill itself; the field's
- * own icon waits until it opens. */
-.bw-search__icon {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  pointer-events: none;
+/* One magnifier for both states: the field's own icon, 7px from the left,
+ * which is the centre of the closed 32px pill, so nothing swaps or jumps
+ * when it opens. The pointer shows while it is closed; the field's text
+ * cursor once it is open. */
+.bw-search:not(.bw-search--open),
+.bw-search:not(.bw-search--open) :deep(*) {
+  cursor: pointer !important;
 }
 
-.bw-search:not(.bw-search--open) :deep(.v-field__prepend-inner) {
+.bw-search :deep(.v-field__prepend-inner) {
+  margin: 0;
+  padding: 0;
+}
+
+.bw-search :deep(.v-field__outline),
+.bw-search :deep(.v-field__underline) {
   display: none;
 }
 
 .bw-search :deep(.v-field) {
-  transition: background-color 0.12s ease 0.18s;
+  transition: background-color 100ms cubic-bezier(0.2, 0, 0, 1) 0.18s;
 }
 
 .bw-search:not(.bw-search--open) :deep(.v-field) {
@@ -1402,13 +1355,13 @@ function openRoutedProfile(app: AppTraffic) {
 }
 
 .bw-search :deep(.v-field__input) {
-  transition: opacity 0.15s ease 0.15s;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1) 0.15s;
 }
 
 /* Compact: as tall as the title row's buttons. */
 .bw-search :deep(.v-field) {
   --v-field-padding-start: 7px;
-  --v-field-padding-end: 6px;
+  --v-field-padding-end: 7px;
   font-size: 0.8125rem;
 }
 

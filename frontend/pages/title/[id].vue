@@ -356,7 +356,7 @@ watch(
 
 /* A card's placeholder: a card's size and corners. */
 .title-skeleton {
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 

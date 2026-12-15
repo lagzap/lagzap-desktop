@@ -222,7 +222,8 @@ async function claim() {
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  max-width: 760px;
+  width: 100%;
+  max-width: 1100px;
 }
 .recruit-rules {
   margin: 0;

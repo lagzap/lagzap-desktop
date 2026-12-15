@@ -280,9 +280,7 @@ function open(title: Title, event?: Event) {
   overflow: hidden;
   max-height: 140px;
   transition:
-    max-height 0.28s ease,
-    padding 0.28s ease,
-    opacity 0.2s ease;
+    max-height 300ms cubic-bezier(0.2, 0, 0, 1), padding 300ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ctc-grow-enter-from,
@@ -317,11 +315,11 @@ function open(title: Title, event?: Event) {
   height: 56px;
   padding: 0 16px;
   border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.25);
-  border-radius: 8px;
+  border-radius: 24px;
   background: transparent;
   color: rgba(var(--v-theme-on-surface), 0.7);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ctc__add:hover {

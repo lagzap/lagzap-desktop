@@ -248,7 +248,7 @@ function openBandwidth(open?: string) {
 
 .overview-live__card {
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   padding: 14px 16px 12px;
 }
@@ -299,7 +299,7 @@ function openBandwidth(open?: string) {
   border-radius: 8px;
   color: inherit;
   text-decoration: none;
-  transition: background-color 0.15s;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .network-summary__link:hover {
@@ -325,7 +325,7 @@ function openBandwidth(open?: string) {
   transform: translateY(-50%);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .network-summary__link:hover .network-summary__actions,

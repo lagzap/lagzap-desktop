@@ -39,7 +39,7 @@ const shown = usePsychoProgress(realPct, toRef(props, "running"));
       :color="done ? 'success' : 'on-surface'"
       bg-opacity="0.1"
       height="3"
-      rounded
+      rounded="xl"
       :model-value="shown"
     />
   </div>

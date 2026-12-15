@@ -133,7 +133,7 @@ const down = computed(() => summary.value?.quality === "down");
   gap: 12px 28px;
   padding: 12px 16px 12px 20px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
 }
 

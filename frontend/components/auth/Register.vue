@@ -156,7 +156,7 @@ onMounted(() => {
     </v-card-text>
 
     <v-card-actions>
-      <v-btn type="submit" color="primary" variant="tonal" rounded block size="large" :loading="isSubmitting">
+      <v-btn type="submit" color="primary" variant="tonal" rounded="xl" block size="large" :loading="isSubmitting">
         {{ t("$vuetify.auth.register.registerButton") }}
       </v-btn>
     </v-card-actions>

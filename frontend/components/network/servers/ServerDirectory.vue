@@ -155,7 +155,7 @@ function openCity(key: string) {
   gap: 12px;
   padding: 12px 14px;
   /* The Apps & Games cards' look: the surface, a light shadow. */
-  border-radius: 8px;
+  border-radius: 24px;
   text-align: start;
   color: inherit;
   background: rgb(var(--v-theme-surface));
@@ -164,7 +164,7 @@ function openCity(key: string) {
     0 2px 1px -1px rgba(0, 0, 0, 0.2),
     0 1px 1px 0 rgba(0, 0, 0, 0.14),
     0 1px 3px 0 rgba(0, 0, 0, 0.12);
-  transition: background 0.15s ease, transform 0.15s ease;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
   cursor: pointer;
 }
 

@@ -9,7 +9,7 @@ const open = defineModel<boolean>({ default: false });
 
 <template>
   <v-dialog v-model="open" max-width="720" scrollable>
-    <v-card rounded="lg" class="connection-details">
+    <v-card rounded="xl" class="connection-details">
       <ConnectionDetailsBody :connection="connection" :active="open">
         <template #actions>
           <v-btn icon="mdi-close" size="small" variant="text" color="on-surface" @click="open = false" />

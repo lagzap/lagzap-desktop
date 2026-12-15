@@ -185,7 +185,7 @@ const headers: DataTableHeader[] = [
           <div class="cell-text" v-tooltip="item.process || item.source">
             {{ item.process_name || "-" }}
           </div>
-          <div class="text-caption text-medium-emphasis cell-text">{{ item.source }} · {{ item.network }}</div>
+          <div class="text-caption text-medium-emphasis cell-text">{{ item.source }}   {{ item.network }}</div>
         </template>
         <template v-slot:item.type="{ item }">
           <v-chip size="x-small" variant="tonal" label>{{ item.type }}</v-chip>
@@ -245,7 +245,7 @@ const headers: DataTableHeader[] = [
 .copyable {
   cursor: pointer;
   border-radius: 4px;
-  transition: color 0.15s ease;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .copyable:hover {

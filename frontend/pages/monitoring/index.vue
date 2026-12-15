@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
 import { System } from "@wailsio/runtime";
-import FlagImg from "~/components/common/FlagImg.vue";
-import { GetDNSRelays } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import { useOptimize } from "~/composables/useOptimize";
-import type { DNSRelayChoice } from "~/bindings/github.com/lagzap/lagzap/adapter/models";
 import type { RouteAccuracySetting } from "~/composables/useSettings";
 import Container from "~/components/layout/Container.vue";
 import MultiInternetAdapterCard from "~/components/network/multi/MultiInternetAdapterCard.vue";
 import NetworkSummaryCard from "~/components/network/monitor/NetworkSummaryCard.vue";
 import Routing from "~/components/settings/Routing.vue";
+import DnsSettings from "~/components/settings/DnsSettings.vue";
 import RouteLevelLock from "~/components/plan/RouteLevelLock.vue";
 import ServerDirectory from "~/components/network/servers/ServerDirectory.vue";
 import HelpTip from "~/components/settings/HelpTip.vue";
@@ -19,7 +17,7 @@ import { localDigits } from "~/utils/localeFormat";
 import { useLocalStorage } from "@vueuse/core";
 import { splitRouteCap, routeStepMax, roomFor } from "~/composables/routeCountUtils";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
-import { pingColor, useNetworkMonitor } from "~/composables/useNetworkMonitor";
+import { useNetworkMonitor } from "~/composables/useNetworkMonitor";
 import {
   INTERNET_PING_TARGET_BEST,
   INTERNET_PING_TARGET_CUSTOM,
@@ -61,7 +59,6 @@ const {
   setPreferredTransport,
   setVirtualAdapter,
   setAdapterOrder,
-  setDnsRelay,
   setInternetPingTarget,
   setRouteAccuracy,
 } = useSettings();
@@ -396,40 +393,6 @@ const trafficRows = computed(() => [
     set: (v: string) => setDownloadMode(v as DownloadMode),
   },
 ]);
-// The LagZap server DNS lookups go through: Automatic or one the user picks.
-// The list is read again each time it opens, so its pings stay current.
-const { getNodeLabel } = useNodeLocationLabel();
-const dnsRelays = ref<DNSRelayChoice[]>([]);
-async function loadDnsRelays() {
-  try {
-    dnsRelays.value = (await GetDNSRelays()) ?? [];
-  } catch {
-    dnsRelays.value = [];
-  }
-}
-onMounted(loadDnsRelays);
-const dnsRelayItems = computed(() => {
-  const chosen = settings.value.dnsRelay ?? "";
-  const items = dnsRelays.value.map((relay) => ({
-    value: relay.id,
-    title: getNodeLabel(relay.id) || relay.name,
-    country: relay.country,
-    subtitle: relay.available ? "" : mi("dnsRelayNoRoute"),
-    latency: relay.available ? Math.round(relay.latency) : 0,
-  }));
-  if (chosen && !items.some((item) => item.value === chosen)) {
-    items.push({
-      value: chosen,
-      title: getNodeLabel(chosen) || chosen,
-      country: "",
-      subtitle: mi("dnsRelayNoRoute"),
-      latency: 0,
-    });
-  }
-  return [{ value: "", title: mi("dnsRelayAuto"), country: "", subtitle: mi("dnsRelayAutoHint"), latency: 0 }, ...items];
-});
-/** Ping colour by the same bands Go grades internet pings with. */
-
 /** Optimize, its one-minute cooldown and label (shared with the sidebar). */
 const { optimize, cooldownLeft, optimizeLabel } = useOptimize();
 
@@ -868,60 +831,22 @@ const routeSteppers = computed(() => [
                     </div>
                   </template>
                 </OptionRow>
-                <v-divider />
-                <OptionRow
-                  :label="mi('dnsRelay')"
-                  :hint="mi('dnsRelayHint')">
-                  <v-select
-                    :model-value="settings.dnsRelay ?? ''"
-                    :items="dnsRelayItems"
-                    item-value="value"
-                    item-title="title"
-                    density="compact"
-                    variant="solo-filled"
-                    flat
-                    hide-details
-                    class="option-select"
-                    @update:menu="(open: boolean) => open && loadDnsRelays()"
-                    @update:model-value="(v: string | null) => setDnsRelay(v ?? '')"
-                  >
-                    <template #selection="{ item }">
-                      <span class="d-inline-flex align-center ga-2 min-w-0">
-                        <FlagImg
-                          v-if="item.raw.country"
-                          :country="item.raw.country"
-                          :height="14" />
-                        <v-icon
-                          v-else
-                          icon="mdi-auto-fix"
-                          size="18" />
-                        <span class="text-truncate">{{ item.raw.title }}</span>
-                      </span>
-                    </template>
-                    <template #item="{ props: itemProps, item }">
-                      <v-list-item v-bind="itemProps" :subtitle="item.raw.subtitle || undefined">
-                        <template #prepend>
-                          <span class="dns-relay__lead me-3">
-                            <FlagImg
-                              v-if="item.raw.country"
-                              :country="item.raw.country"
-                              :height="14" />
-                            <v-icon
-                              v-else
-                              icon="mdi-auto-fix"
-                              size="18" />
-                          </span>
-                        </template>
-                        <template v-if="item.raw.latency > 0" #append>
-                          <span class="text-body-2 font-weight-medium lz-num ms-4" :class="`text-${pingColor(item.raw.latency)}`">
-                            {{ localDigits(item.raw.latency) }} ms
-                          </span>
-                        </template>
-                      </v-list-item>
-                    </template>
-                  </v-select>
-                </OptionRow>
               </div>
+            </v-expansion-panel-text>
+          </v-expansion-panel>
+        </v-expansion-panels>
+
+        <v-expansion-panels
+          flat
+          class="mi-more mt-3">
+          <v-expansion-panel>
+            <v-expansion-panel-title>
+              <span class="text-subtitle-2">
+                {{ t("$vuetify.settings.route.dnsSettings") }}
+              </span>
+            </v-expansion-panel-title>
+            <v-expansion-panel-text>
+              <DnsSettings />
             </v-expansion-panel-text>
           </v-expansion-panel>
         </v-expansion-panels>
@@ -1036,20 +961,12 @@ const routeSteppers = computed(() => [
 <style scoped>
 /* The page's placeholder: cards' size and corners. */
 .monitoring-skeleton {
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
 .multi-internet {
   max-width: 1100px;
-}
-
-/* Flags and the Automatic icon share one width so names line up. */
-.dns-relay__lead {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
 }
 
 .depth-slider {
@@ -1127,12 +1044,12 @@ const routeSteppers = computed(() => [
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
-  border-radius: 10px;
+  border-radius: 24px;
   background: transparent;
   color: inherit;
   text-align: start;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .traffic-tile:hover:not(:disabled) {
@@ -1217,7 +1134,7 @@ const routeSteppers = computed(() => [
   border-radius: 10px;
   background: rgba(var(--v-theme-on-surface), 0.06);
   color: rgba(var(--v-theme-on-surface), 0.7);
-  transition: background-color 0.15s, color 0.15s;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .capture-mode--active .capture-mode__icon {
@@ -1239,11 +1156,11 @@ const routeSteppers = computed(() => [
   gap: 14px;
   padding: 16px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   cursor: pointer;
   user-select: none;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .capture-mode:hover {
@@ -1266,7 +1183,7 @@ const routeSteppers = computed(() => [
 
 .mi-more :deep(.v-expansion-panel.v-expansion-panel) {
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
 }
 
@@ -1311,7 +1228,7 @@ const routeSteppers = computed(() => [
   margin-top: 2px;
   border-radius: 50%;
   border: 2px solid rgba(var(--v-theme-on-surface), 0.35);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .capture-mode--active .capture-mode__radio {
@@ -1349,8 +1266,8 @@ const routeSteppers = computed(() => [
 
 .adapter-slot {
   position: relative;
-  border-radius: 8px;
-  transition: box-shadow 0.15s;
+  border-radius: 24px;
+  transition: box-shadow 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* The dragged card follows the pointer, above the others. */
@@ -1386,7 +1303,7 @@ const routeSteppers = computed(() => [
   font-variant-numeric: tabular-nums;
   touch-action: none;
   user-select: none;
-  transition: color 0.15s, border-color 0.15s, background-color 0.15s;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .adapter-slot:hover .adapter-slot__grip,
@@ -1416,7 +1333,7 @@ const routeSteppers = computed(() => [
   gap: 14px;
   padding: 16px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 

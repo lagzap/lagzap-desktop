@@ -4496,7 +4496,7 @@ export class PlanAccess {
         if (!("profile_nodes" in $$source)) {
             /**
              * ProfileNodes lists, per relaying profile with node groups, the relays
-             * its groups allow (locked ones included); hidden relays are left out.
+             * its groups allow and the plan grants; locked and hidden relays are left out.
              * The location menu offers only these. Absent: no restriction.
              * @member
              * @type {{ [_ in string]?: string[] }}
@@ -4592,8 +4592,10 @@ export class PlanLimits {
         }
         if (!("free_routing" in $$source)) {
             /**
-             * FreeRouting: the free tier, below Basic. No route through LagZap's
-             * servers (sanction bypass and domestic routes only).
+             * FreeRouting: below Basic, for an account without an active plan or a
+             * plan with route level 0. No route through LagZap's servers (sanction
+             * bypass and domestic routes only). The free tier proper (no plan row,
+             * the free-tier plan's limits) relays at Basic through its free groups.
              * @member
              * @type {boolean}
              */

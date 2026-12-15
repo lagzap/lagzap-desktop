@@ -39,7 +39,7 @@ const speedText = computed(() =>
         {{ share ? `${localDigits(share.percent)}%` : "…" }}
       </v-chip>
     </template>
-    <v-card width="260" rounded="lg" @click.stop>
+    <v-card width="260" rounded="xl" @click.stop>
       <v-card-text class="pb-2">
         <div class="text-caption text-medium-emphasis mb-1">
           {{ t("$vuetify.title.profile.server.loadBalanceShareTitle") }}

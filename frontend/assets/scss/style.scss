@@ -39,29 +39,113 @@ body {
   -webkit-user-drag: none !important;
 }
 
-/* Dev build errors: their text can be selected and copied. */
-vite-error-overlay {
+/* Dev build errors (Vite's and the checker plugin's): their text can be selected and copied. */
+vite-error-overlay,
+vite-plugin-checker-error-overlay {
   user-select: text !important;
+  -webkit-user-select: text !important;
 }
 
+/* Material's fade through between pages: the old page fades out (90ms, the
+ * accelerate curve), then the new one fades in from 92% (210ms, the
+ * emphasized-decelerate curve). */
 .zoom-in,
-.layout-enter-active,
-.layout-leave-activee {
-  animation: zoom-in 0.25s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+.layout-enter-active {
+  animation: zoom-in 0.21s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+/* A transition, not an animation: its end state (leave-to) holds until the
+ * old page is removed, so it cannot flash back to full opacity first. */
+.page-leave-active,
+.layout-leave-active {
+  transition: opacity 0.09s cubic-bezier(0.3, 0, 1, 1);
+}
+
+.page-leave-to,
+.layout-leave-to {
+  opacity: 0;
+}
+
+/* Doubled class names: a card's own transition (box-shadow, opacity only) would otherwise win.
+ * Floating panels and buttons (the analysis panel): they grow out of their
+ * corner on the way in and fade out quickly on the way out. */
+.lz-pop-enter-active.lz-pop-enter-active {
+  transform-origin: bottom right;
+  transition:
+    opacity 0.25s cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 0.25s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.lz-pop-leave-active.lz-pop-leave-active {
+  transform-origin: bottom right;
+  transition:
+    opacity 0.09s cubic-bezier(0.3, 0, 1, 1),
+    transform 0.09s cubic-bezier(0.3, 0, 1, 1);
+}
+
+.lz-pop-enter-from,
+.lz-pop-leave-to {
+  opacity: 0;
+  transform: scale(0.92);
+}
+
+/* Content that appears inside a panel opens its height instead of jumping:
+ * the grid row goes from 0 to its natural height. */
+.lz-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.lz-collapse__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.lz-collapse-enter-active,
+.lz-collapse-leave-active {
+  transition:
+    grid-template-rows 0.3s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.lz-collapse-enter-from,
+.lz-collapse-leave-to {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* Text that swaps in place (a status line, a label): a short fade out, then a
+ * fade in with a small rise. */
+.lz-fade-leave-active {
+  transition: opacity 0.09s cubic-bezier(0.3, 0, 1, 1);
+}
+
+.lz-fade-enter-active {
+  transition:
+    opacity 0.21s cubic-bezier(0.05, 0.7, 0.1, 1),
+    transform 0.21s cubic-bezier(0.05, 0.7, 0.1, 1);
+}
+
+.lz-fade-leave-to {
+  opacity: 0;
+}
+
+.lz-fade-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
 }
 
 .layout-fade-enter-active {
-  animation: fade-in 0.3s ease both;
+  animation: fade-in 300ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
 
-.zoom-out,
-.layout-leave-active {
+.zoom-out {
   animation: zoom-out 0.15s cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
 
 @keyframes zoom-in {
   from {
-    transform: scale3d(0.9, 0.9, 0.9);
+    transform: scale3d(0.92, 0.92, 0.92);
     opacity: 0;
   }
   to {
@@ -173,7 +257,7 @@ vite-error-overlay {
   gap: 14px;
   padding: 16px 20px;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   min-width: 0;
 }
@@ -208,8 +292,22 @@ vite-error-overlay {
   }
 }
 
-.lz-panel--danger {
-  border-color: rgba(var(--v-theme-error), 0.35);
+.summary-card {
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.summary-card:hover {
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+
+.summary-card__go {
+  opacity: 0.5;
+}
+
+[dir="rtl"] .summary-card__go {
+  transform: scaleX(-1);
 }
 
 .lz-panel__head {
@@ -288,7 +386,7 @@ html.lz-latin-num[dir="rtl"] .lz-num {
   font-size: 0.75rem;
   line-height: 1.2;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), border-color 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .lz-tab:hover {

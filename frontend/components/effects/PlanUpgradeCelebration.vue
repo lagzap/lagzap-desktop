@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
 import { usePlanAccess } from "~/composables/usePlanAccess";
-import { useRouteLevel } from "~/composables/useRouteLevel";
+import { ROUTE_LEVELS, useRouteLevel } from "~/composables/useRouteLevel";
 import { localDigits } from "~/utils/localeFormat";
+import FlagImg from "~/components/common/FlagImg.vue";
+import { pingColor } from "~/composables/useNetworkMonitor";
+import { NodeFlag } from "~/bindings/github.com/lagzap/zap/data";
+import type { RelayRoute } from "~/bindings/github.com/lagzap/zap/data";
+import { recentMinPingMsForRelay } from "~/composables/relayPingDisplay";
+import { nodeCityGroupKey, useNodeLocationLabel } from "~/composables/useNodeLocationLabel";
 
 /** A full-window fireworks show when the plan goes up: a paid plan where
  * there was none (or a trial), or a higher route level or bigger limits.
@@ -20,6 +26,7 @@ const plan = usePlanAccess();
 const { levelName } = useRouteLevel();
 
 const open = ref(false);
+const upgraded = ref(true);
 const planName = ref("");
 const level = ref(0);
 const internets = ref(0);
@@ -38,6 +45,10 @@ function writeSeen(seen: Seen) {
   } catch {
     // storage blocked: shows at most once a run
   }
+}
+
+function changed(before: Seen, now: Seen): boolean {
+  return (Object.keys(now) as (keyof Seen)[]).some((k) => now[k] !== before[k]);
 }
 
 /** Higher somewhere and lower nowhere. */
@@ -66,19 +77,80 @@ watch(
     };
     const before = readSeen();
     writeSeen(now);
-    if (!before || !raised(before, now)) return;
-    planName.value = access.name || levelName(now.hops);
-    level.value = now.hops;
+    if (!before || !changed(before, now)) return;
+    upgraded.value = raised(before, now);
+    planName.value = access.name || levelName(now.paid ? now.hops : 0);
+    level.value = now.paid ? now.hops : 0;
     internets.value = now.internets;
     open.value = true;
   },
   { immediate: true },
 );
 
+if (import.meta.dev) {
+  const force = (e: KeyboardEvent) => {
+    if (!(e.ctrlKey && e.altKey && e.code === "KeyP")) return;
+    const limits = plan.access.value?.limits;
+    upgraded.value = true;
+    level.value = limits?.max_hops || 3;
+    planName.value = plan.access.value?.name || levelName(level.value);
+    internets.value = limits?.max_internets || 2;
+    open.value = true;
+  };
+  onMounted(() => window.addEventListener("keydown", force));
+  onBeforeUnmount(() => window.removeEventListener("keydown", force));
+}
+
+const buyable = (l: number) => l > level.value && plan.canUpgrade.value;
+function buy(l: number) {
+  if (!buyable(l)) return;
+  open.value = false;
+  plan.openUpgrade({ option: "max_hops", value: l });
+}
+
 /** Locations the plan opens now. */
 const locations = computed(
   () => Object.values(store.nodes).filter((n) => !plan.nodeLocked(n.id) && plan.access.value?.nodes?.[n.id] !== "hidden").length,
 );
+
+/** The fastest cities open to the plan: one chip per city, with the ping the
+ * location list shows (the lowest route of the city's relays, from the recent probes). */
+const { getLocalizedCityName } = useNodeLocationLabel();
+const { routeProbeHistory } = useMonitoringStore();
+const ROUTE_VARIANTS = ["ipv4-udp", "ipv4-tcp", "ipv6-udp", "ipv6-tcp"];
+function lowestRoute(nodeId: string): { route: RelayRoute; min: number } | null {
+  let best: { route: RelayRoute; min: number } | null = null;
+  for (const variant of ROUTE_VARIANTS) {
+    const route: RelayRoute | undefined = (store.routes || {})[`${nodeId}-${variant}`];
+    for (const r of route?.routes ?? []) {
+      const l = r?.min_latency;
+      if (typeof l === "number" && l > 0 && l < (best?.min ?? Infinity)) best = { route, min: l };
+    }
+  }
+  return best;
+}
+const fastest = computed(() => {
+  const found = new Map<string, { city: string; country: string; min: number; route: RelayRoute }>();
+  for (const n of Object.values(store.nodes)) {
+    if (!(n.flags & NodeFlag.NodeFlag_NODE_FLAG_RELAY)) continue;
+    if (plan.nodeLocked(n.id) || plan.access.value?.nodes?.[n.id] === "hidden") continue;
+    const lowest = lowestRoute(n.id);
+    const key = nodeCityGroupKey(n);
+    const city = getLocalizedCityName(n);
+    if (lowest && city && lowest.min < (found.get(key)?.min ?? Infinity)) {
+      found.set(key, { city, country: n.country, min: lowest.min, route: lowest.route });
+    }
+  }
+  return [...found.values()]
+    .map(({ city, country, route }) => ({
+      city,
+      country,
+      ms: recentMinPingMsForRelay(route.tag, route, routeProbeHistory.value) ?? 0,
+    }))
+    .filter((item) => item.ms > 0)
+    .sort((a, b) => a.ms - b.ms)
+    .slice(0, 4);
+});
 
 // Fireworks: rockets rise and burst into falling sparks, then fade out.
 const canvas = ref<HTMLCanvasElement | null>(null);
@@ -149,7 +221,7 @@ function stopShow() {
   cancelAnimationFrame(frame);
   sparks = [];
 }
-watch(open, (isOpen) => (isOpen ? nextTick(startShow) : stopShow()));
+watch(open, (isOpen) => (isOpen && upgraded.value ? nextTick(startShow) : stopShow()));
 onBeforeUnmount(stopShow);
 </script>
 
@@ -159,21 +231,41 @@ onBeforeUnmount(stopShow);
       <canvas ref="canvas" class="plan-upgrade__fx" />
       <div class="plan-upgrade__body">
         <div class="plan-upgrade__title">{{ t("$vuetify.plan.upgraded.title", planName) }}</div>
-        <div class="plan-upgrade__sub">{{ t("$vuetify.plan.upgraded.subtitle") }}</div>
+        <div class="plan-upgrade__sub">{{ t(upgraded ? "$vuetify.plan.upgraded.subtitle" : "$vuetify.plan.upgraded.changed") }}</div>
         <div class="plan-upgrade__card">
-          <div v-if="level > 0" class="plan-upgrade__row">
-            <v-icon icon="mdi-routes" size="20" color="amber" />
-            {{ t("$vuetify.plan.upgraded.routeLevel", levelName(level)) }}
+          <div v-if="locations > 0" class="plan-upgrade__hero">
+            <div class="plan-upgrade__big" :style="level > 0 ? { color: `rgb(var(--level-${level}))` } : undefined">{{ localDigits(locations) }}</div>
+            <div class="plan-upgrade__caption">{{ level > 0 ? t("$vuetify.plan.upgraded.locationsWith", levelName(level)) : t("$vuetify.plan.upgraded.locationsFree") }}</div>
+            <div v-if="fastest.length" class="plan-upgrade__chips">
+              <span v-for="f in fastest" :key="f.city" class="plan-upgrade__pill">
+                <FlagImg v-if="f.country" :country="f.country" :height="14" />
+                <b>{{ f.city }}</b>
+                <span class="plan-upgrade__ping" :style="{ color: `rgb(var(--v-theme-${pingColor(f.ms)}))` }">{{ localDigits(Math.round(f.ms)) }}ms</span>
+              </span>
+              <span class="plan-upgrade__pill plan-upgrade__more">{{ t("$vuetify.plan.upgraded.andMore") }}</span>
+            </div>
           </div>
-          <div v-if="locations > 0" class="plan-upgrade__row">
-            <v-icon icon="mdi-earth" size="20" color="amber" />
-            {{ t("$vuetify.plan.upgraded.locations", localDigits(locations)) }}
-          </div>
-          <div v-if="internets > 1" class="plan-upgrade__row">
-            <v-icon icon="mdi-lan" size="20" color="amber" />
+          <div v-if="internets > 1" class="plan-upgrade__caption plan-upgrade__internets">
             {{ t("$vuetify.plan.upgraded.internets", localDigits(internets)) }}
           </div>
-          <v-btn class="mt-3" color="amber" variant="flat" rounded="pill" block @click="open = false">
+          <div class="plan-upgrade__levels">
+            <div class="plan-upgrade__caption">{{ level > 0 ? t("$vuetify.plan.upgraded.routeLevel", levelName(level)) : levelName(0) }}</div>
+            <div class="plan-upgrade__steps">
+              <div
+                v-for="l in ROUTE_LEVELS"
+                :key="l"
+                :class="[`l${l}`, { on: l <= level, cur: l === level, buy: buyable(l) }]"
+                :role="buyable(l) ? 'button' : undefined"
+                :tabindex="buyable(l) ? 0 : undefined"
+                @click="buy(l)"
+                @keydown.enter="buy(l)"
+              >
+                <span class="plan-upgrade__bar" />
+                <span class="plan-upgrade__name">{{ levelName(l) }}</span>
+              </div>
+            </div>
+          </div>
+          <v-btn class="mt-3" color="green" variant="flat" rounded="pill" block @click="open = false">
             {{ t("$vuetify.plan.upgraded.start") }}
           </v-btn>
         </div>
@@ -184,6 +276,9 @@ onBeforeUnmount(stopShow);
 
 <style scoped>
 .plan-upgrade {
+  --level-1: var(--v-theme-success);
+  --level-2: var(--v-theme-info);
+  --level-3: 179, 136, 255;
   position: fixed;
   inset: 0;
   z-index: 3000;
@@ -204,7 +299,7 @@ onBeforeUnmount(stopShow);
   display: flex;
   flex-direction: column;
   align-items: center;
-  animation: plan-upgrade-rise 0.7s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation: plan-upgrade-rise 500ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
 .plan-upgrade__title {
   font-size: 40px;
@@ -220,19 +315,96 @@ onBeforeUnmount(stopShow);
 .plan-upgrade__card {
   width: 340px;
   padding: 14px 18px 16px;
-  border-radius: 16px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-surface));
-  animation: plan-upgrade-rise 0.7s 0.35s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  animation: plan-upgrade-rise 500ms 350ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
 }
-.plan-upgrade__row {
+.plan-upgrade__caption {
+  font-size: 13px;
+  opacity: 0.7;
+}
+.plan-upgrade__steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.plan-upgrade__steps > div {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 0;
-  font-size: 14px;
+  flex-direction: column;
+  gap: 6px;
 }
-.plan-upgrade__row + .plan-upgrade__row {
+.plan-upgrade__steps .l1 {
+  --c: var(--v-theme-success);
+}
+.plan-upgrade__steps .l2 {
+  --c: var(--v-theme-info);
+}
+.plan-upgrade__steps .l3 {
+  --c: 179, 136, 255;
+}
+.plan-upgrade__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(var(--c), 0.25);
+}
+.plan-upgrade__steps .on .plan-upgrade__bar {
+  background: rgb(var(--c));
+}
+.plan-upgrade__name {
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.6;
+}
+.plan-upgrade__steps .cur .plan-upgrade__name {
+  opacity: 1;
+  font-weight: 500;
+}
+.plan-upgrade__steps .buy {
+  cursor: pointer;
+}
+.plan-upgrade__steps .buy:hover .plan-upgrade__bar,
+.plan-upgrade__steps .buy:focus-visible .plan-upgrade__bar {
+  background: rgba(var(--c), 0.5);
+}
+.plan-upgrade__hero {
+  text-align: center;
+}
+.plan-upgrade__levels {
+  margin-top: 14px;
+  padding-top: 14px;
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
+}
+.plan-upgrade__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.plan-upgrade__more {
+  opacity: 0.6;
+}
+.plan-upgrade__ping {
+  font-weight: 500;
+}
+.plan-upgrade__big {
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+}
+.plan-upgrade__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+.plan-upgrade__internets {
+  margin-top: 10px;
+  text-align: center;
 }
 @keyframes plan-upgrade-rise {
   from {
@@ -246,7 +418,7 @@ onBeforeUnmount(stopShow);
 }
 .plan-upgrade-enter-active,
 .plan-upgrade-leave-active {
-  transition: opacity 0.35s;
+  transition: opacity 350ms cubic-bezier(0.2, 0, 0, 1);
 }
 .plan-upgrade-enter-from,
 .plan-upgrade-leave-to {

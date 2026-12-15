@@ -152,7 +152,7 @@ onUnmounted(() => {
           {{ profileName(row.session?.profile_id ?? "") }}
         </v-chip>
         <span class="text-caption text-medium-emphasis">
-          {{ time(row.session?.started_at ?? 0) }} · {{ duration(row.session?.started_at ?? Date.now()) }}
+          {{ time(row.session?.started_at ?? 0) }}   {{ duration(row.session?.started_at ?? Date.now()) }}
         </span>
         <v-spacer />
         <span class="text-caption text-medium-emphasis">{{ row.session?.capture_mode }}</span>

@@ -125,6 +125,24 @@ export default defineNuxtPlugin({
       VChip: {
         rounded: "pill",
       },
+      // Cards, buttons, fields, selectors and alerts are XL unless one says otherwise.
+      VCard: { rounded: "xl" },
+      VBtn: { rounded: "xl" },
+      VBtnToggle: { rounded: "xl" },
+      VTextField: { rounded: "xl" },
+      // The stepper's small stacked field turns into a blob at XL.
+      VNumberInput: { rounded: "lg" },
+      VTextarea: { rounded: "xl" },
+      VSelect: { rounded: "xl" },
+      VAutocomplete: { rounded: "xl" },
+      VCombobox: { rounded: "xl" },
+      VAlert: { rounded: "xl" },
+      VSheet: { rounded: "xl" },
+      // Popup menus keep the old, smaller round.
+      VMenu: {
+        VCard: { rounded: "lg" },
+        VSheet: { rounded: "lg" },
+      },
     },
     theme: {
       // Default dark for SSR/prerender; client settings plugin syncs from System/prefs.

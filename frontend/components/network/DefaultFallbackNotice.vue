@@ -63,7 +63,7 @@ onUnmounted(() => offs.forEach((off) => off()));
     location="bottom"
     color="warning"
     variant="tonal"
-    rounded="lg"
+    rounded="xl"
     class="default-fallback"
   >
     <div class="d-flex align-center ga-3">

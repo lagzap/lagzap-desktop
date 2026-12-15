@@ -11,6 +11,7 @@ import {
   SetAdapterOrder,
   SetDNSRelay,
   SetDNSResolver,
+  SetDNSLookupProtocol,
   SetGamingPriority,
   SetLoadBalanceWeights,
   SetRoutingSettings,
@@ -21,6 +22,8 @@ import { getSettingsValue, putSettingsValue } from '~/utils/settingsDB'
 export type RouteAccuracySetting = 'veryLow' | 'low' | 'medium' | 'high'
 export type RouteProtocolSetting = 'tcpUdp' | 'icmp' | 'tcp' | 'udp'
 export type RouteIPSetting = 'dualstack' | 'ipv4' | 'ipv6'
+/** How DNS lookups travel: Auto asks over UDP and falls back to TCP; Off keeps them off LagZap. */
+export type DnsLookupProtocol = 'auto' | 'tcp' | 'udp' | 'off'
 /** Prevent-disconnect profiles' transport: Auto picks the better one. */
 export type PreferredTransportSetting = 'auto' | 'tcp' | 'udp'
 
@@ -66,7 +69,9 @@ interface AppSettings {
   routeProtocol?: RouteProtocolSetting
   routeIp?: RouteIPSetting
   realtimeOptimization?: boolean
+  /** Follows dnsLookupProtocol: false only when it is off. */
   proxyDnsRequests?: boolean
+  dnsLookupProtocol?: DnsLookupProtocol
   /** The user's DNS provider id; unset follows the default for their country. */
   dnsResolver?: string
   /** Mark Gaming Traffic profiles as real-time traffic, for routers and
@@ -118,7 +123,6 @@ const ON_BY_DEFAULT = [
   'allowSendDebugInfo',
   'allowSendAnonymousData',
   'realtimeOptimization',
-  'proxyDnsRequests',
   'gamingPriority',
   'discordPresence',
   'latinNumbers',
@@ -144,6 +148,7 @@ const defaultRoutingSettings: Required<
     | 'routeIp'
     | 'realtimeOptimization'
     | 'proxyDnsRequests'
+    | 'dnsLookupProtocol'
     | 'gamingPriority'
     | 'internetPingTarget'
     | 'relayTransportFallback'
@@ -156,6 +161,7 @@ const defaultRoutingSettings: Required<
   routeIp: 'dualstack',
   realtimeOptimization: true,
   proxyDnsRequests: true,
+  dnsLookupProtocol: 'auto',
   gamingPriority: true,
   internetPingTarget: DEFAULT_INTERNET_PING_TARGET,
   relayTransportFallback: false,
@@ -358,6 +364,11 @@ export const useSettings = (locale?: any, theme?: any) => {
         settings.value.realtimeOptimization ?? true,
         settings.value.proxyDnsRequests ?? true,
       )
+      await SetDNSLookupProtocol(
+        settings.value.dnsLookupProtocol && settings.value.dnsLookupProtocol !== 'off'
+          ? settings.value.dnsLookupProtocol
+          : 'auto',
+      )
       await SetClientSettings(await buildClientSettingsPayload())
       await SetDNSResolver(settings.value.dnsResolver ?? '')
       await SetInternetPingTarget(settings.value.internetPingTarget ?? DEFAULT_INTERNET_PING_TARGET)
@@ -414,6 +425,13 @@ export const useSettings = (locale?: any, theme?: any) => {
       } catch (error) {
         console.warn('Could not load client settings from backend:', error)
       }
+
+      // The old DNS through LagZap switch: off becomes the Off protocol.
+      if (!result?.dnsLookupProtocol) {
+        const turnedOff = result?.proxyDnsRequests === false && !!result.userChosen?.includes('proxyDnsRequests')
+        settings.value = { ...settings.value, dnsLookupProtocol: turnedOff ? 'off' : 'auto' }
+      }
+      settings.value = { ...settings.value, proxyDnsRequests: settings.value.dnsLookupProtocol !== 'off' }
 
       // Defaults that are on stay on unless the user turned them off.
       const before = JSON.stringify(settings.value)
@@ -517,8 +535,8 @@ export const useSettings = (locale?: any, theme?: any) => {
     await saveSettings({ realtimeOptimization })
   }
 
-  const setProxyDnsRequests = async (proxyDnsRequests: boolean) => {
-    await saveSettings({ proxyDnsRequests })
+  const setDnsLookupProtocol = async (dnsLookupProtocol: DnsLookupProtocol) => {
+    await saveSettings({ dnsLookupProtocol, proxyDnsRequests: dnsLookupProtocol !== 'off' })
   }
 
   const setDnsResolver = async (dnsResolver: string) => {
@@ -753,7 +771,7 @@ export const useSettings = (locale?: any, theme?: any) => {
     setRouteProtocol,
     setRouteIp,
     setRealtimeOptimization,
-    setProxyDnsRequests,
+    setDnsLookupProtocol,
     setDnsResolver,
     setGamingPriority,
     setRelayTransportFallback,

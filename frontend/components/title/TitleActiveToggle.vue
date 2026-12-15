@@ -326,7 +326,7 @@ async function turnOffConfirmed() {
           <div v-if="row.shares.length" class="qa-toggle-tip__balance">
             {{ t("$vuetify.status.loadBalanced") }}:
             <span v-for="(share, i) in row.shares" :key="share.name">
-              {{ share.name }} {{ localDigits(share.share) }}%<template v-if="i < row.shares.length - 1"> · </template>
+              {{ share.name }} {{ localDigits(share.share) }}%<template v-if="i < row.shares.length - 1"></template>
             </span>
           </div>
         </li>
@@ -368,8 +368,7 @@ async function turnOffConfirmed() {
 .tat__face,
 .tat__switch {
   transition:
-    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.18s ease;
+    transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .tat__face {

@@ -36,7 +36,7 @@ const progress = computed(() => {
     :timeout="-1"
     location="bottom end"
     variant="tonal"
-    rounded="lg"
+    rounded="xl"
     class="startup-notice"
   >
     <div class="d-flex align-center ga-3">

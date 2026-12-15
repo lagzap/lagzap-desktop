@@ -282,8 +282,8 @@ onBeforeUnmount(stopListening);
 
 <style scoped>
 .backup-internets__row {
-  border-radius: 8px;
-  transition: box-shadow 0.12s;
+  border-radius: 24px;
+  transition: box-shadow 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 .backup-internets__list {
   display: flex;
@@ -292,7 +292,7 @@ onBeforeUnmount(stopListening);
 }
 /* Rows making room slide into place. */
 .backup-internets-move-move {
-  transition: transform 0.15s ease;
+  transition: transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 /* Where the dragged row will land: an empty slot. */
 .backup-internets__row--dragging {
@@ -315,7 +315,7 @@ onBeforeUnmount(stopListening);
   display: flex;
   align-items: center;
   padding: 0 10px 0 6px;
-  border-radius: 8px;
+  border-radius: 24px;
   pointer-events: none;
   background: rgb(var(--v-theme-surface-bright, var(--v-theme-surface)));
   border: 1px solid rgba(var(--v-theme-on-surface), 0.6);

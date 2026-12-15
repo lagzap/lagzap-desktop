@@ -75,7 +75,7 @@ const items = computed(() =>
       </div>
       <v-tooltip
         v-if="custom"
-        :text="p('resetTo', `${source} · ${sourceValue}`)"
+        :text="p('resetTo', `${source}   ${sourceValue}`)"
         location="top"
         open-delay="200">
         <template #activator="{ props: tip }">
@@ -86,7 +86,7 @@ const items = computed(() =>
             variant="text"
             density="comfortable"
             :disabled="disabled"
-            :aria-label="p('resetTo', `${source} · ${sourceValue}`)"
+            :aria-label="p('resetTo', `${source}   ${sourceValue}`)"
             @click="emit('reset')"
           >
             <v-icon size="16">

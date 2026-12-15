@@ -290,7 +290,7 @@ const headers = computed<DataTableHeader[]>(() => [
 .copyable {
   cursor: pointer;
   border-radius: 4px;
-  transition: color 0.15s ease;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .copyable:hover {

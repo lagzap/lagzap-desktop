@@ -488,7 +488,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
 <style scoped>
 /* The page's placeholder: a card's size and corners. */
 .connections-skeleton {
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 

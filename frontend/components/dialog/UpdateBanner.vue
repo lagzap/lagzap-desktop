@@ -25,7 +25,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
       v-if="active && minimized"
       class="update-fab"
       theme="dark"
-      rounded="lg"
+      rounded="xl"
       elevation="8"
       :prepend-icon="ready ? 'mdi-update' : 'mdi-download-outline'"
       @click="minimized = false"
@@ -38,7 +38,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
     :model-value="active && !minimized"
     :timeout="-1"
     location="bottom start"
-    rounded="lg"
+    rounded="xl"
     theme="dark"
     class="update-banner"
     content-class="update-banner__content"
@@ -58,7 +58,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
             :indeterminate="progress === null || status?.state !== 'downloading'"
             color="on-surface"
             height="3"
-            rounded
+            rounded="xl"
             class="mt-2"
           />
         </template>

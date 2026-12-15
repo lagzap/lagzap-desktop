@@ -98,7 +98,7 @@ const state = computed(() => {
         color="surface"
         elevation="8"
         border
-        rounded="lg"
+        rounded="xl"
         role="status"
         aria-live="polite"
       >

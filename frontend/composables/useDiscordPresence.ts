@@ -91,7 +91,7 @@ export function useDiscordPresence() {
       const city = cityOf(busiest.node_id);
       const ping = Math.round(busiest.avg_latency ?? 0);
       const parts = [city, ping > 0 ? t("$vuetify.discord.ping", localDigits(ping)) : ""].filter(Boolean);
-      lastGameState = parts.join(" · ");
+      lastGameState = parts.join("   ");
     }
     return new DiscordPresence({
       details: name,

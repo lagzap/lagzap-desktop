@@ -139,10 +139,9 @@ function toggle() {
 
 <style scoped>
 .internet-card {
-  border-radius: 12px;
+  border-radius: 24px;
   transition:
-    background-color 0.2s,
-    border-color 0.2s;
+    background-color 200ms cubic-bezier(0.2, 0, 0, 1), border-color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .internet-card--off {
   border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.25);
@@ -177,7 +176,7 @@ function toggle() {
   align-items: flex-start;
   gap: 8px;
   padding: 8px 10px 8px 6px;
-  border-radius: 11px;
+  border-radius: 23px;
   position: relative;
   overflow: hidden;
   outline: none;

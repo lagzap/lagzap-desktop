@@ -1384,7 +1384,7 @@ function updateChart() {
     // ping through it below. Never the endpoint.
     const place = wireGuardHop.city || wireGuardHop.country || "WireGuard";
     const ping = wireGuard.status.value.state === "working" && wireGuard.status.value.ping
-      ? `WireGuard · ${formatMs(wireGuard.status.value.ping)}`
+      ? `WireGuard   ${formatMs(wireGuard.status.value.ping)}`
       : "WireGuard";
     nodes.push({
       id: "wireguard",
@@ -1788,7 +1788,7 @@ watch(
 }
 
 .route-diagram-chart {
-  transition: height 0.25s ease;
+  transition: height 250ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .route-diagram-chart :deep(canvas) {

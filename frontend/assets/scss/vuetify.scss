@@ -134,3 +134,67 @@ button,
 .v-card--variant-outlined.v-theme--dark {
   border-color: rgba(255, 255, 255, 0.2) !important;
 }
+// Loading placeholders are as round as the cards they stand for.
+.v-skeleton-loader,
+.v-skeleton-loader__card,
+.v-skeleton-loader__image,
+.v-skeleton-loader__table-heading,
+.v-skeleton-loader__table-row {
+  border-radius: 24px;
+}
+
+// A placeholder shows only when loading takes longer than 300ms: quick loads
+// never flash one. It holds its place, invisible, until then.
+@keyframes lz-skeleton-delay {
+  0%,
+  99% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.v-skeleton-loader,
+.lz-skel {
+  animation: lz-skeleton-delay 300ms linear both;
+}
+
+// Cards come in one by one on every page: Material's emphasized-decelerate
+// enter (a fade and a short rise), 50ms apart among siblings, the first eight
+// staggered. The page's own frame card and the popups are left out.
+$lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-outlined, .internet-card, .monitor-summary, .get-started, .overview-live__card, .v-expansion-panels, .ctc__add, .titles-card--add, .titles-col, .setting-section, .settings-nav, .settings-search, .titles-section, .bw-hero):not(.v-card--topborder):not(.titles-card)";
+
+@keyframes lz-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#{$lz-enter-cards} {
+  animation: lz-card-in 400ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+@for $i from 2 through 8 {
+  #{$lz-enter-cards}:nth-child(#{$i}) {
+    animation-delay: ($i - 1) * 50ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #{$lz-enter-cards} {
+    animation: none;
+  }
+}
+
+// Apps & Games: a category comes in, then the next (120ms apart), the cards of
+// each category in turn within it (40ms apart, the first six).
+#{$lz-enter-cards}.titles-col,
+#{$lz-enter-cards}.titles-section {
+  animation-delay: calc(var(--s, 0) * 120ms + var(--i, 0) * 40ms);
+}

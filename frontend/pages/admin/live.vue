@@ -393,7 +393,7 @@ function processName(path?: string): string {
         </v-chip>
         <v-spacer />
         <span class="text-caption text-medium-emphasis">
-          Numbers only · no chart timeouts · probe age ≠ game lag
+          Numbers only   no chart timeouts   probe age ≠ game lag
         </span>
       </v-toolbar>
 
@@ -412,13 +412,13 @@ function processName(path?: string): string {
                 <v-list-item-title class="text-body-2">
                   {{ board.nodeName }}
                   <span v-if="board.city" class="text-medium-emphasis">
-                    · {{ board.city }}
+                      {{ board.city }}
                   </span>
                 </v-list-item-title>
                 <v-list-item-subtitle class="text-caption">
                   {{ formatMs(board.bestMs) }}
-                  · {{ board.connCount }} conn
-                  · probe {{ formatAge(board.probeAgeMs) }}
+                    {{ board.connCount }} conn
+                    probe {{ formatAge(board.probeAgeMs) }}
                 </v-list-item-subtitle>
               </v-list-item>
               <v-list-item v-if="!boards.length" title="No active relays" />
@@ -450,7 +450,7 @@ function processName(path?: string): string {
                 <v-spacer />
                 <span class="text-caption text-medium-emphasis">
                   ↑ {{ useHumanSpeed(selected.upload) }}
-                  · ↓ {{ useHumanSpeed(selected.download) }}
+                    ↓ {{ useHumanSpeed(selected.download) }}
                 </span>
               </v-card-title>
               <v-card-subtitle class="pb-2 font-mono text-caption">
@@ -553,7 +553,7 @@ function processName(path?: string): string {
                     <td>{{ formatMs(conn.avg_latency || null) }}</td>
                     <td class="text-caption">
                       ↑ {{ useHumanSpeed(Math.abs(conn.upload_speed || 0)) }}
-                      · ↓ {{ useHumanSpeed(Math.abs(conn.download_speed || 0)) }}
+                        ↓ {{ useHumanSpeed(Math.abs(conn.download_speed || 0)) }}
                     </td>
                     <td class="font-mono text-caption">
                       {{

@@ -212,7 +212,7 @@ const profileItems = computed(() =>
     .map((profile: any) => {
       const title = store.titles.find((t) => t.id === profile.title_id);
       const name = profileName(profile.id);
-      return { title: title ? `${store.titleName(title.name)} · ${name}` : name, value: profile.id };
+      return { title: title ? `${store.titleName(title.name)}   ${name}` : name, value: profile.id };
     })
     .sort((a, b) => a.title.localeCompare(b.title)),
 );
@@ -512,7 +512,7 @@ async function copyProfile() {
 
 const nodeItems = computed(() =>
   Object.values(store.nodes ?? {})
-    .map((node: any) => ({ title: [node.name, node.country].filter(Boolean).join(" · "), value: node.id }))
+    .map((node: any) => ({ title: [node.name, node.country].filter(Boolean).join("   "), value: node.id }))
     .sort((a, b) => a.title.localeCompare(b.title)),
 );
 const titleItems = computed(() => store.titles.map((title) => ({ title: store.titleName(title.name), value: title.id })));

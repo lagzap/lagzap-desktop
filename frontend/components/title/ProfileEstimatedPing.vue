@@ -57,7 +57,7 @@ const views = computed(() => props.views ?? []);
 
 <template>
   <span v-if="estimate" class="est-ping" :class="{ 'est-ping--bare': bare }" @contextmenu.prevent="openMenu">
-    <span v-if="bare" class="est-ping__dot">·</span>
+    <span v-if="bare" class="est-ping__dot ms-1"></span>
     <span v-else class="est-ping__label">{{ t("$vuetify.title.profile.estimatedPing") }}</span>
     <!-- Gone while the right-click menu is open. -->
     <v-tooltip location="bottom" max-width="320" open-delay="1500" :disabled="menuOpen">
@@ -77,7 +77,7 @@ const views = computed(() => props.views ?? []);
     </v-tooltip>
     <!-- Right after the value: e.g. the route quality chevron. -->
     <slot name="after-value" />
-    <span v-if="!last && !bare" class="est-ping__sep">•</span>
+    <span v-if="!last && !bare" class="est-ping__sep"></span>
 
     <v-menu v-model="menuOpen" :target="menuAt" location="bottom start" :close-on-content-click="true">
       <v-list density="compact" min-width="170" class="est-menu py-1">
@@ -185,7 +185,7 @@ const views = computed(() => props.views ?? []);
 }
 
 .est-ping__sep {
-  margin-inline: 4px;
+  margin-inline: 6px;
   opacity: 0.5;
 }
 </style>

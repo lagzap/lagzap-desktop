@@ -1406,7 +1406,7 @@ async function openEmojiPicker() {
             color="primary"
             variant="tonal"
             size="small"
-            rounded="lg"
+            rounded="xl"
             prepend-icon="mdi-plus"
             class="ticket-popup__new"
             @click="openCreate"
@@ -1907,7 +1907,7 @@ async function openEmojiPicker() {
                             numberFormat.format(draftParts.length),
                           ])
                   }}
-                  · {{ numberFormat.format(draftLength) }} /
+                    {{ numberFormat.format(draftLength) }} /
                   {{ numberFormat.format(MESSAGE_TOTAL_MAX) }}
                 </div>
                 <div v-if="replyTarget && canReply" class="ticket-replybar">
@@ -2070,8 +2070,7 @@ async function openEmojiPicker() {
 .ticket-popup-scale-enter-active,
 .ticket-popup-scale-leave-active {
   transition:
-    transform 0.22s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.18s ease;
+    transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-popup-scale-enter-from,
@@ -2218,7 +2217,7 @@ async function openEmojiPicker() {
   height: 100%;
   direction: ltr;
   transform: translateX(0);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-popup__slider--chat {
@@ -2268,7 +2267,7 @@ async function openEmojiPicker() {
   font-size: 0.75rem;
   line-height: 1.2;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), border-color 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-tab:hover {
@@ -2318,7 +2317,7 @@ async function openEmojiPicker() {
   text-align: start;
   font: inherit;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-row:hover {
@@ -2469,7 +2468,7 @@ async function openEmojiPicker() {
   justify-content: center;
   padding: 4px 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-day-group--stuck .ticket-day {
@@ -2535,7 +2534,7 @@ async function openEmojiPicker() {
 .ticket-msg__bubble {
   position: relative;
   touch-action: pan-y;
-  transition: transform 0.18s ease, background-color 0.3s ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), background-color 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-msg__bubble--dragging {
@@ -2567,7 +2566,7 @@ async function openEmojiPicker() {
   opacity: 0;
   pointer-events: none;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-msg__bubble:hover .ticket-reply-btn,
@@ -2699,7 +2698,7 @@ async function openEmojiPicker() {
 }
 
 .ticket-msg--enter {
-  animation: ticket-msg-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: ticket-msg-in 250ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
   transform-origin: bottom left;
 }
 
@@ -2837,7 +2836,7 @@ async function openEmojiPicker() {
   font: inherit;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1), transform 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-reaction:active {
@@ -2897,7 +2896,7 @@ async function openEmojiPicker() {
   padding-inline-start: 6px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.15s ease;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-msg__bubble:hover .ticket-quick,
@@ -2935,7 +2934,7 @@ async function openEmojiPicker() {
   font-size: 0.95rem;
   line-height: 1;
   cursor: pointer;
-  transition: transform 0.12s ease;
+  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-quick__heart:hover {
@@ -2965,7 +2964,7 @@ async function openEmojiPicker() {
   pointer-events: none;
   transform: translate(-50%, 6px) scale(0.92);
   transform-origin: bottom center;
-  transition: opacity 0.15s ease 0.12s, transform 0.15s ease 0.12s;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1) 0.12s, transform 150ms cubic-bezier(0.2, 0, 0, 1) 0.12s;
 }
 
 .ticket-quick__strip::-webkit-scrollbar {
@@ -3011,7 +3010,7 @@ async function openEmojiPicker() {
   font-size: 1.2rem;
   line-height: 1;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1), background-color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-quick__item:hover {
@@ -3061,7 +3060,7 @@ async function openEmojiPicker() {
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1), background-color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .ticket-react-row__item:hover {

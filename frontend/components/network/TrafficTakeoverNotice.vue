@@ -60,7 +60,7 @@ onUnmounted(() => offs.forEach((off) => off()));
     location="top"
     color="warning"
     variant="tonal"
-    rounded="lg"
+    rounded="xl"
     class="traffic-takeover"
   >
     <div class="d-flex align-center ga-3">

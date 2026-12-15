@@ -20,8 +20,8 @@ const label = computed(() => {
   if (!limit.enabled) return bc("capOff");
   const speed = formatSpeed(limit.download);
   let text = limit.only_while_gaming ? bc("capWaiting", speed) : bc("capped", speed);
-  if (limit.until_restart) text += ` · ${bc("untilRestartShort")}`;
-  else if (limit.expires_at) text += ` · ${bc("endsIn", untilText(limit.expires_at, t, nowMs.value))}`;
+  if (limit.until_restart) text += `   ${bc("untilRestartShort")}`;
+  else if (limit.expires_at) text += `   ${bc("endsIn", untilText(limit.expires_at, t, nowMs.value))}`;
   return text;
 });
 

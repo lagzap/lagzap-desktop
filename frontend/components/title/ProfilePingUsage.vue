@@ -105,8 +105,7 @@ const hasData = computed(() => !!latency.value?.series?.length || !!traffic.valu
 .chart-grow-leave-active {
   overflow: hidden;
   transition:
-    max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.35s ease;
+    max-height 450ms cubic-bezier(0.2, 0, 0, 1), opacity 350ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .chart-grow-enter-from,

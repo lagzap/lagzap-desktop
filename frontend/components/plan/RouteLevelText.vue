@@ -58,7 +58,7 @@ function onClick() {
   white-space: nowrap;
   border-bottom: 1px dotted transparent;
   cursor: help;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .route-level-text:hover,

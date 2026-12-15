@@ -129,7 +129,7 @@ const ping = computed(() => props.monitor?.ping);
 const offline = computed(() => props.monitor?.status === "no_internet");
 const ispTip = computed(() => {
   const m = props.monitor;
-  return m?.isp ? (m.asn ? `${m.isp} · AS${m.asn}` : m.isp) : "";
+  return m?.isp ? (m.asn ? `${m.isp}   AS${m.asn}` : m.isp) : "";
 });
 
 const P = "$vuetify.settings.multiInternetPage";
@@ -210,7 +210,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   <div class="adapter-card-wrap">
     <v-card
       class="adapter-card"
-      rounded="lg"
+      rounded="xl"
       variant="flat">
       <div
         class="adapter-card__accent"
@@ -598,7 +598,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
   background: rgb(var(--v-theme-surface));
   color: rgba(var(--v-theme-on-surface), 0.7);
   cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1), border-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .adapter-card-wrap:hover .adapter-card__toggle,
@@ -608,7 +608,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
 }
 
 .adapter-card__chevron {
-  transition: transform 200ms ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .adapter-card__toggle-label {

@@ -65,7 +65,7 @@ const dedicatedIp = computed(() => {
   <div v-else-if="direct" class="d-flex align-center flex-nowrap text-medium-emphasis">
     <v-icon icon="mdi-call-split" size="16" />
     <span :class="[textClass, 'ms-1']">
-      {{ t("$vuetify.connections.direct") }}<template v-if="connection.iface"> · {{ connection.iface }}</template>
+      {{ t("$vuetify.connections.direct") }}<template v-if="connection.iface">   {{ connection.iface }}</template>
     </span>
     <template v-if="dedicatedIp">
       <v-icon icon="mdi-arrow-right" size="14" class="mx-1" />

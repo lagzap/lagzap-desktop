@@ -70,7 +70,7 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
   gap: 12px;
   padding: 12px 10px 12px 14px;
   border: thin dashed rgba(var(--v-theme-on-surface), 0.35);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.05);
 }
 

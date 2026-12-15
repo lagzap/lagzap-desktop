@@ -88,7 +88,7 @@ async function toggle() {
   color: inherit;
   font: inherit;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .title-toggle-tile:hover {
@@ -141,8 +141,7 @@ async function toggle() {
 .title-toggle-card__dot,
 .title-toggle-card__switch {
   transition:
-    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.18s ease;
+    transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .title-toggle-card__dot {

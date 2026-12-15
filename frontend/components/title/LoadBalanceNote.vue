@@ -49,7 +49,7 @@ const names = computed(() =>
     v-if="balancing || single"
     variant="text"
     density="compact"
-    rounded="lg"
+    rounded="xl"
     :icon="balancing ? 'mdi-scale-balance' : adapterIcon(single)"
     class="load-balance-note"
   >

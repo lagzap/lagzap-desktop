@@ -109,7 +109,7 @@ onMounted(() => {
           <Logo />
         </v-avatar>
         <v-chip
-          rounded
+          rounded="pill"
           color="primary"
           size="large"
           @click="emit('back')"
@@ -155,7 +155,7 @@ onMounted(() => {
     <v-card-actions>
       <v-btn
         type="submit"
-        rounded
+        rounded="xl"
         block
         variant="tonal"
         size="large"

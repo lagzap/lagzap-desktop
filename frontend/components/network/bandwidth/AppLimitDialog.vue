@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Dialogs } from "@wailsio/runtime";
+import { VDialog } from "vuetify/components";
 import { useLocale } from "vuetify";
 import { speedUnit } from "~/utils/localeFormat";
 import PillToggle from "~/components/common/PillToggle.vue";
 import { untilText } from "~/components/network/bandwidth/until";
 import type { AppLimit } from "~/utils/indexedDB";
+import ApplyToPicker from "~/components/network/bandwidth/ApplyToPicker.vue";
 
 /** Sets or edits one speed cap: for an app (exe), for every app in a folder,
  * for the whole PC, for every high-traffic profile LagZap routes, or for one
@@ -12,6 +14,8 @@ import type { AppLimit } from "~/utils/indexedDB";
  * that is not in the list yet can be capped too. A cap can be kept, or end
  * after a while or when LagZap closes. */
 const props = defineProps<{
+  /** Shown as a tab of the app popup: just the card, no dialog of its own. */
+  embedded?: boolean;
   /** The app's exe path (from a row) — or the rule being edited; "" to pick
    * one. */
   path: string;
@@ -28,6 +32,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [AppLimit]; remove: [string] }>();
 const open = defineModel<boolean>({ default: false });
+const dialogWrapper = computed(() =>
+  props.embedded ? "div" : VDialog,
+);
+const wrapperProps = computed(() =>
+  props.embedded
+    ? {}
+    : { modelValue: open.value, "onUpdate:modelValue": (value: boolean) => (open.value = value), maxWidth: 480 },
+);
 
 const { t } = useLocale();
 const bc = (key: string, ...params: unknown[]) => t(`$vuetify.bandwidthControl.${key}`, ...params);
@@ -141,7 +153,7 @@ watch(open, (isOpen) => {
     showCap(props.speed && props.speed > 2 * MB ? Math.round(props.speed / 2 / MB) * MB : MB);
     onlyWhileGaming.value = true;
   }
-});
+}, { immediate: true });
 
 async function browseExe() {
   try {
@@ -233,7 +245,7 @@ function save() {
     path: chosenPath.value,
     download: bytesPerSecond.value,
     only_while_gaming: onlyWhileGaming.value,
-    enabled: props.limit?.enabled ?? true,
+    enabled: true,
     ...keepFields(),
   });
   open.value = false;
@@ -246,12 +258,13 @@ function remove() {
 </script>
 
 <template>
-  <v-dialog
-    v-model="open"
-    max-width="480">
+  <component
+    :is="dialogWrapper"
+    v-bind="wrapperProps">
     <v-card
-      :title="title"
-      rounded="lg">
+      :title="embedded ? undefined : title"
+      :rounded="embedded ? 0 : 'xl'"
+      :flat="embedded">
       <v-card-text class="d-flex flex-column ga-3">
         <PillToggle v-if="globalLabel" v-model="choice" :items="choices" />
         <template v-if="ownCap">
@@ -261,7 +274,7 @@ function remove() {
             :label="bc('capSpeed')"
             :error-messages="bytesPerSecond ? [] : [bc('invalid')]"
             inputmode="decimal"
-            density="compact"
+            density="comfortable"
             variant="outlined"
             autofocus
             @keydown.enter="save"
@@ -270,7 +283,7 @@ function remove() {
             v-model="unit"
             :items="unitOptions"
             :aria-label="bc('capUnit')"
-            density="compact"
+            density="comfortable"
             variant="outlined"
             hide-details
             class="limit-unit"
@@ -282,77 +295,23 @@ function remove() {
           class="text-caption text-medium-emphasis">
           {{ fixedHint }}
         </div>
-        <div v-else>
-          <div class="text-caption text-medium-emphasis mb-1">
-            {{ bc("applyTo") }}
-          </div>
-          <v-radio-group
-            v-model="kind"
-            hide-details>
-            <div class="limit-target">
-              <v-radio
-                value="exe"
-                :label="bc('thisApp')" />
-              <div class="limit-target__path">
-                <span class="text-caption text-medium-emphasis text-truncate">
-                  <span v-if="exePath" dir="ltr">{{ exePath }}</span>
-                  <template v-else>
-                    {{ bc("nothingPicked") }}
-                  </template>
-                </span>
-                <v-btn
-                  size="small"
-                  variant="text"
-                  prepend-icon="mdi-file-search-outline"
-                  @click="browseExe">
-                  {{ bc("browse") }}
-                </v-btn>
-              </div>
-            </div>
-            <div class="limit-target">
-              <v-radio
-                value="folder"
-                :label="bc('thisFolder')" />
-              <div class="limit-target__path">
-                <span class="text-caption text-medium-emphasis text-truncate">
-                  <span v-if="folderPath" dir="ltr">{{ folderPath }}</span>
-                  <template v-else>
-                    {{ bc("nothingPicked") }}
-                  </template>
-                </span>
-                <v-btn
-                  v-if="folderPath"
-                  icon="mdi-arrow-up"
-                  size="small"
-                  variant="text"
-                  :disabled="!canGoUp"
-                  v-tooltip="bc('folderUp')"
-                  :aria-label="bc('folderUp')"
-                  @click="goUp"
-                />
-                <v-btn
-                  size="small"
-                  variant="text"
-                  prepend-icon="mdi-folder-search-outline"
-                  @click="browseFolder">
-                  {{ bc("browse") }}
-                </v-btn>
-              </div>
-            </div>
-          </v-radio-group>
-          <div
-            v-if="kind === 'folder'"
-            class="text-caption text-medium-emphasis mt-1">
-            {{ bc("folderShared") }}
-          </div>
-        </div>
+        <ApplyToPicker
+          v-else
+          :model-value="kind === 'folder' ? 'folder' : 'exe'"
+          @update:model-value="kind = $event"
+          :exe-path="exePath"
+          :folder-path="folderPath"
+          :can-go-up="canGoUp"
+          @browse-exe="browseExe"
+          @browse-folder="browseFolder"
+          @up="goUp" />
 
         <div>
           <v-switch
             v-model="onlyWhileGaming"
             :label="bc('onlyWhileGaming')"
             color="primary"
-            density="compact"
+            density="comfortable"
             hide-details
             inset
           />
@@ -368,7 +327,7 @@ function remove() {
           item-title="title"
           :label="bc('keep')"
           prepend-inner-icon="mdi-timer-outline"
-          density="compact"
+          density="comfortable"
           variant="outlined"
           hide-details
         />
@@ -401,7 +360,7 @@ function remove() {
         </v-btn>
       </v-card-actions>
     </v-card>
-  </v-dialog>
+  </component>
 </template>
 
 <style scoped>

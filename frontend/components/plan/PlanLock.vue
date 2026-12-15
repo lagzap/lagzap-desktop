@@ -63,7 +63,7 @@ const purchase = () => openUpgrade(props.need);
 <style scoped>
 .plan-lock {
   color: rgba(var(--v-theme-on-surface), 0.38);
-  transition: color 0.15s ease;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .plan-lock:not(.plan-lock--unavailable):hover,

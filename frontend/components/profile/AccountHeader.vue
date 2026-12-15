@@ -1,18 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useLocale } from "vuetify";
-import { PLAN_STATUS_COLOR, useAccountPlan } from "~/composables/useAccountPlan";
-import { localDigits } from "~/utils/localeFormat";
-import SensitiveText from "~/components/common/SensitiveText.vue";
-import TeamPlanBadge from "~/components/team/TeamPlanBadge.vue";
-import GamerTagDialog from "~/components/account/GamerTagDialog.vue";
+import { useAccountPlan } from "~/composables/useAccountPlan";
+import { usePlanAccess } from "~/composables/usePlanAccess";
 
 /** Who is signed in, and their plan at a glance. Email and phone are personal:
  * never shown as the name, only behind a spoiler (streamers keep the app on
  * screen). */
 const { t } = useLocale();
 const { subscriber, name: planName, status } = useAccountPlan();
-const editingTag = ref(false);
 
 const displayName = computed(() => subscriber.value?.name?.trim() || "");
 const initials = computed(() => {
@@ -20,11 +16,12 @@ const initials = computed(() => {
   if (!words.length) return "";
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 });
-const contacts = computed(() =>
-  [subscriber.value?.email, subscriber.value?.phone ? localDigits(`+${subscriber.value.phone}`) : ""].filter(
-    (c): c is string => !!c,
-  ),
-);
+const access = usePlanAccess();
+const teamLabel = computed(() => {
+  if (access.access.value?.source !== "team") return "";
+  const owner = access.access.value?.team_owner;
+  return access.access.value?.team_role !== "owner" && owner ? t("$vuetify.team.badgeVia", owner) : t("$vuetify.team.badge");
+});
 
 const copied = ref(false);
 async function copyId() {
@@ -47,33 +44,14 @@ async function copyId() {
       <v-icon v-else icon="mdi-account" size="32" />
     </v-avatar>
 
-    <div class="min-w-0 flex-grow-1">
+    <div class="min-w-0 flex-grow-1 account-header__text">
       <div class="d-flex align-center ga-1 min-w-0">
         <span class="text-h6 font-weight-medium text-truncate">{{ displayName || t("$vuetify.status.player1") }}</span>
-        <v-btn
-          icon="mdi-pencil-outline"
-          variant="text"
-          size="x-small"
-          color="on-surface"
-          :aria-label="t('$vuetify.gamerTag.change')"
-          @click="editingTag = true"
-        />
-        <GamerTagDialog v-model="editingTag" />
       </div>
-      <div v-if="contacts.length" class="text-body-2 text-medium-emphasis d-flex flex-wrap ga-2">
-        <template v-for="(contact, i) in contacts" :key="i">
-          <span v-if="i > 0">·</span>
-          <SensitiveText :text="contact" />
-        </template>
-      </div>
-      <div class="d-flex flex-wrap align-center ga-2 mt-2">
-        <v-chip v-if="planName" size="small" variant="tonal" rounded="pill" prepend-icon="mdi-crown-outline" :to="{ name: 'plans' }">
-          {{ planName }}
-        </v-chip>
-        <TeamPlanBadge />
-        <v-chip v-if="status !== 'loading'" size="small" variant="tonal" rounded="pill" :color="PLAN_STATUS_COLOR[status] ?? 'grey'">
-          {{ t(`$vuetify.profile.status.${status}`) }}
-        </v-chip>
+      <div class="d-flex flex-wrap align-center text-body-2 text-medium-emphasis">
+        <NuxtLink v-if="planName" :to="{ name: 'plans' }" class="account-header__plan">{{ planName }}</NuxtLink>
+        <span v-if="teamLabel" class="account-header__part">{{ teamLabel }}</span>
+        <span v-if="status !== 'loading'" class="account-header__part">{{ t(`$vuetify.profile.status.${status}`) }}</span>
       </div>
     </div>
 
@@ -109,6 +87,29 @@ async function copyId() {
   flex-direction: row;
   align-items: center;
   gap: 16px;
+}
+
+.account-header__avatar {
+  flex: 0 0 auto;
+}
+
+.account-header__plan {
+  color: inherit;
+  text-decoration: none;
+}
+
+.account-header__plan:hover {
+  text-decoration: underline;
+}
+
+.account-header__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.account-header__part {
+  margin-inline-start: 0.8em;
 }
 
 .account-header__side {

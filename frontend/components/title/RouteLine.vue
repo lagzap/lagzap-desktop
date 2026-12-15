@@ -694,7 +694,7 @@ onBeforeUnmount(stopFlow);
   border-radius: 8px;
   margin-inline: -8px;
   padding: 2px 8px;
-  transition: background-color 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Expanded: the rows' lines sit above their middles (captions under
@@ -777,7 +777,7 @@ onBeforeUnmount(stopFlow);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: height 0.2s ease;
+  transition: height 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .rl__row {

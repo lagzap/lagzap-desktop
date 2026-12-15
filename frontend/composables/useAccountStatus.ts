@@ -35,8 +35,8 @@ export function useAccountStatus() {
     const access = plan.access.value;
     if (access?.source !== "team") return name;
     return access.team_role !== "owner" && access.team_owner
-      ? `${name} · ${t("$vuetify.team.badgeVia", access.team_owner)}`
-      : `${name} · ${t("$vuetify.team.badge")}`;
+      ? `${name}   ${t("$vuetify.team.badgeVia", access.team_owner)}`
+      : `${name}   ${t("$vuetify.team.badge")}`;
   });
 
   /** An active plan ending within a week reads as expiring. */

@@ -25,7 +25,7 @@ const dialog = defineModel<boolean>({
           variant="tonal"
           color="primary"
           block
-          rounded
+          rounded="xl"
           size="large"
           @click="$emit('register')"
         >

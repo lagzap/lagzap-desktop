@@ -260,7 +260,7 @@ function onRowClick(connectionId: string) {
   cursor: pointer;
   font-size: 0.75rem;
   color: rgba(var(--v-theme-on-surface), 0.6);
-  transition: color 0.15s, background-color 0.15s;
+  transition: color 150ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .profile-connections-table__more-btn:hover,

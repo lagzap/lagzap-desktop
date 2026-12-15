@@ -90,7 +90,7 @@ const onSubmit = handleSubmit(async (values) => {
         type="submit"
         color="primary"
         variant="tonal"
-        rounded
+        rounded="xl"
         block
         size="large"
         :loading="isSubmitting"

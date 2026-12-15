@@ -39,7 +39,7 @@ function pathName(pathKey: string): string {
 }
 
 function legName(leg: LegQuality): string {
-  return `${leg.iface} · ${pathName(leg.path_key)} · ${leg.network.toUpperCase()}`;
+  return `${leg.iface}   ${pathName(leg.path_key)}   ${leg.network.toUpperCase()}`;
 }
 
 const active = computed(() => (props.link.legs ?? []).filter((l) => !l.backup));
@@ -128,7 +128,7 @@ const columns = ["Leg", "Ping", "Loss", "First", "Lag", "Queue", "Bursts", "Stal
 
 <template>
   <v-dialog v-model="open" max-width="680" scrollable>
-    <v-card rounded="lg" class="link-card">
+    <v-card rounded="xl" class="link-card">
       <v-card-item>
         <template #prepend>
           <v-icon :icon="icon" :color="color" size="22" />
@@ -175,7 +175,7 @@ const columns = ["Leg", "Ping", "Loss", "First", "Lag", "Queue", "Bursts", "Stal
                 <tr v-for="leg in legRows" :key="leg.iface + leg.network + leg.path_key" :class="{ 'text-medium-emphasis': leg.backup }">
                   <td>
                     {{ legName(leg) }}
-                    <span v-if="leg.backup"> · {{ t("$vuetify.title.profile.link.backup") }}</span>
+                    <span v-if="leg.backup">   {{ t("$vuetify.title.profile.link.backup") }}</span>
                     <div class="text-medium-emphasis">{{ t("$vuetify.title.profile.link.packets", leg.received) }}</div>
                   </td>
                   <td>{{ leg.ping || "—" }}</td>

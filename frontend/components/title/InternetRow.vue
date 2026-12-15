@@ -92,7 +92,7 @@ const color = computed(() => (props.missing ? "warning" : "on-surface"));
   min-height: 40px;
   padding: 4px;
   padding-inline-end: 10px;
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
   cursor: pointer;
   outline: none;
@@ -126,7 +126,7 @@ const color = computed(() => (props.missing ? "warning" : "on-surface"));
 .internet-row__share-fill {
   height: 100%;
   background: rgba(var(--v-theme-on-surface), 0.55);
-  transition: width 0.4s ease;
+  transition: width 400ms cubic-bezier(0.2, 0, 0, 1);
 }
 .state-only {
   pointer-events: none;

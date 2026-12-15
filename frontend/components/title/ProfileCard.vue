@@ -474,7 +474,7 @@ const routeSettingsText = computed(() => {
     parts.push(t("$vuetify.title.profile.internets", localDigits(networkInterfaces.length)));
   }
 
-  return parts.length > 0 ? parts.join(" • ") : t("$vuetify.title.profile.defaultSettings");
+  return parts.length > 0 ? parts.join("   ") : t("$vuetify.title.profile.defaultSettings");
 });
 </script>
 
@@ -537,8 +537,8 @@ const routeSettingsText = computed(() => {
         <span v-if="linkNote.loss" :class="linkNote.lossBad ? 'text-error' : 'text-warning'">
           {{ t("$vuetify.networkLatency.loss") }} {{ linkNote.loss }}
         </span>
-        <template v-if="linkNote.loss"> · {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
-        <template v-if="linkNote.loss && linkNote.burst"> · </template>
+        <template v-if="linkNote.loss">   {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
+        <template v-if="linkNote.loss && linkNote.burst"></template>
         <span v-if="linkNote.burst" :class="linkNote.burstBad ? 'text-error' : 'text-warning'">
           {{ t("$vuetify.networkLatency.burst") }} {{ linkNote.burst }}
         </span>
@@ -551,10 +551,10 @@ const routeSettingsText = computed(() => {
       >
         {{ pingWord }}
         <template v-if="routeCount > 0 && routesSet > 1">
-          · {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
+            {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
         </template>
         <template v-if="routeInternets">
-          · {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
+            {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
         </template>
       </div>
     </div>
@@ -563,7 +563,7 @@ const routeSettingsText = computed(() => {
     v-if="!busyOnly || busy"
     class="profile-card"
     :class="{ 'profile-card--on': active, 'profile-card--single': single, 'profile-card--row': row, 'profile-card--main': pingTitle }"
-    :rounded="row ? 0 : 'lg'"
+    :rounded="row ? 0 : 'xl'"
     variant="flat"
     :density="row ? 'compact' : 'comfortable'"
     :prepend-icon="row && (single || unavailable) ? rowIcon : undefined"
@@ -1070,8 +1070,8 @@ const routeSettingsText = computed(() => {
               <span v-if="linkNote.loss" :class="linkNote.lossBad ? 'text-error' : 'text-warning'">
                 {{ t("$vuetify.networkLatency.loss") }} {{ linkNote.loss }}
               </span>
-              <template v-if="linkNote.loss"> · {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
-              <template v-if="linkNote.loss && linkNote.burst"> · </template>
+              <template v-if="linkNote.loss">   {{ t("$vuetify.networkLatency.lossRecovered") }}</template>
+              <template v-if="linkNote.loss && linkNote.burst"></template>
               <span v-if="linkNote.burst" :class="linkNote.burstBad ? 'text-error' : 'text-warning'">
                 {{ t("$vuetify.networkLatency.burst") }} {{ linkNote.burst }}
               </span>
@@ -1079,10 +1079,10 @@ const routeSettingsText = computed(() => {
             <template v-else>
               {{ pingWord }}
               <template v-if="routeCount > 0 && routesSet > 1">
-                · {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
+                  {{ t("$vuetify.title.profile.subtitleRoutes", localDigits(routesSet)) }}
               </template>
               <template v-if="routeInternets">
-                · {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
+                  {{ t("$vuetify.title.profile.internets", localDigits(routeInternets)) }}
               </template>
             </template>
           </div>
@@ -1161,7 +1161,7 @@ const routeSettingsText = computed(() => {
 
 /* Its own card, a step lighter than the page's panel. */
 .profile-card {
-  transition: background-color 0.2s ease;
+  transition: background-color 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .profile-row__switch {
@@ -1530,7 +1530,7 @@ const routeSettingsText = computed(() => {
 .profile-rejected {
   margin: 0 16px 12px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.06);
 }
 

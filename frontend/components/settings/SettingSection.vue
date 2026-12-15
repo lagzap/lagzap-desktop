@@ -39,7 +39,7 @@ onBeforeUnmount(() => page?.unregister(key));
 .setting-section {
   padding: 4px 0;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
-  border-radius: 14px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-surface));
   overflow: hidden;
   scroll-margin-top: 16px;

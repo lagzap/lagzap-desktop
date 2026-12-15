@@ -95,7 +95,7 @@ function tileTip(title: Title): string {
   if (store.hasTitleUnavailableInterfaces(title.id)) {
     parts.push(`${t("$vuetify.title.profile.unavailableInterfaces")}: ${store.getTitleUnavailableInterfaces(title.id).join(", ")}`);
   }
-  return parts.join(" · ");
+  return parts.join("   ");
 }
 const { startPicking } = useFavoritePick();
 // On while LagZap is paused: orange, not green.
@@ -622,7 +622,7 @@ onBeforeUnmount(() => {
    button has keyboard focus). */
 .qa-view-toggle {
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* An unscoped ancestor, not :global(): Vue turns ":global(.x) .y" into a
@@ -653,7 +653,7 @@ onBeforeUnmount(() => {
   border-radius: 24px;
   color: rgba(var(--v-theme-on-surface), 0.7);
   text-decoration: none;
-  transition: background-color 0.15s;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .qa-add-row:hover,
 .qa-add-row:focus-visible {
@@ -687,7 +687,7 @@ onBeforeUnmount(() => {
   color: inherit;
   text-decoration: none;
   outline: none;
-  transition: background-color 0.15s;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .qa-fav-tile:hover,
 .qa-fav-tile:focus-visible {
@@ -750,10 +750,7 @@ onBeforeUnmount(() => {
    the end when on, at the start when off. */
 .qa-fav-state {
   transition:
-    width 0.16s ease,
-    height 0.16s ease,
-    bottom 0.16s ease,
-    inset-inline-end 0.16s ease;
+    width 150ms cubic-bezier(0.2, 0, 0, 1), height 150ms cubic-bezier(0.2, 0, 0, 1), bottom 150ms cubic-bezier(0.2, 0, 0, 1), inset-inline-end 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .qa-fav-state::after {
   content: "";
@@ -767,8 +764,7 @@ onBeforeUnmount(() => {
   opacity: 0;
   transform: translateY(-50%);
   transition:
-    opacity 0.16s ease,
-    inset-inline-start 0.16s ease;
+    opacity 150ms cubic-bezier(0.2, 0, 0, 1), inset-inline-start 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 .qa-fav-tile:hover .qa-fav-state,
 .qa-fav-tile:focus-visible .qa-fav-state {
@@ -808,7 +804,7 @@ onBeforeUnmount(() => {
 }
 
 .qa-fav-move {
-  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 </style>

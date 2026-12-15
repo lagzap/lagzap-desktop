@@ -34,6 +34,9 @@ const { searchQuery, searchResults, handleSearch } = useFuzzySearch(titles, stor
 
 // The sidebar's search icon (QuickAccess) asks for the search too.
 const openSearch = () => (searchMode.value = true);
+// Cards animate in only while the page is arriving: ones that mount later (live data) just appear.
+const entering = ref(true);
+onMounted(() => setTimeout(() => (entering.value = false), 1200));
 onMounted(() => window.addEventListener("lz-open-search", openSearch));
 onUnmounted(() => window.removeEventListener("lz-open-search", openSearch));
 
@@ -52,7 +55,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <v-main>
+  <v-main :class="{ 'lz-entering': entering }">
     <!-- Admin Tools has its own top bar (layouts/admin.vue): the page name
          and actions go there. -->
     <v-app-bar
@@ -147,7 +150,7 @@ onMounted(() => {
 
     <v-card
       :rounded="props.flush ? 0 : 'xl'"
-      class="v-card--topborder zoom-in"
+      class="v-card--topborder"
       :class="props.flush ? 'container-flush' : 'me-2 mb-2'"
       :height="height - 56"
       :style="props.flush ? { margin: 0, borderRadius: 0 } : undefined"

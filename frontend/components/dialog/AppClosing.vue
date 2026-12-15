@@ -8,7 +8,7 @@ const { closing } = useAppClosing();
 
 <template>
   <v-dialog :model-value="closing" persistent no-click-animation max-width="360" class="app-closing">
-    <v-card rounded="lg">
+    <v-card rounded="xl">
       <v-card-text class="d-flex align-center ga-4 py-6">
         <v-progress-circular indeterminate size="28" width="3" />
         <div>

@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { Dialogs } from "@wailsio/runtime";
+import { VDialog } from "vuetify/components";
 import { useLocale } from "vuetify";
 import CountryFlag from "vue-country-flag-next";
 import { GetProfileWireGuard } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { WireGuardConfig } from "~/composables/useProfileWireGuard";
 import type { AppTunnel } from "~/utils/indexedDB";
+import ApplyToPicker from "~/components/network/bandwidth/ApplyToPicker.vue";
 
 /** Sends an app (exe), every app in a folder, or the whole PC through a
  * saved Dedicated IP (WireGuard) config. Go captures them and routes their
  * new connections into the config's tunnel; their speed caps still apply. */
 const props = defineProps<{
+  /** Shown as a tab of the app popup: just the card, no dialog of its own. */
+  embedded?: boolean;
   /** The app's exe path (from a row), or "" to pick one. */
   path: string;
   name: string;
@@ -20,6 +24,16 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [AppTunnel]; remove: [string] }>();
 const open = defineModel<boolean>({ default: false });
+/** Whole PC is offered when adding a rule with no app in mind (or editing the whole-PC one), not when editing an app's. */
+const canPickPc = computed(() => !props.embedded && (props.wholePc || !props.path || props.tunnel?.kind === "pc"));
+const dialogWrapper = computed(() =>
+  props.embedded ? "div" : VDialog,
+);
+const wrapperProps = computed(() =>
+  props.embedded
+    ? {}
+    : { modelValue: open.value, "onUpdate:modelValue": (value: boolean) => (open.value = value), maxWidth: 480 },
+);
 
 const { t } = useLocale();
 const bc = (key: string, ...params: unknown[]) => t(`$vuetify.bandwidthControl.${key}`, ...params);
@@ -55,7 +69,7 @@ watch(open, async (shown) => {
     folderPath.value = props.path ? folderOf(props.path) : "";
     configId.value = configs.value[0]?.id ?? null;
   }
-});
+}, { immediate: true });
 
 async function browseExe() {
   try {
@@ -103,7 +117,7 @@ function save() {
     kind: kind.value,
     path: chosenPath.value,
     config_id: configId.value!,
-    enabled: props.tunnel?.enabled ?? true,
+    enabled: true,
   });
   open.value = false;
 }
@@ -115,12 +129,13 @@ function remove() {
 </script>
 
 <template>
-  <v-dialog
-    v-model="open"
-    max-width="480">
+  <component
+    :is="dialogWrapper"
+    v-bind="wrapperProps">
     <v-card
-      :title="title"
-      rounded="lg">
+      :title="embedded ? undefined : title"
+      :rounded="embedded ? 0 : 'xl'"
+      :flat="embedded">
       <v-card-text class="d-flex flex-column ga-3">
         <div v-if="!configs.length" class="text-body-2 text-medium-emphasis">
           {{ bc("noDedicatedIps") }}
@@ -143,58 +158,13 @@ function remove() {
           </v-radio>
         </v-radio-group>
 
-        <div>
-          <div class="text-caption text-medium-emphasis mb-1">
-            {{ bc("applyTo") }}
-          </div>
-          <v-radio-group
-            v-model="kind"
-            hide-details>
-            <div class="route-target">
-              <v-radio
-                value="exe"
-                :label="bc('thisApp')" />
-              <div class="route-target__path">
-                <span class="text-caption text-medium-emphasis text-truncate">
-                  <span v-if="exePath" dir="ltr">{{ exePath }}</span>
-                  <template v-else>
-                    {{ bc("nothingPicked") }}
-                  </template>
-                </span>
-                <v-btn
-                  size="small"
-                  variant="text"
-                  prepend-icon="mdi-file-search-outline"
-                  @click="browseExe">
-                  {{ bc("browse") }}
-                </v-btn>
-              </div>
-            </div>
-            <div class="route-target">
-              <v-radio
-                value="folder"
-                :label="bc('thisFolder')" />
-              <div class="route-target__path">
-                <span class="text-caption text-medium-emphasis text-truncate">
-                  <span v-if="folderPath" dir="ltr">{{ folderPath }}</span>
-                  <template v-else>
-                    {{ bc("nothingPicked") }}
-                  </template>
-                </span>
-                <v-btn
-                  size="small"
-                  variant="text"
-                  prepend-icon="mdi-folder-search-outline"
-                  @click="browseFolder">
-                  {{ bc("browse") }}
-                </v-btn>
-              </div>
-            </div>
-            <v-radio
-              value="pc"
-              :label="bc('wholePc')" />
-          </v-radio-group>
-        </div>
+        <ApplyToPicker
+          v-model="kind"
+          :allow-pc="canPickPc"
+          :exe-path="exePath"
+          :folder-path="folderPath"
+          @browse-exe="browseExe"
+          @browse-folder="browseFolder" />
 
         <div class="text-caption text-medium-emphasis">
           {{ bc("dedicatedIpHint") }}
@@ -223,7 +193,7 @@ function remove() {
         </v-btn>
       </v-card-actions>
     </v-card>
-  </v-dialog>
+  </component>
 </template>
 
 <style scoped>

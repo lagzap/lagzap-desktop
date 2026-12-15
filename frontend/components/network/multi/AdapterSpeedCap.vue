@@ -21,8 +21,8 @@ const text = computed(() => {
   if (!cap.enabled) return bc("capOff");
   const speed = formatSpeed(cap.download);
   let label = cap.only_while_gaming ? bc("capWaiting", speed) : speed;
-  if (cap.until_restart) label += ` · ${bc("untilRestartShort")}`;
-  else if (cap.expires_at) label += ` · ${bc("endsIn", untilText(cap.expires_at, t, nowMs.value))}`;
+  if (cap.until_restart) label += `   ${bc("untilRestartShort")}`;
+  else if (cap.expires_at) label += `   ${bc("endsIn", untilText(cap.expires_at, t, nowMs.value))}`;
   return label;
 });
 </script>

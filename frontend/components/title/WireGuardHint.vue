@@ -104,7 +104,7 @@ async function turnOff(all: boolean) {
   </v-scale-transition>
   <!-- Another of the title's profiles uses it too: this one, or all. -->
   <v-dialog v-model="ask" max-width="420">
-    <v-card rounded="lg">
+    <v-card rounded="xl">
       <v-card-title>{{ t("$vuetify.title.profile.wireguard.disableAsk") }}</v-card-title>
       <v-card-text>
         {{ t("$vuetify.title.profile.wireguard.disableAskBody", String(store.localized(profile?.name ?? {}) || ""), titleName) }}
@@ -131,7 +131,7 @@ async function turnOff(all: boolean) {
   gap: 12px;
   padding: 10px 10px 10px 14px;
   border: thin dashed rgba(var(--v-theme-primary), 0.35);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-primary), 0.05);
 }
 

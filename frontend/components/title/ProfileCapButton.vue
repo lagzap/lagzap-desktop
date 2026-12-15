@@ -75,7 +75,7 @@ const tip = computed(() => {
         @click.stop="open = true"
       >
         {{ formatSpeed(cap) }}
-        <span v-if="waiting" class="text-medium-emphasis ms-1">· {{ t("$vuetify.bandwidthControl.whileGamingShort") }}</span>
+        <span v-if="waiting" class="text-medium-emphasis ms-1">   {{ t("$vuetify.bandwidthControl.whileGamingShort") }}</span>
       </v-btn>
       <v-btn
         v-else

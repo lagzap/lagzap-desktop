@@ -16,7 +16,7 @@ const relayed = computed(() => !!c.value.relay_route || !!node.value);
 const relayText = computed(() => {
   if (!relayed.value) return "Direct";
   const n = node.value;
-  const where = n ? [n.name, n.country].filter(Boolean).join(" · ") : c.value.node_id ?? "";
+  const where = n ? [n.name, n.country].filter(Boolean).join("   ") : c.value.node_id ?? "";
   const addr = (c.value.relay_route as { addr?: string } | null)?.addr;
   return [where, addr].filter(Boolean).join(" — ");
 });
@@ -31,7 +31,7 @@ const qualityText = computed(() => {
   const parts: string[] = [];
   if (c.value.jitter > 0) parts.push(`jitter ${ms(c.value.jitter)}`);
   if (c.value.packet_sent > 0) parts.push(`loss ${(c.value.packet_loss ?? 0).toFixed(1)}%`);
-  return parts.join(" · ") || "-";
+  return parts.join("   ") || "-";
 });
 
 function since(start: number) {
@@ -44,8 +44,8 @@ function since(start: number) {
 
 const rows = computed(() =>
   [
-    ["Title", [c.value.title_name, c.value.profile_name].filter(Boolean).join(" · ")],
-    ["Protocol", [c.value.protocol?.toUpperCase(), c.value.network?.toUpperCase(), c.value.type].filter(Boolean).join(" · ")],
+    ["Title", [c.value.title_name, c.value.profile_name].filter(Boolean).join("   ")],
+    ["Protocol", [c.value.protocol?.toUpperCase(), c.value.network?.toUpperCase(), c.value.type].filter(Boolean).join("   ")],
     ["Source", `${c.value.source_ip}:${c.value.source_port}`],
     ["Destination", `${c.value.destination_ip}:${c.value.destination_port}${c.value.country_code ? ` (${c.value.country_code})` : ""}`],
     ["Host", c.value.host],
@@ -55,7 +55,7 @@ const rows = computed(() =>
     ["Quality", qualityText.value],
     ["Traffic", `↑ ${useHumanSize(c.value.upload || 0)}  ↓ ${useHumanSize(c.value.download || 0)}`],
     ["Speed", `↑ ${useHumanSpeed(c.value.upload_speed || 0)}  ↓ ${useHumanSpeed(c.value.download_speed || 0)}`],
-    ["Started", `${new Date(c.value.start).toLocaleTimeString()} · ${since(c.value.start)} ago`],
+    ["Started", `${new Date(c.value.start).toLocaleTimeString()}   ${since(c.value.start)} ago`],
     ["Rule", c.value.rule],
   ].filter(([, value]) => !!value && value !== "-") as [string, string][],
 );
@@ -89,7 +89,7 @@ async function copyJson() {
       </v-btn>
     </template>
 
-    <v-card width="380" rounded="lg" border class="connection-info">
+    <v-card width="380" rounded="xl" border class="connection-info">
       <div class="px-4 pt-3 pb-2">
         <div class="text-subtitle-2 text-truncate">{{ c.process_name || c.process || "Connection" }}</div>
         <div v-if="c.process" class="text-caption text-medium-emphasis text-truncate" v-tooltip="c.process">

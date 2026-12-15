@@ -14,10 +14,10 @@ const { displayName, planName, planStatus, planStatusLabel, user } =
   useAccountStatus();
 const { t } = useLocale();
 const { levelName, routesText } = useRouteLevel();
-const { levels } = useRouteLevels();
+const { levels, planLevel } = useRouteLevels();
 const { canUpgrade, openUpgrade } = usePlanAccess();
 const levelLabel = computed(() =>
-  levels.value ? routesText(levels.value.plan) : "",
+  levels.value ? routesText(planLevel.value) : "",
 );
 const upgrade = computed(() =>
   levels.value?.upgrade_level && levels.value.upgrade_ms > 0 ? levels.value : null,
@@ -87,7 +87,7 @@ const avatarLetter = computed(() => {
   color: inherit;
   cursor: pointer;
   border-radius: 6px;
-  transition: opacity 0.15s ease;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .account-strip__plan-link:hover {

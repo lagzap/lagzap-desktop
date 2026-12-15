@@ -69,7 +69,7 @@ async function requestOTP() {
           <Logo />
         </v-avatar>
         <v-chip
-          rounded
+          rounded="pill"
           color="secondary"
           variant="tonal"
           size="large"
@@ -96,7 +96,7 @@ async function requestOTP() {
 
     <v-card-actions>
       <v-btn
-        rounded
+        rounded="xl"
         color="secondary"
         variant="text"
         @click="requestOTP"
@@ -108,7 +108,7 @@ async function requestOTP() {
         type="submit"
         color="secondary"
         variant="tonal"
-        rounded
+        rounded="xl"
         :loading="isSubmitting"
       >
         {{ t('$vuetify.auth.login.loginButton') }}

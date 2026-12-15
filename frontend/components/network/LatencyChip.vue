@@ -129,7 +129,7 @@ onUnmounted(() => {
 
 .latency-chip-card {
   border: 2.5px solid rgba(var(--v-theme-on-surface), 0.22) !important;
-  border-radius: 12px !important;
+  border-radius: 24px !important;
   overflow: hidden;
 }
 

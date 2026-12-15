@@ -1305,7 +1305,7 @@ watch(
       </div>
       <div class="pick-page__cols">
         <!-- How to pick: a sidebar; the dot marks the way it picks now. -->
-        <v-card variant="flat" rounded="lg" class="pick-page__side title-outlined">
+        <v-card variant="flat" class="pick-page__side title-outlined">
           <v-list nav density="comfortable" bg-color="transparent">
             <v-list-item
               v-for="m in modes"
@@ -1336,7 +1336,6 @@ watch(
              the internets at the top right. -->
         <v-card
           variant="flat"
-          rounded="lg"
           class="pick-page__main title-outlined"
           :class="{ 'pick-page__main--drop': configOver }"
           @dragenter="onConfigDragEnter"
@@ -1540,7 +1539,7 @@ watch(
               <v-card
                 v-bind="menuProps"
                 variant="flat"
-                rounded="lg"
+                rounded="xl"
                 class="play-from__loc title-outlined flex-grow-0"
                 @click="quickOpen = true"
                 @dblclick="quickOpen = false; openPlaces()"
@@ -1649,7 +1648,7 @@ watch(
           type="warning"
           variant="tonal"
           density="compact"
-          rounded="lg"
+          rounded="xl"
           class="play-from__off"
         >
           <div class="d-flex align-center flex-wrap ga-2">
@@ -1753,7 +1752,7 @@ watch(
                     v-for="p in listedProfiles"
                     :key="p.id"
                     variant="flat"
-                    rounded="lg"
+                    rounded="xl"
                     class="card-pick__item"
                     :class="{ 'card-pick__item--on': shown.id === p.id, 'card-pick__item--auto': shown.id === p.id && cardFollows }"
                     @click="pinnedShown = p.id; cardMenuOpen = false"
@@ -1932,7 +1931,7 @@ watch(
         :name="profileName(logFor)"
       />
       <!-- The game's connections, on a card of their own under it. -->
-      <v-card v-if="connectionCount > 0" variant="flat" rounded="lg" class="play-from__conns title-outlined">
+      <v-card v-if="connectionCount > 0" variant="flat" rounded="xl" class="play-from__conns title-outlined">
         <v-card-item>
           <v-card-title class="d-flex align-center ga-2 text-subtitle-1">
             {{ t("$vuetify.title.profile.connections") }}
@@ -1954,7 +1953,7 @@ watch(
     <!-- One question: apply the changes, and drop the old place's TCP
          connections too? (A quick pick only asks the drop.) -->
     <v-dialog :model-value="!!ask" max-width="420" persistent>
-      <v-card v-if="ask" rounded="lg">
+      <v-card v-if="ask" rounded="xl">
         <v-card-title>
           {{ t(ask.quick ? "$vuetify.title.playFrom.dropTitle" : "$vuetify.title.playFrom.unsavedTitle") }}
         </v-card-title>
@@ -1968,7 +1967,7 @@ watch(
             v-else-if="ask.old"
             :color="dropToo ? 'error' : 'surface-container-high'"
             :variant="dropToo ? 'tonal' : 'flat'"
-            rounded="lg"
+            rounded="xl"
             role="switch"
             :aria-checked="dropToo"
             :class="{ 'mt-3': ask.leaving }"
@@ -2032,7 +2031,7 @@ watch(
 .pick-slide-fwd-leave-active,
 .pick-slide-back-enter-active,
 .pick-slide-back-leave-active {
-  transition: transform 0.22s ease, opacity 0.22s ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .pick-root {
@@ -2055,6 +2054,21 @@ watch(
 /* The page's cards: a thin outline, as on Network Status. */
 .title-outlined {
   border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+
+.pick-page__side,
+.pick-page__main {
+  border-radius: 24px;
+}
+
+.pick-page__side :deep(.v-list-item) {
+  border-radius: 999px !important;
+}
+
+/* The scrollbar stops short of the round corners. */
+.pick-page__side::-webkit-scrollbar-track,
+.pick-page__main::-webkit-scrollbar-track {
+  margin-block: 20px;
 }
 
 /* The page leaving lies over the one arriving while they move. */
@@ -2080,7 +2094,7 @@ watch(
  * new fades in, down the list from below, up it from above. */
 .pick-tab-viewport {
   position: relative;
-  transition: height 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: height 200ms cubic-bezier(0.2, 0, 0, 1);
   overflow: hidden;
 }
 
@@ -2093,7 +2107,7 @@ watch(
 .pick-tab-down-leave-active,
 .pick-tab-up-enter-active,
 .pick-tab-up-leave-active {
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .pick-tab-down-enter-from,
@@ -2135,7 +2149,7 @@ watch(
 .play-from {
   display: flex;
   flex-direction: column;
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-surface));
   overflow: hidden;
 }
@@ -2166,7 +2180,7 @@ watch(
 }
 
 .play-from__loc-chevron {
-  transition: transform 0.2s ease;
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .play-from__loc-chevron--open {
@@ -2231,7 +2245,7 @@ watch(
   padding: 8px 14px;
   list-style: none;
   white-space: nowrap;
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-surface-container-high));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   font-size: 0.875rem;
@@ -2267,7 +2281,7 @@ watch(
   align-items: center;
   gap: 2px;
   white-space: nowrap;
-  transition: opacity 0.18s ease;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .card-pick__switch {
@@ -2280,7 +2294,7 @@ watch(
   pointer-events: none;
   transform: translateY(-50%) scale(0.6);
   transform-origin: right center;
-  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .card-pick__switch :deep(.v-selection-control) {
@@ -2321,7 +2335,7 @@ watch(
 
 /* The chart's card: the same surface as the game's card above it. */
 .play-from__chart {
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgb(var(--v-theme-surface));
   padding-top: 12px;
 }
@@ -2354,7 +2368,7 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 12px;
-  height: calc(100vh - 100px);
+  height: calc(100vh - 82px);
 }
 
 .pick-page__top {
@@ -2387,7 +2401,7 @@ watch(
 }
 
 .pick-side__tag {
-  border-radius: 6px;
+  border-radius: 999px;
   background: rgba(var(--v-theme-success), 0.14);
   padding: 2px 6px;
   color: rgb(var(--v-theme-success));
@@ -2474,7 +2488,7 @@ watch(
 }
 
 .pick-page__tiles--wide {
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .pick-page__heading {
@@ -2489,10 +2503,10 @@ watch(
   position: relative;
   flex-direction: column;
   justify-content: flex-end;
-  transition: border-color 0.15s ease;
+  transition: border-color 150ms cubic-bezier(0.2, 0, 0, 1);
   cursor: pointer;
   border: 1px solid transparent;
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
   padding: 12px;
   overflow: hidden;

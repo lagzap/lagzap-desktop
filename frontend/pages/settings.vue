@@ -269,7 +269,7 @@ watch(() => locale.current.value, () => nextTick(countRows));
   font-size: 0.8125rem;
   text-align: start;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition: background-color 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .settings-nav__item:hover {

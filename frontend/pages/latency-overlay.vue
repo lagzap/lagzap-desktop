@@ -264,7 +264,7 @@ async function dockBack() {
   display: flex;
   align-items: center;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .latency-overlay:hover .latency-overlay__actions,

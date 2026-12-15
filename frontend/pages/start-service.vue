@@ -122,6 +122,11 @@ const showCancelStartup = computed(
     !redirecting.value,
 );
 
+/** The status line changes with a fade through: the old one out, then the new one in. */
+const statusKey = computed(() =>
+  cachedLoading.value ? "cached" : showStartupOptimize.value ? "optimize" : showStartupReady.value ? "ready" : "other",
+);
+
 async function handleCancelStartup() {
   await store.cancelStartup();
 }
@@ -135,6 +140,8 @@ async function handleCancelStartup() {
         <LogoName />
       </v-card-title>
 
+      <Transition name="lz-fade" mode="out-in">
+      <div :key="statusKey">
       <!-- A start from saved data: one loading line, then the app. -->
       <template v-if="cachedLoading">
         <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
@@ -174,7 +181,7 @@ async function handleCancelStartup() {
           class="text-subtitle-1 text-center"
           :class="isAuthenticated ? 'text-error' : 'text-warning'"
         >
-          <template v-if="errorStatusCode">{{ errorStatusCode }} · </template>{{ errorStatusText }}
+          <template v-if="errorStatusCode">{{ errorStatusCode }}   </template>{{ errorStatusText }}
         </v-card-subtitle>
         <v-card-subtitle
           v-else-if="store.serviceReady && store.error"
@@ -207,8 +214,10 @@ async function handleCancelStartup() {
         </div>
         </template>
       </template>
+      </div>
+      </Transition>
     </div>
-    <div v-if="appVersion" class="splash-version">v{{ appVersion }}<template v-if="coreVersion"> · {{ coreVersion }}</template></div>
+    <div v-if="appVersion" class="splash-version">v{{ appVersion }}<template v-if="coreVersion">   {{ coreVersion }}</template></div>
     <v-dialog v-model="driverDialog" width="500" persistent>
       <v-card :title="t('$vuetify.startService.installLagZapDriver')">
         <v-card-text>

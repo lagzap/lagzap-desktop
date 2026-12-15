@@ -80,7 +80,7 @@ const routerCursorText = computed(() => {
   if (idx == null || !g || cursorAt.value == null) return "";
   const v = g.points[idx];
   const value = v > 0 ? `${gatewayMs(v)} ${msUnit()}` : v === 0 ? t("$vuetify.networkLatency.monitor.timeout") : "—";
-  return `${formatTimeOfDay(new Date(cursorAt.value))} · ${value}`;
+  return `${formatTimeOfDay(new Date(cursorAt.value))}   ${value}`;
 });
 
 const SERVERS_SHOWN = 8;
@@ -141,9 +141,9 @@ function routeLabel(via?: string[] | null): string {
                   </v-chip>
                 </div>
                 <div class="text-caption text-medium-emphasis text-truncate">
-                  <template v-if="iface.isp">{{ iface.isp }} · </template>
+                  <template v-if="iface.isp">{{ iface.isp }}   </template>
                   {{ detail.info.description || t(`$vuetify.networkLatency.monitor.detail.kind.${iface.kind}`) }}
-                  <template v-if="detail.info.link_speed"> · {{ linkSpeed(detail.info.link_speed) }}</template>
+                  <template v-if="detail.info.link_speed">   {{ linkSpeed(detail.info.link_speed) }}</template>
                 </div>
               </div>
               <v-spacer />
@@ -318,7 +318,7 @@ function routeLabel(via?: string[] | null): string {
                     <span class="text-body-2 font-weight-medium text-truncate">{{ r.game }}</span>
                     <span class="text-caption text-medium-emphasis d-flex align-center ga-1 min-w-0">
                       <CountryFlag v-if="r.country" :country="r.country" size="small" class="iface-flag" />
-                      <span class="text-truncate">{{ r.city }} · {{ routeLabel(r.via) }} · {{ r.network.toUpperCase() }}</span>
+                      <span class="text-truncate">{{ r.city }}   {{ routeLabel(r.via) }}   {{ r.network.toUpperCase() }}</span>
                     </span>
                   </div>
                   <v-spacer />
@@ -423,7 +423,7 @@ function routeLabel(via?: string[] | null): string {
   min-width: 0;
   overflow: hidden;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   padding: 14px 16px;
 }

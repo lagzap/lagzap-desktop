@@ -46,7 +46,9 @@ const { favoriteTitles, isFavorite, toggleFavorite, canPinMore } = useFavoriteTi
 // game clicked is added instead of opened, then the page is as before.
 const { picking: pickingFavorite, pickMode, startPicking, stopPicking } = useFavoritePick();
 // The page shows at once; its cards a frame later (placeholders meanwhile).
-const contentReady = useDeferredRender();
+const { ready: contentReady, seen: contentSeen } = useDeferredRenderState();
+/** A section's place on the page across both columns: categories come in one after the other. */
+const sectionRank = (key: string) => columns.value.flatMap((column) => column.sections.map((section) => section.key)).indexOf(key);
 /** The Favorites section's + card: pick mode, then down to the other apps
  * (under All, where they are) to click one. */
 function addFavorite() {
@@ -370,7 +372,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
         <v-alert
           variant="tonal"
           density="compact"
-          rounded="lg"
+          rounded="xl"
           icon="mdi-star-plus-outline"
         >
           <div class="d-flex align-center flex-wrap ga-2">
@@ -442,7 +444,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
         </v-chip-group>
         <!-- Until the cards render (a frame after the page shows): their
              placeholders. -->
-        <v-row v-if="!contentReady" dense>
+        <v-row v-if="!contentReady && !contentSeen" dense>
           <v-col v-for="n in 12" :key="n" cols="12" sm="6" md="6" lg="4" xl="3">
             <v-skeleton-loader type="list-item-avatar" class="titles-skeleton mb-1" />
           </v-col>
@@ -461,15 +463,16 @@ const onToggle = (title: (typeof titles.value)[number]) => {
           :class="`titles-layout__col--${column.key}`"
         >
         <template v-for="section in column.sections" :key="section.key">
-        <div v-if="section.title" class="titles-section text-subtitle-2 text-medium-emphasis" :data-section-head="section.key">
+        <div v-if="section.title" class="titles-section text-subtitle-2 text-medium-emphasis" :data-section-head="section.key" :style="{ '--s': sectionRank(section.key) }">
           {{ section.title }}
         </div>
         <v-data-iterator :items="section.items" :items-per-page="-1">
           <template #default="{ items }">
             <v-row dense>
               <v-col
-                v-for="item in items"
+                v-for="(item, rank) in items"
                 :key="item.raw.id"
+                :style="{ '--s': sectionRank(section.key), '--i': Math.min(rank, 5) }"
                 cols="12"
                 :sm="column.cols ?? 6"
                 :md="column.cols ?? 6"
@@ -483,6 +486,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
                   :to="pickingFavorite ? undefined : { name: 'title-id', params: { id: item.raw.id } }"
                   @click="pickingFavorite && pickFavorite(item.raw.id, store.titleName(item.raw.name))"
                   @contextmenu="titleMenu.openAt($event, item.raw.id)"
+                  rounded="xl"
                   class="py-1 mb-1 titles-card"
                   :class="{ 'titles-card--picked': pickedId === item.raw.id }"
                 >
@@ -679,7 +683,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   user-select: none;
   touch-action: none;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .titles-rail--rtl {
@@ -701,8 +705,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   line-height: 1;
   color: rgba(var(--v-theme-on-surface), 0.45);
   transition:
-    color 0.15s,
-    transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+    color 150ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .titles-rail__letter:hover {
@@ -794,7 +797,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 
 /* A card's placeholder: a card's size and corners. */
 .titles-skeleton {
-  border-radius: 8px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
@@ -808,11 +811,11 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   height: 56px;
   padding: 0 16px;
   border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.25);
-  border-radius: 8px;
+  border-radius: 24px;
   background: transparent;
   color: rgba(var(--v-theme-on-surface), 0.7);
   cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Where a card's 40px icon sits, so the words line up with the names. */
@@ -833,7 +836,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   display: inline-flex;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s ease;
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .titles-card:hover .titles-card__fav,
@@ -861,8 +864,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 .titles-card__dot,
 .titles-card__switch {
   transition:
-    transform 0.18s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.18s ease;
+    transform 200ms cubic-bezier(0.2, 0, 0, 1), opacity 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .titles-card__dot {

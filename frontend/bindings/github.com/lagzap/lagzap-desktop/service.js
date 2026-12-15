@@ -1429,6 +1429,16 @@ export function SetClientSettings(settings) {
 }
 
 /**
+ * SetDNSLookupProtocol sets how DNS lookups travel to the resolver: auto (UDP,
+ * falling back to TCP), tcp or udp. Turning lookups off is SetRoutingSettings.
+ * @param {string} protocol
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetDNSLookupProtocol(protocol) {
+    return $Call.ByID(3980514876, protocol);
+}
+
+/**
  * SetDNSRelay sets the relay DNS lookups go through (Multi Internet page);
  * "" lets LagZap pick the best one.
  * @param {string} nodeID

@@ -142,7 +142,7 @@ function openDialog(event: MouseEvent) {
       opacity="0.55"
       scrollable
     >
-      <v-card rounded="lg">
+      <v-card rounded="xl">
         <v-card-title class="d-flex align-center justify-space-between py-3">
           <span class="text-subtitle-1">{{
             t("$vuetify.title.changelog.title")
@@ -195,7 +195,7 @@ function openDialog(event: MouseEvent) {
 
 <style scoped>
 .changelog-trigger {
-  transition: opacity 0.12s ease;
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .changelog-trigger--hidden {

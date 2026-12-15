@@ -142,17 +142,18 @@ function barColor(row: IfaceStatus): string {
 
 <template>
   <Teleport to="body">
+    <Transition name="lz-pop">
     <v-btn
       v-if="visible && minimized"
       class="iface-optimize-fab"
-      color="primary"
-      rounded="lg"
-      elevation="10"
+      color="on-surface"
+      variant="outlined"
+      rounded="xl"
       @click="minimized = false"
     >
       <v-progress-circular
         class="me-2"
-        color="white"
+        color="on-surface"
         size="18"
         width="2"
         :model-value="overall"
@@ -160,7 +161,9 @@ function barColor(row: IfaceStatus): string {
       />
       {{ title }}
     </v-btn>
+    </Transition>
 
+    <Transition name="lz-pop">
     <v-card
       v-if="visible && !minimized"
       class="iface-optimize-panel"
@@ -231,13 +234,14 @@ function barColor(row: IfaceStatus): string {
           <v-progress-linear
             :color="barColor(row)"
             height="6"
-            rounded
+            rounded="xl"
             :indeterminate="row.state === 'checking'"
             :model-value="row.state === 'unavailable' ? 100 : row.progress ?? 0"
           />
         </div>
       </v-card-text>
     </v-card>
+    </Transition>
   </Teleport>
 </template>
 
@@ -260,5 +264,6 @@ function barColor(row: IfaceStatus): string {
   bottom: 24px;
   z-index: 20000 !important;
   text-transform: none;
+  background-color: rgb(var(--v-theme-surface)) !important;
 }
 </style>

@@ -245,7 +245,7 @@ function pickBalance() {
       <v-list-item
         v-if="poolTooSmall"
         density="compact"
-        rounded="lg"
+        rounded="xl"
         class="px-2"
         to="/monitoring">
         <template #title>

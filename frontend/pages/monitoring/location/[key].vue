@@ -57,7 +57,7 @@ function routeLabel(r: { kind: string; via?: string[] | null }): string {
 }
 
 function transports(r: { udp: boolean; tcp: boolean }): string {
-  return [r.udp ? "UDP" : "", r.tcp ? "TCP" : ""].filter(Boolean).join(" · ");
+  return [r.udp ? "UDP" : "", r.tcp ? "TCP" : ""].filter(Boolean).join("   ");
 }
 </script>
 
@@ -301,7 +301,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
 .loc-card {
   min-width: 0;
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   padding: 14px 16px;
 }

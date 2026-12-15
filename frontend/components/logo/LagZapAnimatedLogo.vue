@@ -494,7 +494,7 @@ onUnmounted(() => {
 
 .logo-loader-fade-enter-active,
 .logo-loader-fade-leave-active {
-  transition: opacity 0.45s ease;
+  transition: opacity 450ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .logo-loader-fade-enter-from,
@@ -518,12 +518,12 @@ onUnmounted(() => {
 }
 
 .logo-progress__arc {
-  transition: stroke-dasharray 0.28s ease;
+  transition: stroke-dasharray 300ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .logo-progress__group,
 .logo-progress__track {
-  transition: opacity 0.34s ease;
+  transition: opacity 350ms cubic-bezier(0.2, 0, 0, 1);
   opacity: 1;
 }
 

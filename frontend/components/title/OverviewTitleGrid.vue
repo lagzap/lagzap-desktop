@@ -92,8 +92,8 @@ const sectionLabel = computed(() => {
   margin-inline: 2px;
   color: inherit;
   padding: 6px 4px;
-  border-radius: 10px;
-  transition: background-color 0.15s ease;
+  border-radius: 24px;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
   user-select: none;
 }
 
@@ -129,7 +129,7 @@ const sectionLabel = computed(() => {
   z-index: 1;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.12s ease;
+  transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
   background: rgb(var(--v-theme-surface));
   border-radius: 999px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
@@ -150,7 +150,7 @@ const sectionLabel = computed(() => {
 /* The card, as the cards below it on Home. */
 .overview-titles__card {
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
-  border-radius: 12px;
+  border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
   padding: 14px 8px 8px;
 }
