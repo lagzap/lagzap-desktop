@@ -7,7 +7,7 @@ import Ping from "~/components/network/Ping.vue";
 import FlagImg from "~/components/common/FlagImg.vue";
 
 /** A profile's picked server, city or country is gone from the server list:
- * says so, and offers the two fastest places and Automatic. */
+ * says so, and offers the fastest place, Automatic and the location picker. */
 const props = defineProps<{ profile: Profile; own?: boolean }>();
 
 const { t } = useLocale();
@@ -25,8 +25,17 @@ const suggestions = computed(() =>
     })
     .filter((c) => Number.isFinite(c.ms))
     .sort((a, b) => a.ms - b.ms)
-    .slice(0, 2),
+    .slice(0, 1),
 );
+
+const router = useRouter();
+const { request } = useTitleMenu();
+/** The title page's full location picker. */
+function otherLocation() {
+  const id = props.profile.title_id ?? "";
+  request(id, "location");
+  void router.push({ name: "title-id", params: { id } });
+}
 
 const busy = ref(false);
 async function use(city = "") {
@@ -70,6 +79,17 @@ async function use(city = "") {
         @click="use()"
       >
         {{ p("serverAutomatic") }}
+      </v-btn>
+      <v-btn
+        variant="text"
+        color="on-surface"
+        size="small"
+        class="text-none removed-btn"
+        prepend-icon="mdi-map-marker-outline"
+        :disabled="!store.appReady"
+        @click="otherLocation"
+      >
+        {{ p("serverOther") }}
       </v-btn>
     </div>
   </v-alert>

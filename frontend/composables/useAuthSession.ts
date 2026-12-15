@@ -43,7 +43,17 @@ export async function signOut(): Promise<void> {
   await handleAuthFailure();
 }
 
-export async function handleAuthFailure(): Promise<void> {
+export interface KickNotice {
+  reason: string;
+  by?: string;
+}
+
+export const useKickNotice = () => useState<KickNotice | null>("kick-notice", () => null);
+
+export async function handleAuthFailure(kick?: { reason?: string; by?: string }): Promise<void> {
+  if (kick?.reason) {
+    useKickNotice().value = { reason: kick.reason, by: kick.by };
+  }
   const store = useStore();
   await store.resetToPreStartup();
   await clearAuthSession();

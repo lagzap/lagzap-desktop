@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { ref } from "vue";
+import { useLocale } from "vuetify";
 
 definePageMeta({
   layout: "guest",
@@ -14,6 +15,15 @@ const { isAuthenticated } = useSanctumAuth();
 if (isAuthenticated.value) {
   router.push({ name: "start-service" });
 }
+
+const { t } = useLocale();
+const kick = useKickNotice();
+const kickOpen = computed({
+  get: () => kick.value != null,
+  set: (open) => {
+    if (!open) kick.value = null;
+  },
+});
 
 const registerConfirmDialog = ref(false);
 
@@ -70,6 +80,21 @@ function onRegister(type: AuthBy, entry: string) {
       />
     </v-slide-x-reverse-transition>
   </v-card>
+
+  <v-dialog v-model="kickOpen" max-width="500">
+    <v-card
+      :title="t('$vuetify.auth.kicked.title')"
+      :text="kick?.reason === 'replaced'
+        ? t('$vuetify.auth.kicked.replaced', kick?.by || t('$vuetify.auth.kicked.unknownDevice'))
+        : t('$vuetify.auth.kicked.removed')"
+    >
+      <template #actions>
+        <v-btn variant="tonal" block rounded="xl" size="large" @click="kickOpen = false">
+          {{ t('$vuetify.auth.kicked.ok') }}
+        </v-btn>
+      </template>
+    </v-card>
+  </v-dialog>
 
   <DialogRegisterConfirm
     v-model="registerConfirmDialog"

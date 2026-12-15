@@ -562,7 +562,11 @@ export const useStore = defineStore("index", () => {
     }),
   );
   // The token was refused (account deleted or token revoked): sign out.
-  Events.On("account-invalid", () => void nuxtApp.runWithContext(() => handleAuthFailure()));
+  Events.On("account-invalid", ({ data }) => {
+    const raw = (Array.isArray(data) && data.length === 1 ? data[0] : data) as { reason?: string; by?: string } | number;
+    const kick = typeof raw === "object" && raw ? raw : undefined;
+    void nuxtApp.runWithContext(() => handleAuthFailure(kick));
+  });
   Events.On("titles", ({ data }) => upsertTitles(asEntityList(data)));
   Events.On("title-delete", ({ data }) => deleteTitle(asEntityID(data)));
   Events.On("sync-state", ({ data }) => {

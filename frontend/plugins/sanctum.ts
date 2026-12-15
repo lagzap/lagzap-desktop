@@ -1,4 +1,4 @@
-import { clearAuthSession, redirectToAuth } from "~/composables/useAuthSession";
+import { clearAuthSession, redirectToAuth, useKickNotice } from "~/composables/useAuthSession";
 import { isAuthHttpStatus, isForceUpdateError } from "~/utils/httpError";
 
 export default defineNuxtPlugin((nuxtApp) => {
@@ -34,6 +34,10 @@ export default defineNuxtPlugin((nuxtApp) => {
       return;
     }
 
+    const kick = (response?._data as { details?: { reason?: string; by?: string } } | undefined)?.details;
+    if (status === 401 && kick?.reason) {
+      useKickNotice().value = { reason: kick.reason, by: kick.by };
+    }
     await clearAuthSession();
 
     const options = useSanctumConfig();

@@ -3,7 +3,7 @@ module github.com/lagzap/lagzap-desktop
 go 1.26.0
 
 require (
-	github.com/lagzap/lagzap v0.1.10-beta.46
+	github.com/lagzap/lagzap v0.1.10-beta.47
 	github.com/lagzap/zap v0.1.0-beta.28.0.20261214032642-ab54e94b1cbc
 	github.com/miekg/dns v1.1.67
 	github.com/wailsapp/wails/v3 v3.1.0

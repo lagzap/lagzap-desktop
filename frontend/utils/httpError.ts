@@ -163,6 +163,40 @@ export function isNetworkFailure(error: unknown): boolean {
   return getNetworkFailureKind(error) != null;
 }
 
+export interface LoginDevice {
+  id: string;
+  name: string;
+  last_seen_at: string;
+}
+
+export interface DeviceLimit {
+  required: number;
+  devices: LoginDevice[];
+}
+
+export interface KickDetails {
+  reason?: string;
+  by?: string;
+}
+
+/** The login was refused because the account is at its device limit. */
+export function getDeviceLimit(error: unknown): DeviceLimit | null {
+  if (getHttpStatus(error) !== 409 || getErrorCode(error) !== "device_limit") {
+    return null;
+  }
+  const details = errorPayload(error)?.details as Partial<DeviceLimit> | undefined;
+  if (!Array.isArray(details?.devices)) {
+    return null;
+  }
+  return { required: Math.max(1, details.required ?? 1), devices: details.devices };
+}
+
+/** Why a 401 signed this device out (replaced or removed by an admin). */
+export function getKickDetails(error: unknown): KickDetails | null {
+  const details = errorPayload(error)?.details as KickDetails | undefined;
+  return details?.reason ? details : null;
+}
+
 export function isAuthHttpStatus(status: number | null): status is 401 | 403 {
   return status === 401 || status === 403;
 }

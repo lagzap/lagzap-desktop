@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - A warning on the app's page, the sidebar and the location button when a server you picked was removed, with one-click suggestions for the fastest places or Automatic.
 - A tip offers to add a second route when it would lower your ping.
 - Load balancing asks before using an internet that has it turned off, and offers to turn it on.
+- Each account now has a device limit. Signing in on a new device when the limit is reached lets you choose which device to sign out.
+- A device that was signed out by another sign-in or removed from your account now shows why on the login page.
 
 ### Changed
 - The cloud service card shows only when you are offline.

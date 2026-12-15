@@ -7,7 +7,8 @@ import { useLocale } from "vuetify";
 
 const locale = useLocale();
 const { t } = locale
-const { login } = useSanctumAuth()
+const { limit, submit, replace } = useDeviceLogin()
+const replacing = ref(false)
 const emit = defineEmits(['back'])
 
 interface RegisterProps {
@@ -45,7 +46,7 @@ function startCooldown() {
 
 const onSubmit = handleSubmit(async (values) => {
   try {
-    await login({
+    await submit({
       type: props.type,
       phone: props.type == 'phone' ? parseInt(props.entry) : undefined,
       email: props.type == 'email' ? props.entry : undefined,
@@ -56,6 +57,17 @@ const onSubmit = handleSubmit(async (values) => {
     displayError(e, locale)
   }
 })
+
+async function onReplace(ids: string[]) {
+  replacing.value = true
+  try {
+    await replace(ids)
+  } catch (e) {
+    displayError(e, locale)
+  } finally {
+    replacing.value = false
+  }
+}
 
 async function requestOTP() {
   if (cooldown.value > 0) return // Prevent multiple requests during cooldown
@@ -164,5 +176,6 @@ onMounted(() => {
         {{ t('$vuetify.auth.login.loginButton') }}
       </v-btn>
     </v-card-actions>
+    <DialogDeviceLimit :limit="limit" :loading="replacing" @replace="onReplace" @cancel="limit = null" />
   </v-form>
 </template>

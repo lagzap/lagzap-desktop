@@ -1126,6 +1126,21 @@
             descriptionOtpPhone: 'Enter the code sent to your phone to continue:',
         },
 
+        deviceLimit: {
+            title: 'Account already in use',
+            single: 'Your account is signed in on {0}. Sign it out and use this device instead?',
+            pick: 'Your account is signed in on the maximum number of devices. Choose {0} to sign out and use this device instead.',
+            replace: 'Sign out and continue',
+            cancel: 'Cancel',
+        },
+        kicked: {
+            title: 'Signed out',
+            replaced: 'Another device ({0}) signed in to your account, so this one was signed out.',
+            removed: 'This device was removed from your account, so it was signed out.',
+            unknownDevice: 'unknown device',
+            ok: 'OK',
+        },
+
         registerDialog: {
             title: 'Let\'s create an account!',
             description: 'Looks like you are not registered on LagZap, are you willing to create an account?',
@@ -1396,6 +1411,7 @@
             serverRemovedShort: 'Server removed',
             serverUse: 'Use {0}',
             serverAutomatic: 'Automatic',
+            serverOther: 'Other location',
             routeFlow: 'Route flow',
             connections: 'Connections',
             pingUsage: 'Ping & usage',
