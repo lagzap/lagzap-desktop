@@ -569,6 +569,7 @@ export const useStore = defineStore("index", () => {
     const raw = (Array.isArray(data) && data.length === 1 ? data[0] : data) as {
       step?: string;
       error?: string;
+      try?: number;
       retrying?: boolean;
       failed?: boolean;
       done?: boolean;
@@ -578,6 +579,8 @@ export const useStore = defineStore("index", () => {
       syncProblem.value = null;
       return;
     }
+    // The first 3 failed tries retry quietly; the 4th on is shown.
+    if (raw.retrying && (raw.try ?? 0) <= 3) return;
     if (raw.retrying || raw.failed) {
       syncProblem.value = { step: raw.step ?? "", error: raw.error ?? "", failed: !!raw.failed };
       // Still starting: the splash keeps loading and says why.
@@ -1244,16 +1247,8 @@ export const useStore = defineStore("index", () => {
     startupCanceled.value = false;
   };
 
-  const resetToPreStartup = async () => {
-    startupCanceled.value = false;
-    connecting.value = false;
-    error.value = false;
-    appReady.value = false;
-    optimizeProgress.value = null;
-    optimizeMinimized.value = true;
-    initializingApp.value = false;
-    startupOptimizeDone.value = false;
-
+  /** Stops everything a start brought up, leaving the bootstrap proxy. */
+  const stopEverything = async () => {
     try {
       await CancelConnect();
     } catch {
@@ -1289,12 +1284,29 @@ export const useStore = defineStore("index", () => {
     } catch (e) {
       console.error("failed to restore bootstrap local proxy", e);
     }
+  };
+
+  const resetToPreStartup = async () => {
+    startupCanceled.value = false;
+    connecting.value = false;
+    error.value = false;
+    appReady.value = false;
+    optimizeProgress.value = null;
+    optimizeMinimized.value = true;
+    initializingApp.value = false;
+    startupOptimizeDone.value = false;
+
+    await stopEverything();
 
     loading.value = false;
     statusMessage.value = locale.t("$vuetify.service.initializing");
     await check();
   };
 
+  /** Cancel halts the start: the flag stops the steps still to run, and the
+   * start tears down what it brought up once the step in flight ends
+   * (stopEverything). Nothing in flight is killed: a sign-in call cut off
+   * mid-way can burn the saved login. */
   const cancelStartup = async () => {
     startupCanceled.value = true;
     await CancelConnect();
@@ -1717,6 +1729,7 @@ export const useStore = defineStore("index", () => {
     check,
     connect,
     cancelStartup,
+    stopEverything,
     resetStartupCancel,
     resetToPreStartup,
     disconnect,

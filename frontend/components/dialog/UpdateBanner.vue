@@ -8,12 +8,14 @@ import { releaseNotesHtml } from "~/utils/releaseNotes";
  * notes, in the main window (there is no separate update window). It can be
  * minimized to a small button, or put off with Later for this version. */
 const { t } = useLocale();
-const { status, progress, working, ready, restarting, restartError, dismissedVersion, restart } = useUpdater();
+const { status, progress, working, ready, restarting, restartError, dismissedVersion, startupUpdate, restart } = useUpdater();
 
 const version = computed(() => status.value?.version ?? "");
 const shownVersion = computed(() => `\u2066${version.value}\u2069`);
 const notesHtml = computed(() => releaseNotesHtml(status.value?.notes));
-const active = computed(() => (working.value || ready.value) && dismissedVersion.value !== version.value);
+const active = computed(
+  () => (working.value || ready.value) && dismissedVersion.value !== version.value && !startupUpdate.value,
+);
 const minimized = ref(false);
 const notesOpen = ref(false);
 const percent = computed(() => Math.round(progress.value ?? 0));

@@ -193,6 +193,7 @@
         notesTitle: "What's new in {0}",
         noNotes: 'Improvements and bug fixes.',
         close: 'Close',
+        restarting: 'Restarting to apply the update…',
     },
     recruit: {
         title: 'Recruit a Friend',

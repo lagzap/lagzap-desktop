@@ -4,6 +4,7 @@ import { useLocale } from "vuetify";
 import { GetCoreVersion, GetVersion } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import { useStartup } from "~/composables/useStartup";
 import { signOut } from "~/composables/useAuthSession";
+import { useUpdater } from "~/composables/useUpdater";
 
 const router = useRouter();
 const route = useRoute();
@@ -14,6 +15,11 @@ const { t } = locale;
 const isPreview = computed(
   () => route.query.preview === "1" || route.query.preview === "true"
 );
+/** An update found at start: its download shows here, then LagZap restarts. */
+const { startupUpdate, status: updateStatus, progress: updateProgress, restarting: updateRestarting } = useUpdater();
+const updateVersion = computed(() => `\u2066${updateStatus.value?.version ?? ""}\u2069`);
+const updateDownloading = computed(() => updateStatus.value?.state === "downloading");
+
 /** The analysis finished: the app opens next, so it already reads as ready. */
 const optimizeComplete = computed(() => store.optimizeProgress?.is_complete === true);
 
@@ -40,7 +46,7 @@ const logoLoading = computed(
     !store.appReady &&
     !store.startupOptimizeDone &&
     !store.error &&
-    !store.startupCanceled
+    (!store.startupCanceled || startupUpdate.value)
 );
 
 const optimizeRealPct = computed(() => {
@@ -119,12 +125,13 @@ const showCancelStartup = computed(
     !store.error &&
     !showStartupOptimize.value &&
     !showStartupReady.value &&
+    !startupUpdate.value &&
     !redirecting.value,
 );
 
 /** The status line changes with a fade through: the old one out, then the new one in. */
 const statusKey = computed(() =>
-  cachedLoading.value ? "cached" : showStartupOptimize.value ? "optimize" : showStartupReady.value ? "ready" : "other",
+  startupUpdate.value ? "update" : cachedLoading.value ? "cached" : showStartupOptimize.value ? "optimize" : showStartupReady.value ? "ready" : "other",
 );
 
 async function handleCancelStartup() {
@@ -142,8 +149,24 @@ async function handleCancelStartup() {
 
       <Transition name="lz-fade" mode="out-in">
       <div :key="statusKey">
+      <!-- An update found at start: downloads here, then restarts to apply it. -->
+      <template v-if="startupUpdate">
+        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+          {{ updateRestarting || updateStatus?.state === "ready"
+            ? t("$vuetify.updater.restarting")
+            : t("$vuetify.updater.downloading", updateVersion) }}
+        </v-card-subtitle>
+        <v-progress-linear
+          color="primary"
+          :model-value="updateProgress ?? 0"
+          :indeterminate="!updateDownloading || updateProgress === null"
+          rounded
+          height="4"
+          class="mt-2"
+        />
+      </template>
       <!-- A start from saved data: one loading line, then the app. -->
-      <template v-if="cachedLoading">
+      <template v-else-if="cachedLoading">
         <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
           {{ t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>

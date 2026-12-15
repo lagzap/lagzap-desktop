@@ -21,6 +21,7 @@ import { getHttpStatus, isAuthError, isForceUpdateError, getNetworkFailureKind }
 import { getToken } from "~/utils/indexedDB";
 import { handleAuthFailure } from "~/composables/useAuthSession";
 import { getErrorMessage } from "~/composables/alert";
+import { useUpdater } from "~/composables/useUpdater";
 
 // App startup: driver check, ReloadService, sign-in, sync, route analysis
 // and capture. A start with saved data under a day old (sealed by the core
@@ -72,6 +73,7 @@ export function useStartup() {
   }
   const { router, store, locale, settings, sanctum } = ctx;
   const { t } = locale;
+  const { startupUpdate } = useUpdater();
   const { init, refreshIdentity, isAuthenticated, user } = sanctum;
   if (!identityWatched) {
     identityWatched = true;
@@ -125,6 +127,7 @@ export function useStartup() {
   /** The first start of this run: straight into the app from fresh saved
    * data of the same sign-in, else the start screen as before. */
   async function launch() {
+    if (startupUpdate.value) return;
     if (launched) {
       await start();
       return;
@@ -166,6 +169,10 @@ export function useStartup() {
       if (user.value.log_level) await SetLogLevel(user.value.log_level);
       await store.hydrateRuntimeData();
       await store.updateInterfaces();
+      if (store.startupCanceled) {
+        await store.stopEverything();
+        return true;
+      }
       if (settings.value.activeOnStart !== false) {
         try {
           await SetVirtualAdapter(settings.value.virtualAdapter === true);
@@ -240,6 +247,7 @@ export function useStartup() {
   }
 
   async function start() {
+    if (startupUpdate.value) return;
     const isDriverInstalled = await IsDriverInstalled();
     if (!isDriverInstalled) {
       store.backgroundStart = false;
@@ -259,6 +267,8 @@ export function useStartup() {
       store.statusMessage = t("$vuetify.startService.connecting");
       await ReloadService();
       if (store.startupCanceled) {
+        // Canceled while the service was loading: it came up after the cancel.
+        await store.stopEverything();
         return;
       }
       await waitForLocalProxy();
@@ -275,10 +285,12 @@ export function useStartup() {
         await refreshIdentity();
       }
       if (store.startupCanceled) {
+        await store.stopEverything();
         return;
       }
     } catch (e) {
       if (store.startupCanceled) {
+        await store.stopEverything();
         return;
       }
       if (isForceUpdateError(e)) {
@@ -318,6 +330,7 @@ export function useStartup() {
 
   async function initApp() {
     if (store.startupCanceled) {
+      await store.stopEverything();
       store.loading = false;
       return;
     }
@@ -325,6 +338,7 @@ export function useStartup() {
       await init();
     } catch (e) {
       if (store.startupCanceled) {
+        await store.stopEverything();
         return;
       }
       if (isForceUpdateError(e)) {
@@ -347,6 +361,7 @@ export function useStartup() {
       }
     }
     if (store.startupCanceled || redirecting.value) {
+      if (store.startupCanceled) await store.stopEverything();
       store.loading = false;
       return;
     }
@@ -359,6 +374,7 @@ export function useStartup() {
     } catch (e) {
       // A failed start stays on the start screen with Retry; it never opens the app.
       if (store.startupCanceled) {
+        await store.stopEverything();
         return;
       }
       console.error("startup failed:", e);
@@ -368,6 +384,7 @@ export function useStartup() {
       return;
     }
     if (store.startupCanceled) {
+      await store.stopEverything();
       store.loading = false;
       return;
     }

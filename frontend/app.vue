@@ -65,6 +65,19 @@ watch(
   { immediate: true },
 );
 
+// An update found while the app starts takes the start over: it is canceled
+// and the splash shows the download (start-service page).
+const { startupUpdate } = useUpdater();
+watch(
+  startupUpdate,
+  async (on) => {
+    if (!on || isOverlayWindow.value) return;
+    await store.cancelStartup();
+    if (!route.path.startsWith("/start-service")) await router.replace({ name: "start-service" });
+  },
+  { immediate: true },
+);
+
 onMounted(async () => {
   if (!isOverlayWindow.value) listenAppClosing();
   // Before any await: it reads Nuxt composables from this component.
