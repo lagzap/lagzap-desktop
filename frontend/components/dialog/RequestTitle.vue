@@ -354,290 +354,282 @@ function choose(help: boolean) {
 <template>
   <v-dialog
     v-model="dialog"
-    class="request-title-dialog"
     max-width="560"
     :persistent="isDirty || submitting || recording || step === 'sending'"
   >
-    <v-card>
-      <v-card-title class="pb-0">
-        {{ t("$vuetify.tickets.requestTitleDialog") }}
-      </v-card-title>
-      <v-card-subtitle
-        v-if="step !== 'choose' && step !== 'name'"
-        class="pt-1"
-      >
-        {{ t("$vuetify.tickets.requestStepOf", stepNumber, 3) }}
-      </v-card-subtitle>
-
+    <v-card
+      :title="t('$vuetify.tickets.requestTitleDialog')"
+      :subtitle="
+        step !== 'choose' && step !== 'name'
+          ? t('$vuetify.tickets.requestStepOf', stepNumber, 3)
+          : undefined
+      "
+    >
       <v-card-text>
-        <template v-if="step === 'choose'">
-          <p class="text-body-2 text-medium-emphasis mb-4">
-            {{ t("$vuetify.tickets.requestTitleHint") }}
-          </p>
-          <v-card
-            variant="tonal"
-            class="mb-3"
-            @click="choose(false)"
-          >
-            <v-card-item prepend-icon="mdi-send-outline">
-              <v-card-title>
-                {{ t("$vuetify.tickets.requestNameOnlyTitle") }}
-              </v-card-title>
-              <v-card-subtitle class="text-wrap">
-                {{ t("$vuetify.tickets.requestNameOnlyText") }}
-              </v-card-subtitle>
-            </v-card-item>
-          </v-card>
-          <v-card
-            variant="tonal"
-            @click="choose(true)">
-            <v-card-item prepend-icon="mdi-radar">
-              <v-card-title class="d-flex align-center ga-2">
-                {{ t("$vuetify.tickets.requestHelpTitle") }}
-                <v-chip
-                  size="x-small"
-                  variant="tonal">
-                  {{ t("$vuetify.tickets.requestRecommended") }}
-                </v-chip>
-              </v-card-title>
-              <v-card-subtitle class="text-wrap">
-                {{ t("$vuetify.tickets.requestHelpText") }}
-              </v-card-subtitle>
-            </v-card-item>
-          </v-card>
-        </template>
-
-        <v-form
-          v-else-if="step === 'name'"
-          ref="form"
-          @submit.prevent="nextFromName"
-        >
-          <v-text-field
-            v-model="titleName"
-            :label="t('$vuetify.tickets.requestTitleName')"
-            :rules="[rules.required, rules.subjectMax]"
-            variant="outlined"
-            density="comfortable"
-            hide-details="auto"
-            class="mb-3"
-            maxlength="120"
-            counter
-          />
-          <v-textarea
-            v-if="!helping"
-            v-model="body"
-            :label="t('$vuetify.tickets.requestTitleDetails')"
-            variant="outlined"
-            density="comfortable"
-            hide-details="auto"
-            rows="3"
-            auto-grow
-            :hint="t('$vuetify.tickets.requestTitleDetailsHint')"
-            persistent-hint
-          />
-        </v-form>
-
-        <template v-else-if="step === 'pick'">
-          <p class="text-body-2 text-medium-emphasis mb-3">
-            {{ t("$vuetify.tickets.requestPickHint") }}
-          </p>
-          <div class="d-flex ga-2 mb-3">
-            <v-btn
-              variant="tonal"
-              prepend-icon="mdi-folder-open-outline"
-              @click="browse(true)"
+        <v-window
+          v-model="step"
+          :touch="false">
+          <v-window-item value="choose">
+            <p class="text-body-2 text-medium-emphasis mb-4">
+              {{ t("$vuetify.tickets.requestTitleHint") }}
+            </p>
+            <v-card
+              variant="text"
+              prepend-icon="mdi-send-outline"
+              :title="t('$vuetify.tickets.requestNameOnlyTitle')"
+              :subtitle="t('$vuetify.tickets.requestNameOnlyText')"
+              @click="choose(false)"
+            />
+            <v-card
+              variant="text"
+              prepend-icon="mdi-radar"
+              @click="choose(true)"
             >
-              {{ t("$vuetify.tickets.requestChooseFolder") }}
-            </v-btn>
-            <v-btn
-              variant="tonal"
-              prepend-icon="mdi-application-outline"
-              @click="browse(false)"
+              <template #title>
+                <span class="d-flex align-center ga-2">
+                  {{ t("$vuetify.tickets.requestHelpTitle") }}
+                  <v-chip
+                    size="x-small"
+                    variant="tonal"
+                  >
+                    {{ t("$vuetify.tickets.requestRecommended") }}
+                  </v-chip>
+                </span>
+              </template>
+              <template #subtitle>
+                <span class="text-wrap">
+                  {{ t("$vuetify.tickets.requestHelpText") }}
+                </span>
+              </template>
+            </v-card>
+          </v-window-item>
+          <v-window-item value="name">
+            <v-form
+              ref="form"
+              @submit.prevent="nextFromName"
             >
-              {{ t("$vuetify.tickets.requestChooseExe") }}
-            </v-btn>
-          </div>
-          <v-sheet
-            v-if="path"
-            rounded
-            class="pa-3 text-body-2"
-            color="surface-variant">
-            <div
-              class="text-break"
-              dir="ltr">
-              {{ path }}
-            </div>
-          </v-sheet>
-          <div class="mt-4">
-            <div class="text-body-2 mb-2">
-              {{ t("$vuetify.tickets.requestTrouble") }}
-            </div>
-            <v-btn-toggle
-              v-model="trouble"
-              mandatory
-              density="comfortable"
-              variant="tonal"
-              divided>
-              <v-btn :value="false">
-                {{ t("$vuetify.tickets.requestNo") }}
-              </v-btn>
-              <v-btn :value="true">
-                {{ t("$vuetify.tickets.requestYes") }}
-              </v-btn>
-            </v-btn-toggle>
-            <template v-if="trouble">
-              <p class="text-body-2 text-medium-emphasis mt-3 mb-2">
-                {{ t("$vuetify.tickets.requestTroubleHint") }}
-              </p>
-              <v-select
-                v-model="relayId"
-                :items="relays"
-                item-title="city"
-                item-value="id"
-                :label="t('$vuetify.tickets.requestPickRelay')"
+              <v-text-field
+                v-model="titleName"
+                :label="t('$vuetify.tickets.requestTitleName')"
+                :rules="[rules.required, rules.subjectMax]"
                 variant="outlined"
                 density="comfortable"
-                hide-details
-                :no-data-text="t('$vuetify.tickets.requestNoRelays')"
+                hide-details="auto"
+                class="mb-3"
+                maxlength="120"
+                counter
+              />
+              <v-textarea
+                v-if="!helping"
+                v-model="body"
+                :label="t('$vuetify.tickets.requestTitleDetails')"
+                variant="outlined"
+                density="comfortable"
+                hide-details="auto"
+                rows="3"
+                auto-grow
+                :hint="t('$vuetify.tickets.requestTitleDetailsHint')"
+                persistent-hint
+              />
+            </v-form>
+          </v-window-item>
+          <v-window-item value="pick">
+            <p class="text-body-2 text-medium-emphasis mb-3">
+              {{ t("$vuetify.tickets.requestPickHint") }}
+            </p>
+            <div class="d-flex ga-2 mb-3">
+              <v-btn
+                variant="tonal"
+                prepend-icon="mdi-folder-open-outline"
+                @click="browse(true)"
               >
-                <template #item="{ props: itemProps, item }">
-                  <v-list-item
-                    v-bind="itemProps"
-                    :title="item.raw.city">
-                    <template #prepend>
-                      <FlagImg
-                        :country="item.raw.country"
-                        :height="16"
-                        class="me-3"
-                      />
-                    </template>
-                  </v-list-item>
-                </template>
-                <template #selection="{ item }">
-                  <FlagImg
-                    :country="item.raw.country"
-                    :height="16"
-                    class="me-3"
-                  />
-                  {{ item.raw.city }}
-                </template>
-              </v-select>
-            </template>
-          </div>
-        </template>
-
-        <template v-else-if="step === 'record'">
-          <v-sheet
-            rounded
-            class="d-flex align-center ga-4 pa-4 mb-3"
-            color="surface-variant">
-            <v-progress-circular
-              v-if="status === 'Waiting'"
-              indeterminate
-              size="28"
-              width="3" />
-            <v-icon
-              v-else
-              size="28"
-              :icon="status === 'InMatch' ? 'mdi-gamepad-variant-outline' : 'mdi-access-point'" />
-            <div>
-              <div class="text-subtitle-1">
-                {{ t(`$vuetify.tickets.request${status}`) }}
-              </div>
-              <div class="text-body-2 text-medium-emphasis">
-                {{ t(`$vuetify.tickets.request${status}Hint`) }}
-              </div>
+                {{ t("$vuetify.tickets.requestChooseFolder") }}
+              </v-btn>
+              <v-btn
+                variant="tonal"
+                prepend-icon="mdi-application-outline"
+                @click="browse(false)"
+              >
+                {{ t("$vuetify.tickets.requestChooseExe") }}
+              </v-btn>
             </div>
-          </v-sheet>
-          <div class="d-flex ga-2">
-            <v-chip
-              variant="tonal"
-              label>
-              {{ live?.servers ?? 0 }} {{ t("$vuetify.tickets.requestServers") }}
-            </v-chip>
-            <v-chip
-              variant="tonal"
-              label>
-              {{ formatDuration(live?.duration_ms ?? 0) }}
-            </v-chip>
-          </div>
-          <p
-            v-if="nothingYet"
-            class="text-body-2 mt-3">
-            {{ t("$vuetify.tickets.requestNothingYet") }}
-          </p>
-        </template>
-
-        <template v-else-if="step === 'sending'">
-          <v-progress-linear
-            :model-value="sendProgress"
-            :indeterminate="submitting"
-            rounded
-            class="mb-3"
-          />
-          <v-list
-            density="compact"
-            class="pa-0 mb-2">
-            <v-list-item
-              :prepend-icon="stageIcon('request')"
-              :title="t('$vuetify.tickets.requestStageRequest')"
+            <v-sheet
+              v-if="path"
+              rounded
+              class="pa-3 text-body-2"
+              color="surface-variant">
+              <div
+                class="text-break"
+                dir="ltr">
+                {{ path }}
+              </div>
+            </v-sheet>
+            <div class="mt-4">
+              <div class="text-body-2 mb-2">
+                {{ t("$vuetify.tickets.requestTrouble") }}
+              </div>
+              <v-btn-toggle
+                v-model="trouble"
+                mandatory
+                variant="tonal"
+                divided>
+                <v-btn :value="false">
+                  {{ t("$vuetify.tickets.requestNo") }}
+                </v-btn>
+                <v-btn :value="true">
+                  {{ t("$vuetify.tickets.requestYes") }}
+                </v-btn>
+              </v-btn-toggle>
+              <template v-if="trouble">
+                <p class="text-body-2 text-medium-emphasis mt-3 mb-2">
+                  {{ t("$vuetify.tickets.requestTroubleHint") }}
+                </p>
+                <v-select
+                  v-model="relayId"
+                  :items="relays"
+                  item-title="city"
+                  item-value="id"
+                  :label="t('$vuetify.tickets.requestPickRelay')"
+                  variant="outlined"
+                  hide-details
+                  :no-data-text="t('$vuetify.tickets.requestNoRelays')"
+                >
+                  <template #item="{ props: itemProps, item }">
+                    <v-list-item
+                      v-bind="itemProps"
+                      :title="item.raw.city">
+                      <template #prepend>
+                        <FlagImg
+                          :country="item.raw.country"
+                          :height="16"
+                          class="me-3"
+                        />
+                      </template>
+                    </v-list-item>
+                  </template>
+                  <template #selection="{ item }">
+                    <FlagImg
+                      :country="item.raw.country"
+                      :height="16"
+                      class="me-3"
+                    />
+                    {{ item.raw.city }}
+                  </template>
+                </v-select>
+              </template>
+            </div>
+          </v-window-item>
+          <v-window-item value="record">
+            <v-sheet
+              rounded
+              class="d-flex align-center ga-4 pa-4 mb-3"
+              color="surface-variant">
+              <v-progress-circular
+                v-if="status === 'Waiting'"
+                indeterminate
+                size="28"
+                width="3" />
+              <v-icon
+                v-else
+                size="28"
+                :icon="status === 'InMatch' ? 'mdi-gamepad-variant-outline' : 'mdi-access-point'" />
+              <div>
+                <div class="text-subtitle-1">
+                  {{ t(`$vuetify.tickets.request${status}`) }}
+                </div>
+                <div class="text-body-2 text-medium-emphasis">
+                  {{ t(`$vuetify.tickets.request${status}Hint`) }}
+                </div>
+              </div>
+            </v-sheet>
+            <div class="d-flex ga-2">
+              <v-chip
+                variant="tonal"
+                label>
+                {{ live?.servers ?? 0 }} {{ t("$vuetify.tickets.requestServers") }}
+              </v-chip>
+              <v-chip
+                variant="tonal"
+                label>
+                {{ formatDuration(live?.duration_ms ?? 0) }}
+              </v-chip>
+            </div>
+            <p
+              v-if="nothingYet"
+              class="text-body-2 mt-3">
+              {{ t("$vuetify.tickets.requestNothingYet") }}
+            </p>
+          </v-window-item>
+          <v-window-item value="review">
+            <p class="text-body-2 text-medium-emphasis mb-3">
+              {{ t("$vuetify.tickets.requestReviewText") }}
+            </p>
+            <div class="d-flex ga-2 mb-3">
+              <v-chip
+                variant="tonal"
+                label>
+                {{ formatDuration(report?.duration_ms ?? 0) }}
+                {{ t("$vuetify.tickets.requestRecorded") }}
+              </v-chip>
+              <v-chip
+                variant="tonal"
+                label>
+                {{
+                  report?.match_detected
+                    ? t("$vuetify.tickets.requestMatchYes")
+                    : t("$vuetify.tickets.requestMatchNo")
+                }}
+              </v-chip>
+            </div>
+            <v-list
+              density="compact"
+              class="pa-0">
+              <v-list-item
+                prepend-icon="mdi-check"
+                :title="t('$vuetify.tickets.requestPrivacyChat')"
+              />
+              <v-list-item
+                prepend-icon="mdi-check"
+                :title="t('$vuetify.tickets.requestPrivacyIp')"
+              />
+            </v-list>
+          </v-window-item>
+          <v-window-item value="sending">
+            <v-progress-linear
+              :model-value="sendProgress"
+              :indeterminate="submitting"
+              rounded
+              class="mb-3"
             />
-            <v-list-item
-              :prepend-icon="stageIcon('recording')"
-              :title="t('$vuetify.tickets.requestStageRecording')"
-            />
-          </v-list>
-          <p
-            v-if="sendStage === 'done'"
-            class="text-body-2">
-            {{ t("$vuetify.tickets.requestSentDone", recordId) }}
-          </p>
-          <p
-            v-else-if="sendStage === 'failed'"
-            class="text-body-2">
-            {{ sendError }}
-          </p>
-          <p
-            v-if="sendStage === 'failed' && sendDetail"
-            class="text-caption text-medium-emphasis mt-2 text-break">
-            {{ t("$vuetify.tickets.requestReason") }}: {{ sendDetail }}
-          </p>
-        </template>
-
-        <template v-else-if="step === 'review'">
-          <p class="text-body-2 text-medium-emphasis mb-3">
-            {{ t("$vuetify.tickets.requestReviewText") }}
-          </p>
-          <div class="d-flex ga-2 mb-3">
-            <v-chip
-              variant="tonal"
-              label>
-              {{ formatDuration(report?.duration_ms ?? 0) }}
-              {{ t("$vuetify.tickets.requestRecorded") }}
-            </v-chip>
-            <v-chip
-              variant="tonal"
-              label>
-              {{
-                report?.match_detected
-                  ? t("$vuetify.tickets.requestMatchYes")
-                  : t("$vuetify.tickets.requestMatchNo")
-              }}
-            </v-chip>
-          </div>
-          <v-list
-            density="compact"
-            class="pa-0">
-            <v-list-item
-              prepend-icon="mdi-check"
-              :title="t('$vuetify.tickets.requestPrivacyChat')"
-            />
-            <v-list-item
-              prepend-icon="mdi-check"
-              :title="t('$vuetify.tickets.requestPrivacyIp')"
-            />
-          </v-list>
-        </template>
+            <v-list
+              density="compact"
+              class="pa-0 mb-2">
+              <v-list-item
+                :prepend-icon="stageIcon('request')"
+                :title="t('$vuetify.tickets.requestStageRequest')"
+              />
+              <v-list-item
+                :prepend-icon="stageIcon('recording')"
+                :title="t('$vuetify.tickets.requestStageRecording')"
+              />
+            </v-list>
+            <p
+              v-if="sendStage === 'done'"
+              class="text-body-2">
+              {{ t("$vuetify.tickets.requestSentDone", recordId) }}
+            </p>
+            <p
+              v-else-if="sendStage === 'failed'"
+              class="text-body-2">
+              {{ sendError }}
+            </p>
+            <p
+              v-if="sendStage === 'failed' && sendDetail"
+              class="text-caption text-medium-emphasis mt-2 text-break">
+              {{ t("$vuetify.tickets.requestReason") }}: {{ sendDetail }}
+            </p>
+          </v-window-item>
+        </v-window>
       </v-card-text>
 
       <v-card-actions>
@@ -730,9 +722,3 @@ function choose(help: boolean) {
     </v-card>
   </v-dialog>
 </template>
-
-<style>
-.request-title-dialog > .v-overlay__scrim {
-  top: 48px;
-}
-</style>

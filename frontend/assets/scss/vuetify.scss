@@ -67,6 +67,10 @@ button,
   --wails-draggable: none !important;
 }
 
+.v-overlay__scrim {
+  --wails-draggable: drag;
+}
+
 .v-app-bar.v-toolbar {
   --wails-draggable: drag;
   backdrop-filter: blur(8px);

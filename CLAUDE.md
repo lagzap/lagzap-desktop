@@ -20,3 +20,21 @@
   Write it for users, in plain words; no internal names.
 - Before committing, show the changelog entries and ask the person committing
   to review them. Commit only after they confirm.
+
+## Frontend design
+
+- The frontend is based on Material Design 3 (Vuetify `md3` blueprint). Every new
+  or changed component, dialog or popup follows Material for motion, sizing,
+  spacing, shape and transitions.
+- Moving between steps, pages or panes animates (shared axis, forward and back;
+  `v-window` does it), never an instant swap. Honour `prefers-reduced-motion`.
+- Motion: 200 to 300 ms with emphasized easing `cubic-bezier(0.2, 0, 0, 1)`.
+  Height changes animate too.
+- Sizing: 4dp grid. Dialogs: 24 padding, headline-small title, 16 gap to the
+  content, 24 above the actions, 8 between action buttons, 280 to 560 wide.
+  Buttons 40 high, text fields 56 (default density), touch targets 48.
+- Get Material sizing and motion from the Vuetify md3 components and their
+  defaults. Don't write custom CSS to re-size or re-space them.
+- Use the Vuetify 3 API: `title`, `subtitle` and `prepend-icon` props on
+  `v-card` and `v-list-item`, or the `#title` and `#subtitle` slots for custom
+  content. Never nest `v-card-title`, `v-card-subtitle` or `v-card-item` for them.
