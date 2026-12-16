@@ -2025,6 +2025,13 @@ export class DraftCapture {
              */
             this["node_id"] = "";
         }
+        if (!("high_traffic" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["high_traffic"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -6948,6 +6955,185 @@ export class TeamResult {
     }
 }
 
+export class TitleCaptureReport {
+    /**
+     * Creates a new TitleCaptureReport instance.
+     * @param {Partial<TitleCaptureReport>} [$$source = {}] - The source object to create the TitleCaptureReport.
+     */
+    constructor($$source = {}) {
+        if (!("recording" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["recording"] = false;
+        }
+        if (!("via_relay" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["via_relay"] = false;
+        }
+        if (!("exe_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["exe_name"] = "";
+        }
+        if (!("duration_ms" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["duration_ms"] = 0;
+        }
+        if (!("match_detected" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["match_detected"] = false;
+        }
+        if (!("servers" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["servers"] = 0;
+        }
+        if (!("ports" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["ports"] = 0;
+        }
+        if (!("rows" in $$source)) {
+            /**
+             * @member
+             * @type {TitleCaptureRow[]}
+             */
+            this["rows"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TitleCaptureReport instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TitleCaptureReport}
+     */
+    static createFrom($$source = {}) {
+        const $$createField7_0 = $$createType126;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("rows" in $$parsedSource) {
+            $$parsedSource["rows"] = $$createField7_0($$parsedSource["rows"]);
+        }
+        return new TitleCaptureReport(/** @type {Partial<TitleCaptureReport>} */($$parsedSource));
+    }
+}
+
+export class TitleCaptureRow {
+    /**
+     * Creates a new TitleCaptureRow instance.
+     * @param {Partial<TitleCaptureRow>} [$$source = {}] - The source object to create the TitleCaptureRow.
+     */
+    constructor($$source = {}) {
+        if (!("remote_ip" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["remote_ip"] = "";
+        }
+        if (!("domain" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["domain"] = "";
+        }
+        if (!("port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["port"] = 0;
+        }
+        if (!("network" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["network"] = "";
+        }
+        if (!("sniffed" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["sniffed"] = "";
+        }
+        if (!("process" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["process"] = "";
+        }
+        if (!("country_code" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["country_code"] = "";
+        }
+        if (!("start_ms" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["start_ms"] = 0;
+        }
+        if (!("duration_ms" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["duration_ms"] = 0;
+        }
+        if (!("upload_bytes" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["upload_bytes"] = 0;
+        }
+        if (!("download_bytes" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["download_bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TitleCaptureRow instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TitleCaptureRow}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TitleCaptureRow(/** @type {Partial<TitleCaptureRow>} */($$parsedSource));
+    }
+}
+
 /**
  * TrafficConnection is one connection of a program on this PC, routed by
  * LagZap or not, for Admin Tools' All Traffic page. It is one local port;
@@ -7516,3 +7702,5 @@ const $$createType121 = Team.createFrom;
 const $$createType122 = $Create.Nullable($$createType121);
 const $$createType123 = TeamInvite.createFrom;
 const $$createType124 = $Create.Array($$createType123);
+const $$createType125 = TitleCaptureRow.createFrom;
+const $$createType126 = $Create.Array($$createType125);

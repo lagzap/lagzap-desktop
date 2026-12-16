@@ -13,10 +13,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Load balancing asks before using an internet that has it turned off, and offers to turn it on.
 - Each account now has a device limit. Signing in on a new device when the limit is reached lets you choose which device to sign out.
 - A device that was signed out by another sign-in or removed from your account now shows why on the login page.
+- Request a title now lets you help add a game: pick its folder or .exe, play a match while LagZap records which servers it uses, and send that with your request. If you can't connect, you can pick a server to get in.
 
 ### Changed
 - The cloud service card shows only when you are offline.
 - A profile's options menu opens as soon as you hover it, and right-click no longer opens it.
+- The details field when requesting a title is now optional.
 
 ### Fixed
 - Load balancing can be selected again for apps that set their own internet.

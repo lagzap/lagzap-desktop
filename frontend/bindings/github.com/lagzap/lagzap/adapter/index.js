@@ -102,6 +102,8 @@ export {
     TeamPerson,
     TeamPlan,
     TeamResult,
+    TitleCaptureReport,
+    TitleCaptureRow,
     TrafficConnection,
     TrafficTakeover,
     TransportWarning,

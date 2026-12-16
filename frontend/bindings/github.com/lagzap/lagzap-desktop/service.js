@@ -1345,6 +1345,17 @@ export function SelectProfileWireGuard(profileID, configID) {
 }
 
 /**
+ * @param {string} ticketID
+ * @param {string} titleName
+ * @param {string} reportUUID
+ * @param {adapter$0.TitleCaptureReport} report
+ * @returns {$CancellablePromise<number>}
+ */
+export function SendTitleCapture(ticketID, titleName, reportUUID, report) {
+    return $Call.ByID(430261951, ticketID, titleName, reportUUID, report);
+}
+
+/**
  * @param {string} token
  * @returns {$CancellablePromise<void>}
  */
@@ -1755,6 +1766,15 @@ export function StartProxy() {
 }
 
 /**
+ * @param {string} path
+ * @param {string} relayID
+ * @returns {$CancellablePromise<void>}
+ */
+export function StartTitleRecording(path, relayID) {
+    return $Call.ByID(3459994722, path, relayID);
+}
+
+/**
  * @returns {$CancellablePromise<adapter$0.ConnectionStatus>}
  */
 export function Status() {
@@ -1791,6 +1811,15 @@ export function StopService() {
 }
 
 /**
+ * @returns {$CancellablePromise<adapter$0.TitleCaptureReport>}
+ */
+export function StopTitleRecording() {
+    return $Call.ByID(796820288).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType107($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<void>}
  */
 export function SyncData() {
@@ -1812,6 +1841,15 @@ export function TakeJumpListRoute() {
 export function TestSpecificNode(nodeId) {
     return $Call.ByID(5819569, nodeId).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType64($result);
+    }));
+}
+
+/**
+ * @returns {$CancellablePromise<adapter$0.TitleCaptureReport>}
+ */
+export function TitleRecordingStatus() {
+    return $Call.ByID(3640610530).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType107($result);
     }));
 }
 
@@ -1842,7 +1880,7 @@ export function VisitTitle(titleId) {
  */
 export function WatchProfileChart(profileID, rangeKey, iface, connectionID) {
     return $Call.ByID(969705923, profileID, rangeKey, iface, connectionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType108($result);
+        return $$createType109($result);
     }));
 }
 
@@ -1954,5 +1992,6 @@ const $$createType103 = $Create.Nullable($$createType102);
 const $$createType104 = adapter$0.OverviewChart.createFrom;
 const $$createType105 = $Create.Nullable($$createType104);
 const $$createType106 = adapter$0.DiscordTrialStart.createFrom;
-const $$createType107 = adapter$0.ProfileChart.createFrom;
-const $$createType108 = $Create.Nullable($$createType107);
+const $$createType107 = adapter$0.TitleCaptureReport.createFrom;
+const $$createType108 = adapter$0.ProfileChart.createFrom;
+const $$createType109 = $Create.Nullable($$createType108);
