@@ -63,7 +63,7 @@ const visible = computed(() => {
     class="profile-activity"
     :class="{ 'profile-activity--live': connected }"
   >
-    <span v-if="part === 'speed'" class="profile-activity__meta text-caption text-no-wrap">
+    <span v-if="part === 'speed'" class="profile-activity__meta text-body-small text-no-wrap">
       <span class="profile-activity__down"
         ><v-icon icon="mdi-arrow-down" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(downloadSpeed) }}</span
       >
@@ -74,7 +74,7 @@ const visible = computed(() => {
     </span>
 
     <template v-else-if="isHighTraffic && isGame && part !== 'usage'">
-      <span class="profile-activity__meta text-caption text-no-wrap">
+      <span class="profile-activity__meta text-body-small text-no-wrap">
         <span class="profile-activity__down"
           ><v-icon icon="mdi-arrow-down" size="12" class="profile-activity__arrow" />{{ useHumanSpeed(downloadSpeed) }}</span
         >
@@ -98,7 +98,7 @@ const visible = computed(() => {
 
     <span
       v-else
-      class="profile-activity__meta text-caption text-no-wrap"
+      class="profile-activity__meta text-body-small text-no-wrap"
     >
       <span
         class="profile-activity__usage"

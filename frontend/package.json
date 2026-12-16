@@ -25,7 +25,7 @@
     "typescript": "^5.9.2",
     "vite-plugin-vuetify": "^2.1.2",
     "vue-tsc": "^2.2.12",
-    "vuetify": "^3.13.8"
+    "vuetify": "^4.4.1"
   },
   "dependencies": {
     "@fontsource-variable/roboto": "^5.3.0",

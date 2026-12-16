@@ -51,7 +51,6 @@ function toggle(enabled: boolean | null) {
       :aria-label="bc('highTrafficSetting')"
       density="compact"
       hide-details
-      inset
       @update:model-value="toggle"
     />
     <v-btn

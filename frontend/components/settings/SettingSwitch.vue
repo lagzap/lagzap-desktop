@@ -13,7 +13,6 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
     :disabled="disabled"
     density="compact"
     hide-details
-    inset
     class="flex-grow-0"
     @update:model-value="(on) => emit('update:modelValue', !!on)"
   />

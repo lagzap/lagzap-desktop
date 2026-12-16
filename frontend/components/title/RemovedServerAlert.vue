@@ -53,7 +53,7 @@ async function use(city = "") {
     <div class="d-flex align-center flex-wrap ga-2">
       <div class="flex-grow-1">
         <div class="font-weight-medium">{{ p("serverRemoved") }}</div>
-        <div class="text-body-2">{{ own ? p("serverRemovedProfileHint", store.localized(profile.name)) : p("serverRemovedHint") }}</div>
+        <div class="text-body-medium">{{ own ? p("serverRemovedProfileHint", store.localized(profile.name)) : p("serverRemovedHint") }}</div>
       </div>
       <v-btn
         v-for="city in suggestions"

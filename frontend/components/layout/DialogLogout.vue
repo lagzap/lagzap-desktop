@@ -27,7 +27,7 @@ async function confirmLogout() {
         </template>
         <v-card-title class="text-wrap">{{ t("$vuetify.navigation.logoutConfirm.title") }}</v-card-title>
       </v-card-item>
-      <v-card-text class="text-body-2 text-medium-emphasis">
+      <v-card-text class="text-body-medium text-medium-emphasis">
         {{ t("$vuetify.navigation.logoutConfirm.text") }}
       </v-card-text>
       <v-card-actions>

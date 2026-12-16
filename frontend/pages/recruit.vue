@@ -92,11 +92,11 @@ async function claim() {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">{{ t("$vuetify.recruit.title") }}</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">{{ t("$vuetify.recruit.title") }}</v-app-bar-title>
       </template>
 
       <div class="recruit-page">
-        <div v-if="!referral" class="text-body-2 text-medium-emphasis pa-4">
+        <div v-if="!referral" class="text-body-medium text-medium-emphasis pa-4">
           {{ loading ? t("$vuetify.recruit.loading") : t("$vuetify.recruit.unavailable") }}
         </div>
 
@@ -104,11 +104,11 @@ async function claim() {
           <section class="lz-panel">
             <div class="lz-panel__head">
               <v-icon icon="mdi-account-plus-outline" size="20" />
-              <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.recruit.title") }}</span>
+              <span class="text-body-large font-weight-medium">{{ t("$vuetify.recruit.title") }}</span>
             </div>
             <v-alert v-if="!referral.enabled" type="info" variant="tonal" density="compact" :text="t('$vuetify.recruit.disabled')" />
-            <div class="text-body-2">{{ t("$vuetify.recruit.intro", localDigits(referral.percent), paysText) }}</div>
-            <ul class="recruit-rules text-body-2 text-medium-emphasis">
+            <div class="text-body-medium">{{ t("$vuetify.recruit.intro", localDigits(referral.percent), paysText) }}</div>
+            <ul class="recruit-rules text-body-medium text-medium-emphasis">
               <li v-if="referral.min_months > 1">{{ t("$vuetify.recruit.minMonths", localDigits(referral.min_months)) }}</li>
               <li>{{ t("$vuetify.recruit.hold", localDigits(referral.hold_days)) }}</li>
               <li v-if="giftText">{{ giftText }}</li>
@@ -116,14 +116,14 @@ async function claim() {
 
             <div class="recruit-share">
               <div v-if="referral.link" class="recruit-share__row">
-                <span class="text-caption text-medium-emphasis">{{ t("$vuetify.recruit.yourLink") }}</span>
+                <span class="text-body-small text-medium-emphasis">{{ t("$vuetify.recruit.yourLink") }}</span>
                 <SensitiveText :text="referral.link" class="recruit-share__value" />
                 <v-btn size="small" variant="tonal" rounded="lg" prepend-icon="mdi-content-copy" @click="copy('link', referral.link)">
                   {{ copied === "link" ? t("$vuetify.recruit.copied") : t("$vuetify.recruit.copy") }}
                 </v-btn>
               </div>
               <div class="recruit-share__row">
-                <span class="text-caption text-medium-emphasis">{{ t("$vuetify.recruit.yourCode") }}</span>
+                <span class="text-body-small text-medium-emphasis">{{ t("$vuetify.recruit.yourCode") }}</span>
                 <SensitiveText :text="referral.code" class="recruit-share__value" />
                 <v-btn size="small" variant="tonal" rounded="lg" prepend-icon="mdi-content-copy" @click="copy('code', referral.code)">
                   {{ copied === "code" ? t("$vuetify.recruit.copied") : t("$vuetify.recruit.copy") }}
@@ -133,19 +133,19 @@ async function claim() {
 
             <div class="recruit-stats">
               <div v-if="points">
-                <div class="text-caption text-medium-emphasis">{{ t("$vuetify.recruit.balance") }}</div>
-                <div class="text-h6">{{ n(points.balance) }}</div>
+                <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.recruit.balance") }}</div>
+                <div class="text-title-large">{{ n(points.balance) }}</div>
               </div>
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t("$vuetify.recruit.earned") }}</div>
-                <div class="text-h6">{{ n(referral.points_earned) }}</div>
+                <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.recruit.earned") }}</div>
+                <div class="text-title-large">{{ n(referral.points_earned) }}</div>
               </div>
               <div>
-                <div class="text-caption text-medium-emphasis">{{ t("$vuetify.recruit.held") }}</div>
-                <div class="text-h6">{{ n(referral.points_pending) }}</div>
+                <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.recruit.held") }}</div>
+                <div class="text-title-large">{{ n(referral.points_pending) }}</div>
               </div>
             </div>
-            <div v-if="points?.expiring" class="text-body-2 text-medium-emphasis">
+            <div v-if="points?.expiring" class="text-body-medium text-medium-emphasis">
               {{ t("$vuetify.recruit.expiring", n(points.expiring.points), formatTeamDate(points.expiring.at)) }}
             </div>
           </section>
@@ -153,9 +153,9 @@ async function claim() {
           <section class="lz-panel">
             <div class="lz-panel__head">
               <v-icon icon="mdi-account-multiple-outline" size="20" />
-              <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.recruit.recruits") }}</span>
+              <span class="text-body-large font-weight-medium">{{ t("$vuetify.recruit.recruits") }}</span>
             </div>
-            <div v-if="!referral.recruits?.length" class="text-body-2 text-medium-emphasis">{{ t("$vuetify.recruit.none") }}</div>
+            <div v-if="!referral.recruits?.length" class="text-body-medium text-medium-emphasis">{{ t("$vuetify.recruit.none") }}</div>
             <v-list v-else density="compact" bg-color="transparent" class="pa-0">
               <v-list-item
                 v-for="(r, i) in referral.recruits"
@@ -165,8 +165,8 @@ async function claim() {
               >
                 <template #append>
                   <div class="recruit-friend">
-                    <span v-if="r.points_earned" class="text-body-2">{{ t("$vuetify.recruit.pointsLine", n(r.points_earned)) }}</span>
-                    <span v-if="r.points_pending" class="text-body-2 text-medium-emphasis">{{ t("$vuetify.recruit.heldLine", n(r.points_pending)) }}</span>
+                    <span v-if="r.points_earned" class="text-body-medium">{{ t("$vuetify.recruit.pointsLine", n(r.points_earned)) }}</span>
+                    <span v-if="r.points_pending" class="text-body-medium text-medium-emphasis">{{ t("$vuetify.recruit.heldLine", n(r.points_pending)) }}</span>
                     <v-chip size="small" variant="tonal">
                       {{ r.status === "bought" ? t("$vuetify.recruit.bought") : t("$vuetify.recruit.waiting") }}
                     </v-chip>
@@ -177,15 +177,15 @@ async function claim() {
           </section>
 
           <section v-if="referral.recruited_by || referral.can_claim" class="lz-panel">
-            <div v-if="referral.recruited_by" class="text-body-2">
+            <div v-if="referral.recruited_by" class="text-body-medium">
               {{ t("$vuetify.recruit.recruitedBy", referral.recruited_by.name || t("$vuetify.recruit.friend")) }}
             </div>
             <template v-else>
               <div class="lz-panel__head">
                 <v-icon icon="mdi-ticket-outline" size="20" />
-                <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.recruit.claimTitle") }}</span>
+                <span class="text-body-large font-weight-medium">{{ t("$vuetify.recruit.claimTitle") }}</span>
               </div>
-              <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.recruit.claimHint", localDigits(referral.claim_window_days)) }}</div>
+              <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.recruit.claimHint", localDigits(referral.claim_window_days)) }}</div>
               <div class="recruit-claim">
                 <v-text-field
                   v-model="code"

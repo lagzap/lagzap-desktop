@@ -13,7 +13,7 @@ import { useProfileWireGuard } from "~/composables/useProfileWireGuard";
  * the connection is not relayed (or relayed outside the profile selection). */
 const props = withDefaults(
   defineProps<{ connection: Connection; textClass?: string }>(),
-  { textClass: "text-caption" }
+  { textClass: "text-body-small" }
 );
 
 const store = useStore();

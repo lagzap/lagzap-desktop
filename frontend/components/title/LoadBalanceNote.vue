@@ -53,12 +53,12 @@ const names = computed(() =>
     :icon="balancing ? 'mdi-scale-balance' : adapterIcon(single)"
     class="load-balance-note"
   >
-    <div class="text-body-2">
+    <div class="text-body-medium">
       {{ balancing
         ? t("$vuetify.title.profile.loadBalanceOn", [names])
         : t("$vuetify.title.profile.singleInternetOn", [single]) }}
     </div>
-    <div class="text-caption text-medium-emphasis">
+    <div class="text-body-small text-medium-emphasis">
       {{ t(balancing ? "$vuetify.title.profile.loadBalanceOnHint" : "$vuetify.title.profile.singleInternetOnHint") }}
     </div>
     <template #append>

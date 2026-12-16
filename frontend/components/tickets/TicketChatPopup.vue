@@ -1566,7 +1566,7 @@ async function openEmojiPicker() {
                   </div>
                   <p
                     v-if="tickets.activeTicket.close_reason"
-                    class="ticket-popup__notice text-caption text-medium-emphasis"
+                    class="ticket-popup__notice text-body-small text-medium-emphasis"
                   >
                     {{ tickets.activeTicket.close_reason }}
                   </p>
@@ -1974,7 +1974,7 @@ async function openEmojiPicker() {
                 </v-textarea>
                 <p
                   v-else
-                  class="ticket-popup__closed text-body-2 text-medium-emphasis mb-0"
+                  class="ticket-popup__closed text-body-medium text-medium-emphasis mb-0"
                 >
                   {{ t("$vuetify.tickets.closedHint") }}
                 </p>
@@ -1989,7 +1989,7 @@ async function openEmojiPicker() {
     <v-dialog v-model="confirmClose" max-width="420">
       <v-card rounded="xl" class="pa-2">
         <v-card-title>{{ t("$vuetify.tickets.closeTitle") }}</v-card-title>
-        <v-card-text class="text-body-2 text-medium-emphasis">
+        <v-card-text class="text-body-medium text-medium-emphasis">
           {{ t("$vuetify.tickets.closeBody") }}
         </v-card-text>
         <v-card-actions class="px-4 pb-3">

@@ -127,7 +127,7 @@ function goToConnections() {
 <template>
   <v-card flat class="mt-3 bg-transparent">
     <v-card-item class="pb-2 cursor-pointer" @click="goToConnections">
-      <v-card-title class="text-subtitle-1">
+      <v-card-title class="text-body-large">
         {{ t("$vuetify.connections.connections") }}
       </v-card-title>
       <template #append>
@@ -165,7 +165,7 @@ function goToConnections() {
           <td class="text-no-wrap">
             <div class="d-flex align-center ga-2">
               <TitleIcon :size="24" :image="group.iconUrl" />
-              <span class="text-caption">{{ profileName(group.connection) }}</span>
+              <span class="text-body-small">{{ profileName(group.connection) }}</span>
             </div>
           </td>
           <td class="text-no-wrap">
@@ -174,7 +174,7 @@ function goToConnections() {
                 :country="group.connection.country_code ?? 'XX'"
                 size="small"
               />
-              <span class="text-caption ms-1">
+              <span class="text-body-small ms-1">
                 {{ group.connection.destination_ip }}:{{ group.connection.destination_port }}
               </span>
             </div>
@@ -189,12 +189,12 @@ function goToConnections() {
             />
           </td>
           <td class="text-no-wrap">
-            <span class="text-caption">
+            <span class="text-body-small">
               {{ useHumanSpeed(group.connection.download_speed || 0) }}
             </span>
           </td>
           <td class="text-no-wrap">
-            <span class="text-caption">
+            <span class="text-body-small">
               {{ useHumanSpeed(group.connection.upload_speed || 0) }}
             </span>
           </td>
@@ -203,7 +203,7 @@ function goToConnections() {
     </v-table>
 
     <v-card-text v-else class="text-center text-medium-emphasis py-6">
-      <div class="text-body-2">
+      <div class="text-body-medium">
         {{ t("$vuetify.connections.connectionsSubtitle", [0]) }}
       </div>
     </v-card-text>

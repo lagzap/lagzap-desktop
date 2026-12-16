@@ -507,7 +507,7 @@ function openRoutedProfile(app: AppTraffic) {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t("$vuetify.navigation.bandwidthControl") }}
           <HelpTip
             class="ms-1"
@@ -588,7 +588,7 @@ function openRoutedProfile(app: AppTraffic) {
                   class="bw-down" />
                 {{ formatSpeed(atHover(total.series[0].points, total.speed)) }}
               </div>
-              <div class="text-caption text-medium-emphasis bw-num">
+              <div class="text-body-small text-medium-emphasis bw-num">
                 <template v-if="hoverTime">{{ hoverTime }}</template>
                 <template v-else>
                   {{ bc("today") }} {{ formatSize(total.today) }}   {{ bc("thisMonth") }} {{ formatSize(total.month) }}
@@ -619,7 +619,7 @@ function openRoutedProfile(app: AppTraffic) {
                   :icon="internetIcon(card.name)"
                   size="18"
                   class="text-medium-emphasis flex-shrink-0" />
-                <span class="bw-internet__name text-body-2 font-weight-medium text-truncate">{{ card.name }}</span>
+                <span class="bw-internet__name text-body-medium font-weight-medium text-truncate">{{ card.name }}</span>
                 <v-chip
                   v-if="card.isDefault"
                   size="x-small"
@@ -652,7 +652,7 @@ function openRoutedProfile(app: AppTraffic) {
                 :width="240"
                 :height="40"
                 fill />
-              <div class="d-flex justify-space-between text-caption text-medium-emphasis bw-num mt-1">
+              <div class="d-flex justify-space-between text-body-small text-medium-emphasis bw-num mt-1">
                 <span>{{ bc("today") }} {{ formatSize(card.today) }}</span>
                 <span>{{ bc("thisMonth") }} {{ formatSize(card.month) }}</span>
               </div>
@@ -694,10 +694,10 @@ function openRoutedProfile(app: AppTraffic) {
                     class="text-medium-emphasis" />
                 </v-avatar>
                 <div class="bw-name">
-                  <div class="text-body-2 font-weight-medium text-truncate">
+                  <div class="text-body-medium font-weight-medium text-truncate">
                     {{ limitName(limit) }}
                   </div>
-                  <div class="text-caption text-medium-emphasis text-truncate">
+                  <div class="text-body-small text-medium-emphasis text-truncate">
                     <template v-if="limit.kind !== 'exe' && limit.kind !== 'folder'">
                       {{ limitSubtitle(limit) }}
                     </template>
@@ -742,10 +742,10 @@ function openRoutedProfile(app: AppTraffic) {
                     class="text-medium-emphasis" />
                 </v-avatar>
                 <div class="bw-name">
-                  <div class="text-body-2 font-weight-medium text-truncate">
+                  <div class="text-body-medium font-weight-medium text-truncate">
                     {{ routeName(route) }}
                   </div>
-                  <div class="text-caption text-medium-emphasis text-truncate">
+                  <div class="text-body-small text-medium-emphasis text-truncate">
                     <span dir="ltr">{{ route.path }}</span>
                   </div>
                 </div>
@@ -790,10 +790,10 @@ function openRoutedProfile(app: AppTraffic) {
                     class="text-medium-emphasis" />
                 </v-avatar>
                 <div class="bw-name">
-                  <div class="text-body-2 font-weight-medium text-truncate">
+                  <div class="text-body-medium font-weight-medium text-truncate">
                     {{ tunnelName(tunnel) }}
                   </div>
-                  <div class="text-caption text-medium-emphasis text-truncate">
+                  <div class="text-body-small text-medium-emphasis text-truncate">
                     <span v-if="tunnel.kind === 'pc'">{{ bc("allApps") }}</span>
                     <span v-else dir="ltr">{{ tunnel.path }}</span>
                   </div>
@@ -818,7 +818,7 @@ function openRoutedProfile(app: AppTraffic) {
             rounded="xl"
             class="bw-card bw-list">
             <div class="bw-apps-head d-flex align-center">
-              <span class="text-subtitle-2">{{ bc("apps") }}</span>
+              <span class="text-title-small">{{ bc("apps") }}</span>
               <v-tooltip
                 :text="bc('searchApps')"
                 location="top"
@@ -864,16 +864,16 @@ function openRoutedProfile(app: AppTraffic) {
             </div>
             <div
               v-if="!apps.length"
-              class="pa-4 text-medium-emphasis text-body-2">
+              class="pa-4 text-medium-emphasis text-body-medium">
               {{ bc("empty") }}
             </div>
             <div
               v-else-if="!shownApps.length"
-              class="pa-4 text-medium-emphasis text-body-2">
+              class="pa-4 text-medium-emphasis text-body-medium">
               {{ bc("searchNone", search?.trim()) }}
             </div>
             <template v-else>
-              <div class="bw-app bw-app--head text-caption text-medium-emphasis">
+              <div class="bw-app bw-app--head text-body-small text-medium-emphasis">
                 <span />
                 <span>{{ bc("colApp") }}</span>
                 <span class="bw-col-chart">{{ bc("colLastMinute") }}</span>
@@ -899,7 +899,7 @@ function openRoutedProfile(app: AppTraffic) {
                     class="text-medium-emphasis" />
                 </v-avatar>
                 <div class="bw-name">
-                  <div class="text-body-2 font-weight-medium text-truncate">
+                  <div class="text-body-medium font-weight-medium text-truncate">
                     {{ displayName(app.path, app.name) }}
                   </div>
                   <div class="bw-tags">
@@ -945,7 +945,7 @@ function openRoutedProfile(app: AppTraffic) {
                     >
                       {{ bc("viaInternet", activeRoute(app.path)!.interface) }}
                     </v-chip>
-                    <span class="text-caption text-medium-emphasis text-truncate">{{ usingText(app) }}</span>
+                    <span class="text-body-small text-medium-emphasis text-truncate">{{ usingText(app) }}</span>
                   </div>
                 </div>
                 <AppSparkline
@@ -953,7 +953,7 @@ function openRoutedProfile(app: AppTraffic) {
                   :height="27"
                   :series="sparks.get(app.path)?.series ?? []" />
                 <div class="bw-download">
-                  <div class="text-body-2 font-weight-medium bw-num">
+                  <div class="text-body-medium font-weight-medium bw-num">
                     {{ formatSpeed(app.download_speed) }}
                   </div>
                   <div class="bw-bar">
@@ -965,10 +965,10 @@ function openRoutedProfile(app: AppTraffic) {
                   </div>
                 </div>
                 <div class="text-end bw-num">
-                  <div class="text-body-2">
+                  <div class="text-body-medium">
                     {{ formatSize(app.today) }}
                   </div>
-                  <div class="text-caption text-medium-emphasis">
+                  <div class="text-body-small text-medium-emphasis">
                     {{ bc("usedMonth", formatSize(app.month)) }}
                   </div>
                 </div>

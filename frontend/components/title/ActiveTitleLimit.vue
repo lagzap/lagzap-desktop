@@ -72,9 +72,9 @@ const trimmedText = computed(() => {
 <template>
   <v-dialog v-model="open" max-width="440">
     <v-card rounded="xl" class="pa-2">
-      <v-card-title class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.titleLimit.title") }}</v-card-title>
+      <v-card-title class="text-body-large font-weight-medium">{{ t("$vuetify.titleLimit.title") }}</v-card-title>
       <v-card-text class="d-flex flex-column ga-3">
-        <div class="text-body-2">{{ t("$vuetify.titleLimit.body", localDigits(limit)) }}</div>
+        <div class="text-body-medium">{{ t("$vuetify.titleLimit.body", localDigits(limit)) }}</div>
         <v-list density="compact" class="pa-0 bg-transparent">
           <v-list-item v-for="id in store.activeTitleIds" :key="id" :title="nameOf(id)" class="px-0">
             <template #prepend>
@@ -104,13 +104,13 @@ const trimmedText = computed(() => {
   <!-- The limit dropped: which apps were turned off, as a short list. -->
   <v-dialog v-model="trimmedOpen" max-width="440">
     <v-card rounded="xl" class="pa-2">
-      <v-card-title class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.titleLimit.trimmedTitle") }}</v-card-title>
+      <v-card-title class="text-body-large font-weight-medium">{{ t("$vuetify.titleLimit.trimmedTitle") }}</v-card-title>
       <v-card-text class="d-flex flex-column ga-3">
-        <div class="text-body-2">{{ trimmedText }}</div>
+        <div class="text-body-medium">{{ trimmedText }}</div>
         <div class="trimmed-list">
           <div v-for="id in trimmedIds" :key="id" class="trimmed-list__item">
             <TitleAvatar :size="24" :image="titleById(id)?.icon_url" />
-            <span class="text-body-2 text-truncate">{{ nameOf(id) }}</span>
+            <span class="text-body-medium text-truncate">{{ nameOf(id) }}</span>
           </div>
         </div>
       </v-card-text>

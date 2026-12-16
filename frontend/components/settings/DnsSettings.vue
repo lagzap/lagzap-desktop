@@ -136,48 +136,48 @@ watch(isAdmin, () => void loadDnsOptions())
         <template #selection="{ item }">
           <span class="d-inline-flex align-center ga-2 min-w-0">
             <FlagImg
-              v-if="item.raw.country"
-              :country="item.raw.country"
+              v-if="item.country"
+              :country="item.country"
               :height="14"
             />
             <v-icon
               v-else
-              :icon="item.raw.icon"
+              :icon="item.icon"
               size="18"
             />
             <span class="text-truncate">
-              {{ item.raw.title }}
+              {{ item.title }}
             </span>
           </span>
         </template>
         <template #item="{ props: itemProps, item }">
           <v-list-item
             v-bind="itemProps"
-            :subtitle="item.raw.subtitle || undefined"
+            :subtitle="item.subtitle || undefined"
           >
             <template #prepend>
               <span class="dns-relay__lead me-3">
                 <FlagImg
-                  v-if="item.raw.country"
-                  :country="item.raw.country"
+                  v-if="item.country"
+                  :country="item.country"
                   :height="14"
                 />
                 <v-icon
                   v-else
-                  :icon="item.raw.icon"
+                  :icon="item.icon"
                   size="18"
                 />
               </span>
             </template>
             <template
-              v-if="item.raw.latency > 0"
+              v-if="item.latency > 0"
               #append
             >
               <span
-                class="text-body-2 font-weight-medium lz-num ms-4"
-                :class="`text-${pingColor(item.raw.latency)}`"
+                class="text-body-medium font-weight-medium lz-num ms-4"
+                :class="`text-${pingColor(item.latency)}`"
               >
-                {{ localDigits(item.raw.latency) }} ms
+                {{ localDigits(item.latency) }} ms
               </span>
             </template>
           </v-list-item>

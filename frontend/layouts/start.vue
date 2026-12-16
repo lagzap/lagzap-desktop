@@ -57,7 +57,7 @@ const store = useStore()
           <v-card
             v-if="showLanguageSelection"
             width="500px">
-            <v-card-title class="text-h5 text-center pa-6">
+            <v-card-title class="text-headline-small text-center pa-6">
               <v-icon
                 class="me-2"
                 size="large">
@@ -67,7 +67,7 @@ const store = useStore()
                 <div>
                   Choose Language
                 </div>
-                <div class="text-body-2 mt-1">
+                <div class="text-body-medium mt-1">
                   انتخاب زبان
                 </div>
               </div>

@@ -41,12 +41,12 @@ const speedText = computed(() =>
     </template>
     <v-card width="260" rounded="xl" @click.stop>
       <v-card-text class="pb-2">
-        <div class="text-caption text-medium-emphasis mb-1">
+        <div class="text-body-small text-medium-emphasis mb-1">
           {{ t("$vuetify.title.profile.server.loadBalanceShareTitle") }}
         </div>
-        <div class="text-body-2 font-weight-medium mb-2">
+        <div class="text-body-medium font-weight-medium mb-2">
           {{ share ? `${localDigits(share.percent)}%` : "…" }}
-          <span class="text-caption text-medium-emphasis ms-1">
+          <span class="text-body-small text-medium-emphasis ms-1">
             {{ share?.manual ? t("$vuetify.title.profile.server.loadBalanceWeight", localDigits(share.weight)) : t("$vuetify.title.profile.server.loadBalanceAuto") }}
           </span>
         </div>

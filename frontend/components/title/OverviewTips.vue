@@ -116,11 +116,11 @@ function hide() {
     <div v-if="shown" class="px-4 mt-3">
       <v-card variant="flat" rounded="xl" class="title-outlined overview-tip">
         <div class="d-flex align-center ps-4 pe-2 pt-2">
-          <span class="text-caption text-medium-emphasis">{{ tx("label") }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ tx("label") }}</span>
           <v-spacer />
           <template v-if="list.length > 1">
             <v-btn icon="mdi-chevron-left" variant="text" density="comfortable" size="small" :aria-label="tx('previous')" @click="step(-1)" />
-            <span class="text-caption text-medium-emphasis overview-tip__count">{{ tx("count", localDigits(Math.min(index, list.length - 1) + 1), localDigits(list.length)) }}</span>
+            <span class="text-body-small text-medium-emphasis overview-tip__count">{{ tx("count", localDigits(Math.min(index, list.length - 1) + 1), localDigits(list.length)) }}</span>
             <v-btn icon="mdi-chevron-right" variant="text" density="comfortable" size="small" :aria-label="tx('next')" @click="step(1)" />
           </template>
           <v-btn icon="mdi-close" variant="text" density="comfortable" size="small" :aria-label="tx('hide')" @click="hide" />
@@ -134,7 +134,7 @@ function hide() {
               <span class="font-weight-medium">{{ shown.title }}</span>
               <v-chip size="x-small" variant="tonal" label>{{ shown.chip }}</v-chip>
             </div>
-            <div class="text-body-2 text-medium-emphasis mt-1">{{ shown.text }}</div>
+            <div class="text-body-medium text-medium-emphasis mt-1">{{ shown.text }}</div>
             <div class="d-flex align-center ga-2 mt-3">
               <v-btn variant="tonal" color="success" size="small" class="text-none" :disabled="!store.appReady" @click="apply(shown.id)">
                 {{ shown.action }}

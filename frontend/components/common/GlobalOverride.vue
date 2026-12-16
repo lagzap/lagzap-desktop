@@ -41,6 +41,7 @@ const items = computed(() => [
     :source-icon="followName ? 'mdi-link-variant' : 'mdi-earth'"
     :source-value="global ? p('overrideOn') : p('overrideOff')"
     :disabled="disabled"
+    toggle
     @pick="(next: Choice) => (value = next === 'on')"
     @reset="value = null"
   />

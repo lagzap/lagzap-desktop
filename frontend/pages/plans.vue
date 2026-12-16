@@ -606,16 +606,16 @@ if (!pricing.value) void loadPlans();
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">{{ t("$vuetify.plans.title") }}</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">{{ t("$vuetify.plans.title") }}</v-app-bar-title>
       </template>
 
       <div class="plans-page">
         <!-- The user's plan; the currency in the corner -->
         <div class="d-flex align-start ga-3">
           <div class="d-flex flex-column ga-1 flex-grow-1 min-w-0">
-            <div v-if="planLine" class="text-body-1 font-weight-medium">{{ planLine }}</div>
-            <div v-else-if="access" class="text-body-2 text-medium-emphasis">{{ t("$vuetify.plans.noPlan") }}</div>
-            <div v-if="teamLine" class="text-body-2">
+            <div v-if="planLine" class="text-body-large font-weight-medium">{{ planLine }}</div>
+            <div v-else-if="access" class="text-body-medium text-medium-emphasis">{{ t("$vuetify.plans.noPlan") }}</div>
+            <div v-if="teamLine" class="text-body-medium">
               <v-icon icon="mdi-account-group-outline" size="16" class="me-1" />{{ teamLine }}
             </div>
           </div>
@@ -668,7 +668,7 @@ if (!pricing.value) void loadPlans();
           </v-alert>
           <v-skeleton-loader v-else type="heading, card@3" class="bg-transparent" />
         </template>
-        <div v-else-if="!plans.length" class="text-body-1 text-medium-emphasis">{{ t("$vuetify.plans.empty") }}</div>
+        <div v-else-if="!plans.length" class="text-body-large text-medium-emphasis">{{ t("$vuetify.plans.empty") }}</div>
 
         <template v-else>
           <!-- Team size, then the billing period at the far end -->
@@ -710,7 +710,7 @@ if (!pricing.value) void loadPlans();
                 :disabled="seats <= clanSizes[0]!"
                 @click="stepClan(-1)"
               />
-              <span class="text-body-2 font-weight-medium clan-count">
+              <span class="text-body-medium font-weight-medium clan-count">
                 {{ teamName(seats) }}
               </span>
               <v-btn
@@ -771,35 +771,35 @@ if (!pricing.value) void loadPlans();
                 <!-- The level's own colour (Basic green, Advanced cyan, Ultimate
                      violet), as on the route level meter; never the primary. -->
                 <v-icon icon="mdi-rocket-launch-outline" size="20" :color="LEVEL_COLORS[col.level]" />
-                <span class="text-h6 font-weight-bold">{{ col.title }}</span>
+                <span class="text-title-large font-weight-bold">{{ col.title }}</span>
                 <v-chip v-if="col.current" size="x-small" color="amber" variant="tonal" prepend-icon="mdi-check">
                   {{ t("$vuetify.plans.currentPlan") }}
                 </v-chip>
               </div>
               <div class="level-card__about">
                 <div class="level-card__for">{{ t("$vuetify.plans.bestFor") }}</div>
-                <div class="text-body-2 text-medium-emphasis">{{ t(`$vuetify.plans.levelInfo.short${col.level}`) }}</div>
+                <div class="text-body-medium text-medium-emphasis">{{ t(`$vuetify.plans.levelInfo.short${col.level}`) }}</div>
               </div>
 
               <div
                 v-if="!col.available"
-                class="price-skeleton d-flex align-center text-body-2 text-medium-emphasis"
+                class="price-skeleton d-flex align-center text-body-medium text-medium-emphasis"
               >
                 {{ t("$vuetify.plans.periodUnavailable", periodTitle(periodCount)) }}
               </div>
               <v-skeleton-loader v-else-if="quoting || !col.quote" type="heading, text" class="bg-transparent price-skeleton" />
               <div v-else class="d-flex flex-column">
-                <span v-if="col.strike" class="text-body-2 text-medium-emphasis text-decoration-line-through">
+                <span v-if="col.strike" class="text-body-medium text-medium-emphasis text-decoration-line-through">
                   {{ col.strike }} {{ perLabel() }}
                 </span>
                 <div class="d-flex align-baseline flex-wrap ga-1">
-                  <span class="text-h4 font-weight-bold">{{ col.price }}</span>
-                  <span class="text-body-2 text-medium-emphasis">{{ perLabel() }}</span>
+                  <span class="text-headline-large font-weight-bold">{{ col.price }}</span>
+                  <span class="text-body-medium text-medium-emphasis">{{ perLabel() }}</span>
                 </div>
-                <span class="text-caption text-medium-emphasis">{{ col.billed }}</span>
-                <span v-if="col.perPlayer" class="text-caption">{{ col.perPlayer }}</span>
-                <span v-if="col.credit" class="text-caption text-success">{{ col.credit }}</span>
-                <button type="button" class="price-details-toggle text-caption" @click="detailsOpen = !detailsOpen">
+                <span class="text-body-small text-medium-emphasis">{{ col.billed }}</span>
+                <span v-if="col.perPlayer" class="text-body-small">{{ col.perPlayer }}</span>
+                <span v-if="col.credit" class="text-body-small text-success">{{ col.credit }}</span>
+                <button type="button" class="price-details-toggle text-body-small" @click="detailsOpen = !detailsOpen">
                   {{ t("$vuetify.plans.priceDetails") }}
                   <v-icon :icon="detailsOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="14" />
                 </button>
@@ -929,7 +929,7 @@ if (!pricing.value) void loadPlans();
           <section class="lz-panel free-row" :class="{ 'free-row--current': noPlan }">
             <div class="free-row__head">
               <v-icon icon="mdi-account-outline" size="20" />
-              <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.plans.free.title") }}</span>
+              <span class="text-body-large font-weight-medium">{{ t("$vuetify.plans.free.title") }}</span>
               <v-chip v-if="noPlan" size="x-small" color="amber" variant="tonal" prepend-icon="mdi-check">
                 {{ t("$vuetify.plans.free.badge") }}
               </v-chip>
@@ -951,7 +951,7 @@ if (!pricing.value) void loadPlans();
           </section>
 
           <!-- Static text -->
-          <div class="d-flex flex-column ga-1 text-body-2 text-medium-emphasis">
+          <div class="d-flex flex-column ga-1 text-body-medium text-medium-emphasis">
             <div><v-icon icon="mdi-check-circle-outline" size="16" color="success" class="me-1" />{{ t("$vuetify.plans.cancelAnytime") }}</div>
             <div>
               <v-icon icon="mdi-star-four-points-outline" size="16" class="me-1" />

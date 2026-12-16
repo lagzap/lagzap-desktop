@@ -77,7 +77,7 @@ export function useJumpList() {
   }));
   const favorites = computed(() => favoriteTitles.value.map(toEntry));
   const recent = computed(() => recentTitlesExcludingFavorites.value.slice(0, RECENT_COUNT).map(toEntry));
-  const iconColor = computed(() => theme.current.value.colors.primary);
+  const iconColor = computed(() => theme.current.value.colors.primary as string);
 
   const icons: Record<string, string> = {};
   const iconFor = async (icon: string) => {

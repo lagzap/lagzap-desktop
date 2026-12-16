@@ -38,13 +38,13 @@ function onClick() {
       </span>
     </template>
     <div class="font-weight-medium">{{ t("$vuetify.routeLevel.using", levelName(level)) }}</div>
-    <div class="text-caption">{{ levelHint(level) }}</div>
+    <div class="text-body-small">{{ levelHint(level) }}</div>
     <template v-if="next">
       <div class="font-weight-medium mt-2" :style="{ color: LEVEL_COLOR[next] }">
         {{ t("$vuetify.routeLevel.upgradeTo", levelName(next)) }}
       </div>
-      <div class="text-caption">{{ levelHint(next) }}</div>
-      <div v-if="upgradable" class="text-caption mt-1 text-medium-emphasis">
+      <div class="text-body-small">{{ levelHint(next) }}</div>
+      <div v-if="upgradable" class="text-body-small mt-1 text-medium-emphasis">
         {{ t("$vuetify.routeLevel.clickForPlans") }}
       </div>
     </template>

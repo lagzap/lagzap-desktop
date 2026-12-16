@@ -15,12 +15,14 @@ const summary = computed(() => monitor.value?.summary);
 const interfaces = computed(() => monitor.value?.interfaces ?? []);
 const multi = computed(() => interfaces.value.length > 1);
 const down = computed(() => summary.value?.quality === "down");
+const router = useRouter();
+const openBandwidth = () => router.push({ name: "bandwidth-control" });
 </script>
 
 <template>
   <section class="network-summary">
     <div class="d-flex align-center mb-2">
-      <span class="text-subtitle-1 font-weight-medium">
+      <span class="text-body-large font-weight-medium">
         {{ multi ? t("$vuetify.networkLatency.monitor.title") : t("$vuetify.networkLatency.monitor.titleSingle") }}
       </span>
       <v-spacer />
@@ -33,37 +35,42 @@ const down = computed(() => summary.value?.quality === "down");
 
     <div
       v-if="summary && interfaces.length"
-      class="monitor-summary">
+      v-ripple
+      class="monitor-summary monitor-summary--link"
+      role="link"
+      tabindex="0"
+      @click="openBandwidth"
+      @keydown.enter="openBandwidth">
       <v-progress-circular
         :model-value="summary.score"
         :color="qualityColor(summary.quality)"
         size="56"
         width="5"
       >
-        <span class="text-subtitle-1 font-weight-bold">
+        <span class="text-body-large font-weight-bold">
           {{ down ? "–" : summary.score }}
         </span>
       </v-progress-circular>
 
       <div class="monitor-summary__ping">
         <span class="lz-num"><span
-                               class="text-h5 font-weight-bold"
+                               class="text-headline-small font-weight-bold"
                                :class="summary.best_ping > 0 ? `text-${pingColor(summary.best_ping, summary.quality)}` : 'text-medium-emphasis'"
                              >{{ summary.best_ping > 0 ? localDigits(summary.best_ping) : "—" }}</span>
-          <span class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
-        <div class="text-caption text-medium-emphasis text-no-wrap">
+          <span class="text-body-small text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
+        <div class="text-body-small text-medium-emphasis text-no-wrap">
           {{ t("$vuetify.networkLatency.monitor.internetPing") }}
         </div>
       </div>
 
-      <div class="monitor-summary__stats text-caption">
+      <div class="monitor-summary__stats text-body-small">
         <span class="text-medium-emphasis">{{ t("$vuetify.networkLatency.jitter") }}</span>
         <b class="lz-num">{{ localDigits((summary.jitter ?? 0).toFixed(1)) }} {{ msUnit() }}</b>
         <span class="text-medium-emphasis">{{ t("$vuetify.networkLatency.loss") }}</span>
         <b class="lz-num">{{ localDigits((summary.loss ?? 0).toFixed(1)) }}{{ localDigits("%") }}</b>
       </div>
 
-      <div class="monitor-summary__speeds text-body-2">
+      <div class="monitor-summary__speeds text-body-medium">
         <span class="d-flex align-center ga-1">
           <v-icon
             icon="mdi-arrow-down"
@@ -80,7 +87,9 @@ const down = computed(() => summary.value?.quality === "down");
 
       <div
         v-if="$slots.action"
-        class="monitor-summary__action">
+        class="monitor-summary__action"
+        @click.stop
+        @keydown.enter.stop>
         <slot name="action" />
       </div>
     </div>
@@ -135,6 +144,10 @@ const down = computed(() => summary.value?.quality === "down");
   border: thin solid rgba(var(--v-theme-on-surface), 0.1);
   border-radius: 24px;
   background: rgba(var(--v-theme-surface), 0.45);
+}
+
+.monitor-summary--link {
+  cursor: pointer;
 }
 
 .monitor-summary__ping {

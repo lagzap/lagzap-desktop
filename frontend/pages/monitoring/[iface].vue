@@ -109,7 +109,7 @@ function routeLabel(via?: string[] | null): string {
     <Container>
       <template #header>
         <v-btn icon="mdi-arrow-left" variant="text" size="small" class="flip-rtl" :to="{ name: 'monitoring' }" />
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           <span class="text-medium-emphasis">{{ t("$vuetify.navigation.monitoring") }}</span>
           <span class="text-medium-emphasis mx-1">/</span>
           {{ name }}
@@ -135,12 +135,12 @@ function routeLabel(via?: string[] | null): string {
               </v-avatar>
               <div class="min-w-0">
                 <div class="d-flex align-center ga-2">
-                  <span class="text-h6 font-weight-medium text-truncate">{{ iface.name }}</span>
+                  <span class="text-title-large font-weight-medium text-truncate">{{ iface.name }}</span>
                   <v-chip :color="STATUS_COLOR[iface.status] ?? 'grey'" size="x-small" variant="tonal">
                     {{ t(`$vuetify.networkLatency.monitor.${STATUS_KEY[iface.status] ?? "statusOnline"}`) }}
                   </v-chip>
                 </div>
-                <div class="text-caption text-medium-emphasis text-truncate">
+                <div class="text-body-small text-medium-emphasis text-truncate">
                   <template v-if="iface.isp">{{ iface.isp }}   </template>
                   {{ detail.info.description || t(`$vuetify.networkLatency.monitor.detail.kind.${iface.kind}`) }}
                   <template v-if="detail.info.link_speed">   {{ linkSpeed(detail.info.link_speed) }}</template>
@@ -163,21 +163,21 @@ function routeLabel(via?: string[] | null): string {
                   width="7"
                 >
                   <div class="d-flex flex-column align-center">
-                    <span class="text-h5 font-weight-bold">{{ down ? "–" : localDigits(ping.score) }}</span>
+                    <span class="text-headline-small font-weight-bold">{{ down ? "–" : localDigits(ping.score) }}</span>
                     <span class="iface-hero__label">/100</span>
                   </div>
                 </v-progress-circular>
                 <div>
                   <div class="iface-hero__label">{{ t("$vuetify.networkLatency.monitor.internetPing") }}</div>
                   <div>
-                    <span class="lz-num"><span class="text-h3 font-weight-bold" :class="`text-${pingColor(ping.now, ping.quality)}`">
+                    <span class="lz-num"><span class="text-display-medium font-weight-bold" :class="`text-${pingColor(ping.now, ping.quality)}`">
                       {{ ping.now > 0 ? localDigits(ping.now) : "—" }}
                     </span>
-                    <span class="text-body-2 text-medium-emphasis ms-1">
+                    <span class="text-body-medium text-medium-emphasis ms-1">
                       {{ ping.now > 0 ? msUnit() : t("$vuetify.networkLatency.monitor.timeout") }}
                     </span></span>
                   </div>
-                  <div class="text-body-2 font-weight-medium">
+                  <div class="text-body-medium font-weight-medium">
                     {{ t(`$vuetify.networkLatency.monitor.qualityWord.${ping.quality || "down"}`) }}
                   </div>
                 </div>
@@ -244,20 +244,20 @@ function routeLabel(via?: string[] | null): string {
           <div v-if="gateway?.address" class="iface-page__card">
             <div class="d-flex align-center ga-2 mb-2">
               <div class="iface-page__title mb-0">{{ t("$vuetify.networkLatency.monitor.gatewayPing") }}</div>
-              <span class="text-caption text-medium-emphasis lz-num">{{ gateway.address }}</span>
+              <span class="text-body-small text-medium-emphasis lz-num">{{ gateway.address }}</span>
               <v-spacer />
-              <span class="text-caption text-medium-emphasis lz-num">{{ routerCursorText || t("$vuetify.networkLatency.monitor.lastMinute") }}</span>
+              <span class="text-body-small text-medium-emphasis lz-num">{{ routerCursorText || t("$vuetify.networkLatency.monitor.lastMinute") }}</span>
             </div>
             <div class="iface-gateway">
               <div class="iface-gateway__now">
                 <span class="lz-num"><span
-                  class="text-h4 font-weight-bold"
+                  class="text-headline-large font-weight-bold"
                   :class="gateway.quality ? `text-${pingColor(gateway.now, gateway.quality)}` : ''"
                 >{{ gateway.now > 0 ? gatewayMs(gateway.now) : "—" }}</span>
-                <span class="text-body-2 text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
+                <span class="text-body-medium text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
                 <div
                   v-if="gateway.quality"
-                  class="text-body-2 font-weight-medium">
+                  class="text-body-medium font-weight-medium">
                   {{ t(`$vuetify.networkLatency.monitor.qualityWord.${gateway.quality}`) }}
                 </div>
               </div>
@@ -275,7 +275,7 @@ function routeLabel(via?: string[] | null): string {
               </div>
             </div>
             <div class="iface-gateway__chart">
-              <span class="iface-gateway__ceiling text-caption text-medium-emphasis lz-num">{{ localDigits(gatewayMax) }} {{ msUnit() }}</span>
+              <span class="iface-gateway__ceiling text-body-small text-medium-emphasis lz-num">{{ localDigits(gatewayMax) }} {{ msUnit() }}</span>
               <Sparkline
                 :series="[{ points: gateway.points ?? [], color, fill: true }]"
                 :y-max="gatewayMax"
@@ -285,7 +285,7 @@ function routeLabel(via?: string[] | null): string {
                 @hover="hoverRouter"
               />
             </div>
-            <div class="text-caption text-medium-emphasis mt-2">
+            <div class="text-body-small text-medium-emphasis mt-2">
               {{ t("$vuetify.networkLatency.monitor.gatewayHint") }}
             </div>
           </div>
@@ -315,8 +315,8 @@ function routeLabel(via?: string[] | null): string {
                     <v-icon v-else icon="mdi-application-outline" size="18" />
                   </v-avatar>
                   <div class="d-flex flex-column min-w-0">
-                    <span class="text-body-2 font-weight-medium text-truncate">{{ r.game }}</span>
-                    <span class="text-caption text-medium-emphasis d-flex align-center ga-1 min-w-0">
+                    <span class="text-body-medium font-weight-medium text-truncate">{{ r.game }}</span>
+                    <span class="text-body-small text-medium-emphasis d-flex align-center ga-1 min-w-0">
                       <CountryFlag v-if="r.country" :country="r.country" size="small" class="iface-flag" />
                       <span class="text-truncate">{{ r.city }}   {{ routeLabel(r.via) }}   {{ r.network.toUpperCase() }}</span>
                     </span>
@@ -324,12 +324,12 @@ function routeLabel(via?: string[] | null): string {
                   <v-spacer />
                   <span
                     v-if="r.ping"
-                    class="text-body-2 font-weight-bold flex-shrink-0"
+                    class="text-body-medium font-weight-bold flex-shrink-0"
                     :class="`text-${pingColor(r.ping, r.quality)}`"
                   >{{ formatMs(r.ping) }}</span>
                 </div>
               </div>
-              <div v-else class="text-body-2 text-medium-emphasis py-4 text-center">
+              <div v-else class="text-body-medium text-medium-emphasis py-4 text-center">
                 {{ t("$vuetify.networkLatency.monitor.detail.noGameRoutes") }}
               </div>
             </div>
@@ -340,7 +340,7 @@ function routeLabel(via?: string[] | null): string {
               <div v-if="servers.length" class="iface-rows">
                 <div v-for="srv in shownServers" :key="srv.node_id" class="iface-row iface-row--server">
                   <CountryFlag v-if="srv.country" :country="srv.country" size="small" class="iface-flag" />
-                  <span class="text-body-2 text-truncate iface-row__city">{{ srv.city || srv.name }}</span>
+                  <span class="text-body-medium text-truncate iface-row__city">{{ srv.city || srv.name }}</span>
                   <v-chip v-if="srv.live" size="x-small" color="primary" variant="tonal" class="flex-shrink-0">
                     {{ t("$vuetify.networkLatency.monitor.inUse") }}
                   </v-chip>
@@ -351,8 +351,8 @@ function routeLabel(via?: string[] | null): string {
                       :style="{ width: `${Math.max(4, (srv.latency / slowest) * 100)}%` }"
                     />
                   </div>
-                  <span class="text-caption text-medium-emphasis text-uppercase flex-shrink-0">{{ srv.network }}</span>
-                  <span class="text-body-2 font-weight-medium iface-row__ping" :class="`text-${pingColor(srv.latency, srv.quality)}`">
+                  <span class="text-body-small text-medium-emphasis text-uppercase flex-shrink-0">{{ srv.network }}</span>
+                  <span class="text-body-medium font-weight-medium iface-row__ping" :class="`text-${pingColor(srv.latency, srv.quality)}`">
                     {{ formatMs(srv.latency) }}
                   </span>
                 </div>
@@ -368,7 +368,7 @@ function routeLabel(via?: string[] | null): string {
                     : t("$vuetify.networkLatency.monitor.detail.showAll", servers.length) }}
                 </v-btn>
               </div>
-              <div v-else class="text-body-2 text-medium-emphasis py-4 text-center">
+              <div v-else class="text-body-medium text-medium-emphasis py-4 text-center">
                 {{ t("$vuetify.networkLatency.monitor.noServers") }}
               </div>
             </div>

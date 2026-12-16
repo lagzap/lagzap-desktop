@@ -129,7 +129,7 @@ const canSubmit = computed(() =>
           autocomplete="new-password"
         />
 
-        <div class="text-body-2 mt-2">
+        <div class="text-body-medium mt-2">
           {{ contact
             ? (otpID ? t('$vuetify.profile.codeSentTo', contact) : t('$vuetify.profile.passwordCodeHint', contact))
             : t('$vuetify.profile.passwordNoContact') }}

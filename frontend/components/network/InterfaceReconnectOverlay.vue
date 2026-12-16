@@ -94,12 +94,12 @@ onUnmounted(() => {
         <v-icon icon="mdi-ethernet-cable" size="56" color="error" />
       </div>
 
-      <v-card-title class="text-h6 font-weight-bold px-0">
+      <v-card-title class="text-title-large font-weight-bold px-0">
         {{ t("$vuetify.status.interfaceReconnectTitle") }}
       </v-card-title>
 
       <v-card-text class="px-0 pt-2">
-        <p class="text-body-2 text-medium-emphasis mb-4">
+        <p class="text-body-medium text-medium-emphasis mb-4">
           {{ t("$vuetify.status.interfaceReconnectBody") }}
         </p>
 
@@ -109,7 +109,7 @@ onUnmounted(() => {
 
         <p
           v-if="lostInterfaces.length > 0"
-          class="text-caption text-medium-emphasis mt-4 mb-0"
+          class="text-body-small text-medium-emphasis mt-4 mb-0"
         >
           {{ lostInterfaces.join(", ") }}
         </p>

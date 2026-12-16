@@ -74,20 +74,20 @@ const label = computed(() =>
       <v-avatar size="24" rounded="0">
         <v-icon :color="on ? 'on-surface' : undefined">mdi-call-split</v-icon>
       </v-avatar>
-      <span class="text-caption ms-2">
+      <span class="text-body-small ms-2">
         {{ label }}
       </span>
     </template>
     <template #append>
-      <span v-if="on" class="text-caption d-flex align-center" :class="anyMissing ? 'text-warning' : 'text-primary'">
+      <span v-if="on" class="text-body-small d-flex align-center" :class="anyMissing ? 'text-warning' : 'text-primary'">
         <v-icon size="14" class="me-1">{{ anyMissing ? "mdi-alert-outline" : "mdi-check" }}</v-icon>
         {{ summary }}
       </span>
-      <span v-else-if="inherited" class="text-caption text-primary d-flex align-center">
+      <span v-else-if="inherited" class="text-body-small text-primary d-flex align-center">
         <v-icon size="14" class="me-1">mdi-check</v-icon>
         {{ t("$vuetify.title.profile.server.multiInternetFromSettings", localDigits(selected.length)) }}
       </span>
-      <span v-else class="text-caption text-medium-emphasis">
+      <span v-else class="text-body-small text-medium-emphasis">
         {{ multi ? t("$vuetify.title.profile.server.multiInternetOff") : t("$vuetify.title.profile.server.splitTunnelOff") }}
       </span>
       <v-btn color="on-surface"
@@ -105,12 +105,13 @@ const label = computed(() =>
       </v-btn>
     </template>
   </v-list-item>
-  <template v-if="open">
+  <!-- The internets: one segmented list under the option. -->
+  <v-list v-if="open" segmented bg-color="transparent" density="compact" class="split-adapters ms-8 mt-1 py-0">
     <v-list-item
       v-for="name in adapters"
       :key="name"
       density="compact"
-      class="ms-8"
+      class="split-adapter"
       :disabled="disabled"
       @click="onPick(name)"
     >
@@ -133,16 +134,16 @@ const label = computed(() =>
       </template>
       <template #title>
         <v-icon size="16" class="me-2" :class="{ 'text-medium-emphasis': !isPicked(name) }">{{ icon(name) }}</v-icon>
-        <span class="text-caption" :class="{ 'text-medium-emphasis': !isPicked(name) }">{{ name }}</span>
+        <span class="text-body-small" :class="{ 'text-medium-emphasis': !isPicked(name) }">{{ name }}</span>
       </template>
       <template #append>
-        <span v-if="missing.includes(name)" class="text-caption text-warning">
+        <span v-if="missing.includes(name)" class="text-body-small text-warning">
           {{ t("$vuetify.title.profile.server.adapterGone") }}
         </span>
         <AdapterPing v-else-if="live" :name="name" />
       </template>
     </v-list-item>
-  </template>
+  </v-list>
 </template>
 
 <style scoped>
@@ -150,6 +151,11 @@ const label = computed(() =>
 .state-only {
   pointer-events: none;
 }
+/* Each internet is one segment of the list. */
+.split-adapter {
+  background: rgb(var(--v-theme-surface-container-high));
+}
+
 /* Tinted while it is on. */
 .split-tunnel--on {
   background: rgba(var(--v-theme-on-surface), 0.06);

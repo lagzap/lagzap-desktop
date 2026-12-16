@@ -73,16 +73,16 @@ async function turnOff(all: boolean) {
         <v-icon v-else icon="mdi-tunnel-outline" size="20" />
       </div>
       <div class="wireguard-hint__text">
-        <div class="text-body-2 font-weight-medium text-truncate">
+        <div class="text-body-medium font-weight-medium text-truncate">
           {{ t("$vuetify.title.profile.wireguard.using", selected.ip) }}
         </div>
-        <div class="text-caption text-medium-emphasis text-truncate" dir="ltr">{{ selected.name }}</div>
+        <div class="text-body-small text-medium-emphasis text-truncate" dir="ltr">{{ selected.name }}</div>
       </div>
       <!-- Click: check the tunnel again now. -->
       <button
         v-tooltip:top="t('$vuetify.title.profile.wireguard.checkAgain')"
         type="button"
-        class="wireguard-hint__check text-body-2 font-weight-medium flex-none"
+        class="wireguard-hint__check text-body-medium font-weight-medium flex-none"
         :class="`text-${right.color}`"
         :disabled="checking"
         @click="checkNow"

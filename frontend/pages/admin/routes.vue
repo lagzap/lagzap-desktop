@@ -215,7 +215,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           Route Monitoring
         </v-app-bar-title>
       </template>
@@ -258,7 +258,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
         <template v-slot:item.route_tag="{ item }">
           <div class="d-flex align-center flex-nowrap">
             <v-icon size="small" class="me-1">mdi-route</v-icon>
-            <span class="text-caption font-mono">{{ item.route_tag }}</span>
+            <span class="text-body-small font-mono">{{ item.route_tag }}</span>
           </div>
         </template>
 
@@ -274,12 +274,12 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
         </template>
 
         <template v-slot:item.region="{ item }">
-          <span v-if="item.region" class="text-body-2">{{ item.region }}</span>
+          <span v-if="item.region" class="text-body-medium">{{ item.region }}</span>
           <span v-else class="text-grey">-</span>
         </template>
 
         <template v-slot:item.city="{ item }">
-          <span v-if="item.city" class="text-body-2">{{ item.city }}</span>
+          <span v-if="item.city" class="text-body-medium">{{ item.city }}</span>
           <span v-else class="text-grey">-</span>
         </template>
 
@@ -287,12 +287,12 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
           <div class="d-flex align-center flex-nowrap">
             <v-icon size="small" class="me-1">mdi-server</v-icon>
             <div>
-              <div class="text-body-2">
+              <div class="text-body-medium">
                 {{ item.node_name || item.node_id }}
               </div>
               <div
                 v-if="item.node_name && item.node_id"
-                class="text-caption text-grey"
+                class="text-body-small text-grey"
               >
                 {{ item.node_id }}
               </div>
@@ -301,7 +301,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
         </template>
 
         <template v-slot:item.address="{ item }">
-          <span class="text-body-2 font-mono">{{ item.address }}</span>
+          <span class="text-body-medium font-mono">{{ item.address }}</span>
         </template>
 
         <template v-slot:item.connections="{ item }">
@@ -315,12 +315,12 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
         </template>
 
         <template v-slot:item.avg_latency="{ item }">
-          <span class="text-body-2">{{ formatLatency(item.avg_latency) }}</span>
+          <span class="text-body-medium">{{ formatLatency(item.avg_latency) }}</span>
         </template>
 
         <template v-slot:item.packet_loss="{ item }">
           <span
-            class="text-body-2"
+            class="text-body-medium"
             :class="
               item.packet_loss > 5
                 ? 'text-error'
@@ -361,7 +361,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
         </template>
 
         <template v-slot:item.last_update="{ item }">
-          <span class="text-body-2">
+          <span class="text-body-medium">
             {{ new Date(item.last_update).toLocaleTimeString() }}
           </span>
         </template>
@@ -406,7 +406,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                     "
                   >
                     <template v-slot:item.process="{ item: conn }">
-                      <span class="text-body-2">{{ conn.process || "-" }}</span>
+                      <span class="text-body-medium">{{ conn.process || "-" }}</span>
                     </template>
 
                     <template v-slot:item.network="{ item: conn }">
@@ -414,7 +414,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                     </template>
 
                     <template v-slot:item.source="{ item: conn }">
-                      <span class="text-body-2 font-mono"
+                      <span class="text-body-medium font-mono"
                         >{{ conn.source_ip }}:{{ conn.source_port }}</span
                       >
                     </template>
@@ -426,7 +426,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                           :country="conn.country_code"
                           size="small"
                         />
-                        <span class="text-body-2 font-mono ms-1"
+                        <span class="text-body-medium font-mono ms-1"
                           >{{ conn.destination_ip }}:{{
                             conn.destination_port
                           }}</span
@@ -435,11 +435,11 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                     </template>
 
                     <template v-slot:item.host="{ item: conn }">
-                      <span class="text-body-2">{{ conn.host || "-" }}</span>
+                      <span class="text-body-medium">{{ conn.host || "-" }}</span>
                     </template>
 
                     <template v-slot:item.usage="{ item: conn }">
-                      <span class="text-body-2">
+                      <span class="text-body-medium">
                         {{
                           useHumanSize(
                             (conn.upload || 0) + (conn.download || 0)
@@ -449,7 +449,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                     </template>
 
                     <template v-slot:item.speed="{ item: conn }">
-                      <span class="text-body-2">
+                      <span class="text-body-medium">
                         {{
                           useHumanSpeed(
                             (conn.upload_speed || 0) +
@@ -460,7 +460,7 @@ const connectionHeaders = computed<DataTableHeader[]>(() => {
                     </template>
 
                     <template v-slot:item.start="{ item: conn }">
-                      <span class="text-body-2">
+                      <span class="text-body-medium">
                         {{ new Date(conn.start).toLocaleTimeString() }}
                       </span>
                     </template>

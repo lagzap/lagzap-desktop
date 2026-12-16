@@ -195,8 +195,8 @@ async function onStart() {
         <div v-if="waiting" class="access-offer__wait">
           <v-progress-circular indeterminate color="primary" size="28" width="3" />
           <div class="flex-grow-1 min-w-0">
-            <div class="text-body-1 font-weight-medium">{{ t("$vuetify.accessOffer.waitingTitle") }}</div>
-            <div class="text-caption text-medium-emphasis">{{ t("$vuetify.accessOffer.waitingText") }}</div>
+            <div class="text-body-large font-weight-medium">{{ t("$vuetify.accessOffer.waitingTitle") }}</div>
+            <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.accessOffer.waitingText") }}</div>
           </div>
         </div>
 
@@ -255,7 +255,7 @@ async function onStart() {
             @click="pickedBrowser = browser.id"
           >
             <TitleAvatar :size="44" :image="browser.icon_url" />
-            <span class="text-caption text-truncate">{{ store.titleName(browser.name) }}</span>
+            <span class="text-body-small text-truncate">{{ store.titleName(browser.name) }}</span>
           </button>
         </div>
       </v-card-text>
@@ -277,7 +277,7 @@ async function onStart() {
         <div class="access-offer__swap">
           <div v-for="id in swapAsk.off" :key="id" class="access-offer__swap-item">
             <TitleAvatar :size="28" :image="titleById(id)?.icon_url" />
-            <span class="text-body-2 text-truncate">{{ nameOf(id) }}</span>
+            <span class="text-body-medium text-truncate">{{ nameOf(id) }}</span>
           </div>
         </div>
       </v-card-text>

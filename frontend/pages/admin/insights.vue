@@ -48,7 +48,7 @@ const profileItems = computed(() => [
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">{{ t("$vuetify.consoleLog.page") }}</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">{{ t("$vuetify.consoleLog.page") }}</v-app-bar-title>
       </template>
       <div class="pa-3">
         <div class="d-flex flex-wrap ga-3 mb-3">
@@ -83,7 +83,7 @@ const profileItems = computed(() => [
           :id="profileId || titleId"
           :log-height="$vuetify.display.height - 260"
         />
-        <div v-else class="text-body-2 text-medium-emphasis pa-6 text-center">
+        <div v-else class="text-body-medium text-medium-emphasis pa-6 text-center">
           {{ t("$vuetify.consoleLog.pickHint") }}
         </div>
       </div>

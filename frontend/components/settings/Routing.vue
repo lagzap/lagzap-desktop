@@ -82,7 +82,6 @@ const ipItems = computed(() =>
         :disabled="basicPlan"
         density="compact"
         hide-details
-        inset
         @update:model-value="(on) => setRealtimeOptimization(!!on)"
       />
       <template
@@ -103,7 +102,6 @@ const ipItems = computed(() =>
         :aria-label="t('$vuetify.settings.route.allowLocalRoutes')"
         density="compact"
         hide-details
-        inset
         @update:model-value="(on) => setAllowLocalRoutes(!!on)"
       />
     </OptionRow>
@@ -118,7 +116,6 @@ const ipItems = computed(() =>
         :aria-label="t('$vuetify.settings.route.gamingPriority')"
         density="compact"
         hide-details
-        inset
         @update:model-value="(on) => setGamingPriority(!!on)"
       />
     </OptionRow>

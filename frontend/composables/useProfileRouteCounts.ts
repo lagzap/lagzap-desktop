@@ -5,6 +5,7 @@ import {
   DEFAULT_TCP_ROUTES,
   DEFAULT_UDP_ROUTES,
   normalizeRouteCounts,
+  effectiveRouteConnections,
   resolveProfileRouteCounts,
   splitRouteCap,
   routeStepMax,
@@ -31,8 +32,13 @@ export function useProfileRouteCounts(
     return max > 0 ? Math.min(MAX_ROUTES, max) : MAX_ROUTES;
   });
 
-  const { resolvedGlobalTcp: defaultTcpRoutes, resolvedGlobalUdp: defaultUdpRoutes, ensureLoaded } =
-    useNetworkAdapterSettings();
+  const {
+    resolvedGlobalTcp: defaultTcpRoutes,
+    resolvedGlobalUdp: defaultUdpRoutes,
+    smartRoutes: globalSmart,
+    smartRouteCount: globalSmartCount,
+    ensureLoaded,
+  } = useNetworkAdapterSettings();
 
   const state = (): Partial<ProfileState> | undefined => (target ? target() : store.profileStates[profileId()]);
 
@@ -80,7 +86,9 @@ export function useProfileRouteCounts(
   /** TCP and UDP share the plan's route limit (0: none). */
   const planRouteCap = computed(() => plan.limits.value?.max_routes ?? 0);
   const resolvedCounts = computed(() => {
-    const counts = resolveProfileRouteCounts(state() as ProfileState | undefined, {
+    const st = state();
+    const smart = effectiveRouteConnections(st, { on: globalSmart.value, count: globalSmartCount.value });
+    const counts = resolveProfileRouteCounts(st ? { ...st, route_connections: smart } : { route_connections: smart }, {
       tcp: defaultTcpRoutes.value ?? DEFAULT_TCP_ROUTES,
       udp: defaultUdpRoutes.value ?? DEFAULT_UDP_ROUTES,
     });
@@ -127,6 +135,8 @@ export function useProfileRouteCounts(
     tcpRoutesMax,
     udpRoutesMax,
     ensureLoaded,
+    globalSmart,
+    globalSmartCount,
     profileUsesCustomRoutes,
     applySimpleRouteCap,
     applyRouteCounts,

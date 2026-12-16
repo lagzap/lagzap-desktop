@@ -62,7 +62,7 @@ const colorClass = computed(() => {
 </script>
 
 <template>
-  <span :class="['text-caption', 'font-weight-medium', colorClass]">
+  <span :class="['text-body-small', 'font-weight-medium', colorClass]">
     {{ displayLatencyMs != null ? formatMs(displayLatencyMs, "-") : "-" }}
   </span>
 </template>

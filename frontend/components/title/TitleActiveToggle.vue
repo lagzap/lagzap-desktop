@@ -268,10 +268,13 @@ async function turnOffConfirmed() {
         <v-switch
           class="tat__switch"
           inset
+          :color="pausedOn ? 'warning' : 'green'"
+          thumb-color="white"
+          true-icon="mdi-check"
+          :false-icon="null"
           density="compact"
           hide-details
           readonly
-          :color="pausedOn ? 'warning' : 'green'"
           tabindex="-1"
           :class="{ 'tat__switch--paused': pausedOn }"
           :model-value="titleIsOn"
@@ -336,10 +339,10 @@ async function turnOffConfirmed() {
   </v-tooltip>
   <v-dialog v-model="confirmOff" max-width="380">
     <v-card>
-      <v-card-title class="text-subtitle-1">
+      <v-card-title class="text-body-large">
         {{ t("$vuetify.status.turnOffConfirmTitle", store.titleName(props.title.name)) }}
       </v-card-title>
-      <v-card-text class="text-body-2">{{ t("$vuetify.connections.menu.confirmText") }}</v-card-text>
+      <v-card-text class="text-body-medium">{{ t("$vuetify.connections.menu.confirmText") }}</v-card-text>
       <v-card-actions>
         <v-spacer />
         <v-btn variant="text" @click="confirmOff = false">{{ t("$vuetify.connections.menu.cancel") }}</v-btn>
@@ -403,14 +406,14 @@ async function turnOffConfirmed() {
 
 .v-list-item:hover .tat__face,
 .v-list-item:focus-within .tat__face,
-.v-card:hover .tat__face {
+.tat-host:hover .tat__face {
   opacity: 0;
   transform: scale(0);
 }
 
 .v-list-item:hover .tat__switch,
 .v-list-item:focus-within .tat__switch,
-.v-card:hover .tat__switch {
+.tat-host:hover .tat__switch {
   opacity: 1;
   transform: translate(-50%, -50%) scale(0.6);
 }

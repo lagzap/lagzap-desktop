@@ -16,7 +16,7 @@ const countryCode = computed(() => (/^[A-Za-z]{2}$/.test(info.value?.Country ?? 
 <template>
   <v-tooltip v-if="location" :text="info?.IP || ''" :disabled="!info?.IP" location="bottom" open-delay="800">
     <template #activator="{ props: tip }">
-      <div v-bind="tip" class="d-flex align-center ga-1 text-body-2 text-medium-emphasis px-1" style="align-self: flex-start; width: fit-content">
+      <div v-bind="tip" class="d-flex align-center ga-1 text-body-medium text-medium-emphasis px-1" style="align-self: flex-start; width: fit-content">
         <CountryFlag v-if="countryCode" :country="countryCode" size="small" />
         <span class="text-truncate">{{ location }}</span>
       </div>

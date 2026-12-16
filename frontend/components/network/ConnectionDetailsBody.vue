@@ -227,8 +227,8 @@ function legPath(leg: Leg): string {
     <v-card-title class="d-flex align-center ga-3 pt-4">
       <TitleIcon :image="titleIcon" :size="28" rounded="circle" />
       <div class="d-flex flex-column min-w-0">
-        <span class="text-subtitle-1 font-weight-medium text-truncate">{{ profileName || titleName }}</span>
-        <span v-if="titleName && profileName" class="text-caption text-medium-emphasis text-truncate">{{ titleName }}</span>
+        <span class="text-body-large font-weight-medium text-truncate">{{ profileName || titleName }}</span>
+        <span v-if="titleName && profileName" class="text-body-small text-medium-emphasis text-truncate">{{ titleName }}</span>
       </div>
       <v-spacer />
       <v-chip v-if="ended" size="x-small" variant="tonal" rounded>
@@ -241,23 +241,23 @@ function legPath(leg: Leg): string {
     <v-card-text class="pt-2">
       <div class="connection-details__stats">
         <div v-for="stat in stats" :key="stat.label" class="connection-details__stat">
-          <div class="text-caption text-medium-emphasis">{{ stat.label }}</div>
-          <div class="text-subtitle-2 font-weight-medium">{{ stat.value }}</div>
-          <div v-if="stat.sub" class="text-caption text-medium-emphasis">{{ stat.sub }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ stat.label }}</div>
+          <div class="text-title-small font-weight-medium">{{ stat.value }}</div>
+          <div v-if="stat.sub" class="text-body-small text-medium-emphasis">{{ stat.sub }}</div>
         </div>
       </div>
 
       <div class="connection-details__facts mt-4">
-        <div class="text-caption text-medium-emphasis">{{ t("$vuetify.connections.gameServer") }}</div>
-        <div class="d-flex align-center ga-1 text-body-2">
+        <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.connections.gameServer") }}</div>
+        <div class="d-flex align-center ga-1 text-body-medium">
           <CountryFlag v-if="c.country_code" :country="c.country_code" size="small" />
           <span>{{ c.destination_ip }}:{{ c.destination_port }}</span>
         </div>
-        <div class="text-caption text-medium-emphasis">{{ t("$vuetify.connections.lagzapServer") }}</div>
-        <RelayServerCell :connection="c" text-class="text-body-2" />
+        <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.connections.lagzapServer") }}</div>
+        <RelayServerCell :connection="c" text-class="text-body-medium" />
         <template v-if="processName">
-          <div class="text-caption text-medium-emphasis">{{ t("$vuetify.connections.details.process") }}</div>
-          <div class="text-body-2 text-truncate">{{ processName }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.connections.details.process") }}</div>
+          <div class="text-body-medium text-truncate">{{ processName }}</div>
         </template>
       </div>
 
@@ -280,16 +280,16 @@ function legPath(leg: Leg): string {
       <v-divider class="my-4" />
 
       <!-- Shown once loaded: a default would read "One adapter" first. -->
-      <div v-if="ended" class="text-body-2 text-medium-emphasis">
+      <div v-if="ended" class="text-body-medium text-medium-emphasis">
         {{ t("$vuetify.connections.details.endedHint") }}
       </div>
       <template v-else-if="details">
         <div class="d-flex align-center ga-2 mb-3">
           <v-icon :icon="modeIcon" size="18" />
-          <span class="text-subtitle-2">{{ modeLabel }}</span>
+          <span class="text-title-small">{{ modeLabel }}</span>
         </div>
 
-        <div v-if="!legs.length" class="text-body-2 text-medium-emphasis">
+        <div v-if="!legs.length" class="text-body-medium text-medium-emphasis">
           {{ t("$vuetify.connections.details.noLegs") }}
         </div>
         <template v-else>
@@ -303,7 +303,7 @@ function legPath(leg: Leg): string {
             :key="group.key"
             :class="{ 'mt-3': gi > 0 }"
           >
-            <div v-if="group.label && group.items.length" class="text-caption text-medium-emphasis mb-1">
+            <div v-if="group.label && group.items.length" class="text-body-small text-medium-emphasis mb-1">
               {{ group.label }}
             </div>
             <div
@@ -314,19 +314,19 @@ function legPath(leg: Leg): string {
               :style="{ '--leg-color': colorOf(leg.route.iface) }"
             >
               <div class="d-flex align-center ga-2">
-                <span class="text-body-2 font-weight-medium">{{ leg.route.iface || "—" }}</span>
+                <span class="text-body-medium font-weight-medium">{{ leg.route.iface || "—" }}</span>
                 <NetworkLabel :network="leg.route.network" />
                 <v-spacer />
-                <span class="text-body-2">{{ formatMs(leg.route.latency > 0 ? leg.route.latency : null) }}</span>
+                <span class="text-body-medium">{{ formatMs(leg.route.latency > 0 ? leg.route.latency : null) }}</span>
                 <span
                   v-if="leg.route.packet_loss > 0"
-                  class="text-caption"
+                  class="text-body-small"
                   :class="leg.route.packet_loss >= 5 ? 'text-error' : 'text-warning'"
                 >
                   {{ localDigits(leg.route.packet_loss.toFixed(1)) }}%
                 </span>
               </div>
-              <div class="text-caption text-medium-emphasis text-truncate" v-tooltip="legPath(leg)">
+              <div class="text-body-small text-medium-emphasis text-truncate" v-tooltip="legPath(leg)">
                 {{ legPath(leg) }}
               </div>
             </div>

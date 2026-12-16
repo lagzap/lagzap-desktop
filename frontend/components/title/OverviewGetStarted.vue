@@ -19,7 +19,11 @@ const { titleUnavailable } = usePlanAccess();
 const { isHiddenFromRecent } = useKeptTitles();
 
 // Always on Home: it stays until there is something to start.
-const shown = computed(() => store.appReady);
+// It shows once what is on this PC is known, so it never changes shape after.
+const detectedLoaded = ref(false);
+const shown = computed(() => store.appReady && detectedLoaded.value);
+const emit = defineEmits<{ ready: [] }>();
+watch(shown, (value) => value && emit("ready"), { immediate: true });
 
 const MAX_SUGGESTIONS = 3;
 /** "More" opens up to this many, as tiles like the Favorites below. */
@@ -34,6 +38,8 @@ onMounted(async () => {
     detectedIds.value = keepInTop(((await DetectedTitles()) ?? []).map((item) => item.title_id), discordId.value);
   } catch {
     detectedIds.value = [];
+  } finally {
+    detectedLoaded.value = true;
   }
 });
 /** Discord, found on this PC, is always among the first three (with the
@@ -118,7 +124,7 @@ async function start(title: Title) {
 </script>
 
 <template>
-  <v-expand-transition>
+  <v-fade-transition>
     <section v-if="shown" class="get-started mx-4 mt-3">
       <v-chip v-if="noneActive" size="small" variant="tonal" class="get-started__state">
         {{ t("$vuetify.overview.getStarted.notActive") }}
@@ -150,9 +156,9 @@ async function start(title: Title) {
         @update:model-value="onPick"
       >
         <template #item="{ props: itemProps, item }">
-          <v-list-item v-bind="itemProps" :title="item.raw.localizedName">
+          <v-list-item v-bind="itemProps" :title="item.localizedName">
             <template #prepend>
-              <TitleIcon :image="item.raw.icon_url" :size="32" rounded="circle" class="me-3" />
+              <TitleIcon :image="item.icon_url" :size="32" rounded="circle" class="me-3" />
             </template>
           </v-list-item>
         </template>
@@ -162,7 +168,7 @@ async function start(title: Title) {
         <div class="get-started__cards">
           <div v-for="title in found" :key="title.id" class="get-started__card">
             <TitleAvatar :size="40" :image="title.icon_url" />
-            <span class="get-started__card-name text-caption text-truncate">{{ store.titleName(title.name) }}</span>
+            <span class="get-started__card-name text-body-small text-truncate">{{ store.titleName(title.name) }}</span>
             <v-btn size="x-small" variant="tonal" color="on-surface" class="text-none" @click="start(title)">
               {{ t("$vuetify.overview.getStarted.speedUp") }}
             </v-btn>
@@ -212,12 +218,12 @@ async function start(title: Title) {
             @click="start(title)"
           >
             <TitleAvatar :size="40" :image="title.icon_url" />
-            <span class="get-started__tile-name text-caption text-truncate">{{ store.titleName(title.name) }}</span>
+            <span class="get-started__tile-name text-body-small text-truncate">{{ store.titleName(title.name) }}</span>
           </button>
         </div>
       </v-expand-transition>
     </section>
-  </v-expand-transition>
+  </v-fade-transition>
 </template>
 
 <style scoped>

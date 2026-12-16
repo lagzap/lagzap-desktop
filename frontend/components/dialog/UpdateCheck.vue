@@ -23,10 +23,10 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
             width="3"
             class="mb-4"
           />
-          <div class="text-body-1 font-weight-medium">
+          <div class="text-body-large font-weight-medium">
             {{ t("$vuetify.settings.checkingForUpdate") }}
           </div>
-          <div class="text-caption text-medium-emphasis mt-2">
+          <div class="text-body-small text-medium-emphasis mt-2">
             {{ t("$vuetify.settings.checkingForUpdateHint") }}
           </div>
         </template>
@@ -38,7 +38,7 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
             size="48"
             class="mb-3"
           />
-          <div class="text-body-1 font-weight-medium">
+          <div class="text-body-large font-weight-medium">
             {{ t("$vuetify.settings.upToDate") }}
           </div>
         </template>
@@ -50,10 +50,10 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
             size="48"
             class="mb-3"
           />
-          <div class="text-body-1 font-weight-medium mb-2">
+          <div class="text-body-large font-weight-medium mb-2">
             {{ t("$vuetify.settings.updateCheckFailed") }}
           </div>
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-body-medium text-medium-emphasis">
             {{ error || t("$vuetify.settings.updateCheckFailed") }}
           </div>
           <v-btn

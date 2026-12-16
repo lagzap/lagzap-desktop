@@ -317,10 +317,10 @@ const handshakeAgo = computed(() => {
       <v-avatar size="24" rounded="0">
         <v-icon :color="on ? 'on-surface' : undefined">mdi-tunnel-outline</v-icon>
       </v-avatar>
-      <span class="text-caption ms-2">{{ t("$vuetify.title.profile.wireguard.title") }}</span>
+      <span class="text-body-small ms-2">{{ t("$vuetify.title.profile.wireguard.title") }}</span>
     </template>
     <template #append>
-      <span v-if="on && selected" class="wireguard__picked text-caption me-2">
+      <span v-if="on && selected" class="wireguard__picked text-body-small me-2">
         <CountryFlag v-if="selected.country" :country="selected.country" size="small" />
         <span class="text-truncate">{{ selected.name }}</span>
       </span>
@@ -340,7 +340,7 @@ const handshakeAgo = computed(() => {
 
   <v-expand-transition>
     <div v-if="expanded" class="wireguard__body" :class="{ 'wireguard__body--panel': panel }">
-      <div class="text-caption text-medium-emphasis mb-2">{{ t("$vuetify.title.profile.wireguard.about") }}</div>
+      <div class="text-body-small text-medium-emphasis mb-2">{{ t("$vuetify.title.profile.wireguard.about") }}</div>
 
       <!-- The configs kept; the picked one is used -->
       <div v-if="hasConfigs" class="wireguard__list">
@@ -361,9 +361,9 @@ const handshakeAgo = computed(() => {
           <CountryFlag v-if="config.country" :country="config.country" size="small" />
           <v-icon v-else size="16" class="text-medium-emphasis">mdi-earth</v-icon>
           <div class="d-flex flex-column min-w-0 flex-grow-1">
-            <span class="text-caption font-weight-medium text-truncate">{{ config.name }}</span>
-            <span class="text-caption text-medium-emphasis text-truncate" dir="ltr">{{ config.ip }}</span>
-            <span v-if="usedElsewhere(config)" class="text-caption text-medium-emphasis text-truncate">
+            <span class="text-body-small font-weight-medium text-truncate">{{ config.name }}</span>
+            <span class="text-body-small text-medium-emphasis text-truncate" dir="ltr">{{ config.ip }}</span>
+            <span v-if="usedElsewhere(config)" class="text-body-small text-medium-emphasis text-truncate">
               {{ t("$vuetify.title.profile.wireguard.alsoUsedBy", usedElsewhere(config)) }}
             </span>
           </div>
@@ -400,7 +400,7 @@ const handshakeAgo = computed(() => {
               >
                 <v-progress-circular v-if="checking[config.id]" indeterminate size="14" width="2" />
                 <Ping v-else-if="pings[config.id]" :latency-ms="pings[config.id]" />
-                <span v-else class="text-caption text-medium-emphasis">—</span>
+                <span v-else class="text-body-small text-medium-emphasis">—</span>
               </button>
             </template>
           </v-tooltip>
@@ -450,10 +450,10 @@ const handshakeAgo = computed(() => {
           <span class="wireguard__fact-value"><Ping :latency-ms="status.ping" /></span>
         </div>
       </div>
-      <div v-if="on && selected && ownerName" class="text-caption text-medium-emphasis mt-2">
+      <div v-if="on && selected && ownerName" class="text-body-small text-medium-emphasis mt-2">
         {{ t("$vuetify.title.profile.wireguard.ownerNote", ownerName) }}
       </div>
-      <div v-if="on && selected && status.error" class="text-caption text-error mt-2">{{ status.error }}</div>
+      <div v-if="on && selected && status.error" class="text-body-small text-error mt-2">{{ status.error }}</div>
 
       <v-btn color="on-surface"
         v-if="hasConfigs && !adding && !panel"
@@ -488,7 +488,7 @@ const handshakeAgo = computed(() => {
           class="wireguard__text"
         />
         <div class="d-flex align-center ga-2 mt-2">
-          <span class="text-caption text-medium-emphasis flex-grow-1">{{ t("$vuetify.title.profile.wireguard.dropHint") }}</span>
+          <span class="text-body-small text-medium-emphasis flex-grow-1">{{ t("$vuetify.title.profile.wireguard.dropHint") }}</span>
           <input ref="fileInput" type="file" accept=".conf,text/plain" hidden @change="onBrowsed" />
           <v-btn color="on-surface" size="small" variant="tonal" prepend-icon="mdi-folder-open-outline" class="text-none" @click="fileInput?.click()">
             {{ t("$vuetify.title.profile.wireguard.browse") }}
@@ -501,10 +501,10 @@ const handshakeAgo = computed(() => {
           </v-btn>
         </div>
       </div>
-      <div v-if="saveError" class="text-caption text-error mt-1">{{ saveError }}</div>
+      <div v-if="saveError" class="text-body-small text-error mt-1">{{ saveError }}</div>
       <!-- Where the config goes: said while one is being added (always in a
            row's box; on the page once something is pasted). -->
-      <div v-if="showInput && (!panel || text.trim())" class="text-caption text-medium-emphasis mt-2">
+      <div v-if="showInput && (!panel || text.trim())" class="text-body-small text-medium-emphasis mt-2">
         <v-icon size="14" class="me-1">mdi-shield-lock-outline</v-icon>{{ t("$vuetify.title.profile.wireguard.private") }}
       </div>
     </div>

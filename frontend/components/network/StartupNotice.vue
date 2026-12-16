@@ -43,8 +43,8 @@ const progress = computed(() => {
       <v-icon v-if="failed" icon="mdi-alert-circle-outline" size="20" />
       <v-progress-circular v-else indeterminate size="18" width="2" />
       <div class="startup-notice__body">
-        <div v-if="failed" class="text-body-2 font-weight-medium">{{ t("$vuetify.startService.backgroundFailed") }}</div>
-        <div class="text-body-2">{{ text }}</div>
+        <div v-if="failed" class="text-body-medium font-weight-medium">{{ t("$vuetify.startService.backgroundFailed") }}</div>
+        <div class="text-body-medium">{{ text }}</div>
         <v-progress-linear v-if="!failed && progress !== null" :model-value="progress" color="on-surface" height="3" rounded class="mt-1" />
       </div>
       <template v-if="failed">

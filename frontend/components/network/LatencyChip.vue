@@ -101,7 +101,7 @@ onUnmounted(() => {
 
       <v-card min-width="380" max-width="420" class="latency-chip-card">
         <div class="latency-chip-card__toolbar">
-          <span class="text-subtitle-2 ps-4">{{ t("$vuetify.networkLatency.latency") }}</span>
+          <span class="text-title-small ps-4">{{ t("$vuetify.networkLatency.latency") }}</span>
           <v-spacer />
           <v-btn
             icon

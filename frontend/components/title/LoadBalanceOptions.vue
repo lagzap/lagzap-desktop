@@ -139,15 +139,18 @@ function confirmAsk() {
 <template>
   <InternetCard
     settings-link
+    switch
     class="mx-3 my-2"
-    :on="!following"
-    :title="t('$vuetify.title.profile.server.internetTitle')"
-    :icon="balancing ? 'mdi-scale-balance' : single ? icon(single) : 'mdi-lan'"
-    no-toggle
+    :on="balancing"
+    :checked="balancing"
+    :title="t('$vuetify.title.profile.server.loadBalance')"
+    icon="mdi-scale-balance"
+    :locked="!!locked"
     :disabled="disabled"
     refresh
     :loading="loading"
     :highlight="highlight"
+    @toggle="balancing ? pickDefault() : pickBalance()"
     @refresh="emit('refresh')"
   >
     <!-- Set here: back to the settings — words, not an icon (the refresh
@@ -166,127 +169,22 @@ function confirmAsk() {
         {{ t("$vuetify.title.profile.useSettings") }}
       </v-btn>
     </template>
-    <!-- Where its traffic goes now. -->
-    <template #state>
-      <span
-        v-if="following"
-        class="text-medium-emphasis">
-        {{ t("$vuetify.title.profile.orderFromSettings", balancing
-          ? t("$vuetify.title.profile.server.loadBalanceCount", localDigits(count))
-          : systemDefault ? t("$vuetify.title.profile.server.allTrafficDefault", systemDefault) : defaultLabel()) }}
-      </span>
-      <span
-        v-else-if="balancing && poolTooSmall"
-        class="text-medium-emphasis">
-        {{ t("$vuetify.title.profile.server.loadBalancePoolOff") }}
-      </span>
-      <span
-        v-else-if="balancing"
-        class="text-medium-emphasis d-flex align-center">
-        <v-icon
-          size="14"
-          class="me-1">
-          mdi-check
-        </v-icon>
-        {{ t("$vuetify.title.profile.server.loadBalanceCount", localDigits(count)) }}
-      </span>
-      <span
-        v-else-if="single && broken(single)"
-        class="text-warning">
-        {{ t(isDown(single) && !missing.includes(single) ? "$vuetify.title.profile.server.allTrafficViaDown" : "$vuetify.title.profile.ifaceMissing", single) }}
-      </span>
-      <span
-        v-else-if="single"
-        class="text-medium-emphasis">
-        {{ t("$vuetify.title.profile.server.allTrafficVia", single) }}
-      </span>
-      <span
-        v-else-if="systemDefault"
-        class="text-medium-emphasis">
-        {{ t("$vuetify.title.profile.server.allTrafficDefault", systemDefault) }}
-      </span>
-      <span
-        v-else
-        class="text-medium-emphasis">
-        {{ defaultLabel() }}
-      </span>
+    <template
+      v-if="locked"
+      #state>
+      <span class="text-medium-emphasis">{{ locked }}</span>
     </template>
 
-    <!-- Default internet: Windows' choice. -->
-    <InternetRow
-      :name="defaultLabel()"
-      icon="mdi-auto-fix"
-      radio
-      :picked="choice === 'default'"
-      :disabled="disabled"
-      @pick="pickDefault"
-    >
-      <template #append>
-        <span
-          v-if="systemDefault"
-          class="text-caption text-medium-emphasis">{{ systemDefault }}</span>
-      </template>
-    </InternetRow>
-
-    <!-- One internet: each, or while load balancing one row to come back. -->
-    <template v-if="!balancing">
-      <InternetRow
-        v-for="name in singleAdapters"
-        :key="name"
-        :name="name"
-        :icon="icon(name)"
-        radio
-        :picked="single === name"
-        :missing="broken(name)"
-        :missing-text="brokenText(name)"
-        :disabled="disabled"
-        @pick="emit('single', name)"
-      >
-        <template
-          v-if="!broken(name) && live"
-          #append>
-          <AdapterPing :name="name" />
-        </template>
-      </InternetRow>
-    </template>
-    <InternetRow
-      v-else
-      :name="t('$vuetify.title.profile.server.oneInternet')"
-      icon="mdi-lan"
-      radio
-      :picked="false"
-      :disabled="disabled"
-      @pick="pickOne"
-    />
-
-    <!-- Load balance: several at once, by weight. -->
-    <InternetRow
-      :name="t('$vuetify.title.profile.server.loadBalance')"
-      icon="mdi-scale-balance"
-      radio
-      :picked="balancing"
-      :disabled="disabled || !!locked"
-      @pick="pickBalance"
-    >
-      <template
-        v-if="locked"
-        #append>
-        <span class="text-caption text-medium-emphasis">
-          {{ locked }}
-        </span>
-      </template>
-    </InternetRow>
-    <div
-      v-if="balancing"
-      class="load-balance__internets">
+    <!-- Ticked: the internets to weigh. Unticked: the Default internet or the
+         one internet to use. -->
+    <template v-if="balancing">
       <v-list-item
         v-if="poolTooSmall"
         density="compact"
-        rounded="xl"
         class="px-2"
         to="/monitoring">
         <template #title>
-          <span class="text-caption text-medium-emphasis">
+          <span class="text-body-small text-medium-emphasis">
             {{ t("$vuetify.title.profile.server.loadBalancePoolHint") }}
           </span>
         </template>
@@ -312,18 +210,55 @@ function confirmAsk() {
         <template
           v-if="!broken(name)"
           #append>
-          <span v-if="!enabled(name)" class="text-caption text-medium-emphasis">{{ t("$vuetify.title.profile.server.loadBalanceNameOff") }}</span>
-          <LoadBalanceWeight
-            v-if="inUse(name)"
-            :share="shares[name]"
-            @set="(weight: number) => emit('weight', name, weight)"
-          />
-          <AdapterPing
-            v-if="live"
-            :name="name" />
+          <span class="d-flex align-center ga-3">
+            <span v-if="!enabled(name)" class="text-body-small text-medium-emphasis">{{ t("$vuetify.title.profile.server.loadBalanceNameOff") }}</span>
+            <LoadBalanceWeight
+              v-if="inUse(name)"
+              :share="shares[name]"
+              @set="(weight: number) => emit('weight', name, weight)"
+            />
+            <AdapterPing
+              v-if="live"
+              :name="name" />
+          </span>
         </template>
       </InternetRow>
-    </div>
+    </template>
+    <template v-else>
+      <!-- Default internet: Windows' choice. -->
+      <InternetRow
+        :name="defaultLabel()"
+        icon="mdi-auto-fix"
+        radio
+        :picked="choice === 'default'"
+        :disabled="disabled"
+        @pick="pickDefault"
+      >
+        <template #append>
+          <span
+            v-if="systemDefault"
+            class="text-body-small text-medium-emphasis">{{ systemDefault }}</span>
+        </template>
+      </InternetRow>
+      <InternetRow
+        v-for="name in singleAdapters"
+        :key="name"
+        :name="name"
+        :icon="icon(name)"
+        radio
+        :picked="single === name"
+        :missing="broken(name)"
+        :missing-text="brokenText(name)"
+        :disabled="disabled"
+        @pick="emit('single', name)"
+      >
+        <template
+          v-if="!broken(name) && live"
+          #append>
+          <AdapterPing :name="name" />
+        </template>
+      </InternetRow>
+    </template>
 
     <v-dialog v-model="askOpen" max-width="400">
       <v-card v-if="ask" rounded="xl" class="pa-2">
@@ -349,10 +284,4 @@ function confirmAsk() {
 }
 
 /* Load balance's internets, under its choice. */
-.load-balance__internets {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-inline-start: 24px;
-}
 </style>

@@ -15,7 +15,7 @@ const ownPlan = computed(() => plan.active.value && plan.access.value?.source !=
 </script>
 
 <template>
-  <div v-if="inTeam || ownPlan" class="text-caption text-medium-emphasis d-flex align-start ga-1">
+  <div v-if="inTeam || ownPlan" class="text-body-small text-medium-emphasis d-flex align-start ga-1">
     <v-icon :icon="inTeam ? 'mdi-alert-circle-outline' : 'mdi-information-outline'" size="14" class="mt-px" />
     <span>{{ inTeam ? t("$vuetify.team.invite.leaveFirst") : t("$vuetify.team.invite.ownPlanKeeps") }}</span>
   </div>

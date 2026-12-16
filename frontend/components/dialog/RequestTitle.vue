@@ -149,8 +149,16 @@ async function endRecording() {
   }
 }
 
+/** A request being written (its name, details, folder or recording review):
+ * closing the dialog keeps it, and opening again carries on from there. A
+ * sent, discarded or cancelled-at-the-start one begins anew. */
+const resumable = computed(
+  () => isDirty.value && !ticketId.value && (step.value === "name" || step.value === "pick" || step.value === "review"),
+);
+
 watch(dialog, async (open) => {
   if (open) {
+    if (resumable.value) return;
     step.value = "choose";
     helping.value = false;
     titleName.value = "";
@@ -252,6 +260,7 @@ async function finish() {
 
 async function discard() {
   await endRecording();
+  step.value = "choose";
   dialog.value = false;
 }
 
@@ -269,6 +278,7 @@ async function submit() {
       null,
     );
     displayAlert(t("$vuetify.tickets.requestSubmitted"), "success");
+    step.value = "choose";
     dialog.value = false;
     if (ticket?.id) {
       void visitTicket(ticket.id);
@@ -362,17 +372,23 @@ function choose(help: boolean) {
       :subtitle="
         step !== 'choose' && step !== 'name'
           ? t('$vuetify.tickets.requestStepOf', stepNumber, 3)
-          : undefined
+          : t('$vuetify.tickets.requestTitleHint')
       "
     >
+      <template #append>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          :disabled="submitting || step === 'sending'"
+          :aria-label="t('$vuetify.close')"
+          @click="dialog = false"
+        />
+      </template>
       <v-card-text>
         <v-window
           v-model="step"
           :touch="false">
           <v-window-item value="choose">
-            <p class="text-body-2 text-medium-emphasis mb-4">
-              {{ t("$vuetify.tickets.requestTitleHint") }}
-            </p>
             <v-card
               variant="text"
               prepend-icon="mdi-send-outline"
@@ -434,7 +450,7 @@ function choose(help: boolean) {
             </v-form>
           </v-window-item>
           <v-window-item value="pick">
-            <p class="text-body-2 text-medium-emphasis mb-3">
+            <p class="text-body-medium text-medium-emphasis mb-3">
               {{ t("$vuetify.tickets.requestPickHint") }}
             </p>
             <div class="d-flex ga-2 mb-3">
@@ -456,7 +472,7 @@ function choose(help: boolean) {
             <v-sheet
               v-if="path"
               rounded
-              class="pa-3 text-body-2"
+              class="pa-3 text-body-medium"
               color="surface-variant">
               <div
                 class="text-break"
@@ -465,7 +481,7 @@ function choose(help: boolean) {
               </div>
             </v-sheet>
             <div class="mt-4">
-              <div class="text-body-2 mb-2">
+              <div class="text-body-medium mb-2">
                 {{ t("$vuetify.tickets.requestTrouble") }}
               </div>
               <v-btn-toggle
@@ -481,7 +497,7 @@ function choose(help: boolean) {
                 </v-btn>
               </v-btn-toggle>
               <template v-if="trouble">
-                <p class="text-body-2 text-medium-emphasis mt-3 mb-2">
+                <p class="text-body-medium text-medium-emphasis mt-3 mb-2">
                   {{ t("$vuetify.tickets.requestTroubleHint") }}
                 </p>
                 <v-select
@@ -497,10 +513,10 @@ function choose(help: boolean) {
                   <template #item="{ props: itemProps, item }">
                     <v-list-item
                       v-bind="itemProps"
-                      :title="item.raw.city">
+                      :title="item.city">
                       <template #prepend>
                         <FlagImg
-                          :country="item.raw.country"
+                          :country="item.country"
                           :height="16"
                           class="me-3"
                         />
@@ -509,11 +525,11 @@ function choose(help: boolean) {
                   </template>
                   <template #selection="{ item }">
                     <FlagImg
-                      :country="item.raw.country"
+                      :country="item.country"
                       :height="16"
                       class="me-3"
                     />
-                    {{ item.raw.city }}
+                    {{ item.city }}
                   </template>
                 </v-select>
               </template>
@@ -534,10 +550,10 @@ function choose(help: boolean) {
                 size="28"
                 :icon="status === 'InMatch' ? 'mdi-gamepad-variant-outline' : 'mdi-access-point'" />
               <div>
-                <div class="text-subtitle-1">
+                <div class="text-body-large">
                   {{ t(`$vuetify.tickets.request${status}`) }}
                 </div>
-                <div class="text-body-2 text-medium-emphasis">
+                <div class="text-body-medium text-medium-emphasis">
                   {{ t(`$vuetify.tickets.request${status}Hint`) }}
                 </div>
               </div>
@@ -556,12 +572,12 @@ function choose(help: boolean) {
             </div>
             <p
               v-if="nothingYet"
-              class="text-body-2 mt-3">
+              class="text-body-medium mt-3">
               {{ t("$vuetify.tickets.requestNothingYet") }}
             </p>
           </v-window-item>
           <v-window-item value="review">
-            <p class="text-body-2 text-medium-emphasis mb-3">
+            <p class="text-body-medium text-medium-emphasis mb-3">
               {{ t("$vuetify.tickets.requestReviewText") }}
             </p>
             <div class="d-flex ga-2 mb-3">
@@ -615,33 +631,26 @@ function choose(help: boolean) {
             </v-list>
             <p
               v-if="sendStage === 'done'"
-              class="text-body-2">
+              class="text-body-medium">
               {{ t("$vuetify.tickets.requestSentDone", recordId) }}
             </p>
             <p
               v-else-if="sendStage === 'failed'"
-              class="text-body-2">
+              class="text-body-medium">
               {{ sendError }}
             </p>
             <p
               v-if="sendStage === 'failed' && sendDetail"
-              class="text-caption text-medium-emphasis mt-2 text-break">
+              class="text-body-small text-medium-emphasis mt-2 text-break">
               {{ t("$vuetify.tickets.requestReason") }}: {{ sendDetail }}
             </p>
           </v-window-item>
         </v-window>
       </v-card-text>
 
-      <v-card-actions>
+      <v-card-actions v-if="step !== 'choose'">
         <v-spacer />
-        <template v-if="step === 'choose'">
-          <v-btn
-            variant="text"
-            @click="dialog = false">
-            {{ t("$vuetify.tickets.cancel") }}
-          </v-btn>
-        </template>
-        <template v-else-if="step === 'name'">
+        <template v-if="step === 'name'">
           <v-btn
             variant="text"
             :disabled="submitting"

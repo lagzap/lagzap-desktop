@@ -28,7 +28,7 @@ const tickets = useTicketsStore();
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t('$vuetify.profile.title') }}
         </v-app-bar-title>
 

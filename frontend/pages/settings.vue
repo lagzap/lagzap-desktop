@@ -88,7 +88,7 @@ watch(() => locale.current.value, () => nextTick(countRows));
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t('$vuetify.settings.title') }}
         </v-app-bar-title>
       </template>

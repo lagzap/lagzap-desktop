@@ -70,7 +70,7 @@ const avatarLetter = computed(() => {
         :variant="avatarLetter ? 'tonal' : 'text'"
         color="primary"
       >
-        <span v-if="avatarLetter" class="text-caption text-uppercase">
+        <span v-if="avatarLetter" class="text-body-small text-uppercase">
           {{ avatarLetter }}
         </span>
         <v-icon v-else icon="mdi-account-circle" size="22" />

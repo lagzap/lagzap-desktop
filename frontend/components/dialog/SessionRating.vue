@@ -114,7 +114,7 @@ onUnmounted(() => {
   <v-dialog v-model="open" max-width="460" :persistent="sending">
     <v-card :title="gameName ? t('$vuetify.sessionRating.titleGame', [gameName]) : t('$vuetify.sessionRating.title')">
       <v-card-text class="pt-1">
-        <div class="text-body-2 text-medium-emphasis mb-3">
+        <div class="text-body-medium text-medium-emphasis mb-3">
           {{ t("$vuetify.sessionRating.subtitle") }}
         </div>
         <div class="d-flex justify-center mb-3">

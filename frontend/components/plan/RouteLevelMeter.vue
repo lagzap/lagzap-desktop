@@ -27,7 +27,7 @@ const nextLevel = computed(() => (levels.value && planLevel.value < 3 ? planLeve
     <div class="d-flex align-center ga-2">
       <span class="lz-label">{{ t("$vuetify.routeLevel.title") }}</span>
       <v-spacer />
-      <span class="text-body-2 font-weight-medium">{{ levelName(planLevel) }}</span>
+      <span class="text-body-medium font-weight-medium">{{ levelName(planLevel) }}</span>
     </div>
 
     <div class="route-level__steps">
@@ -46,9 +46,9 @@ const nextLevel = computed(() => (levels.value && planLevel.value < 3 ? planLeve
       </div>
     </div>
 
-    <div class="text-caption text-medium-emphasis">{{ levelHint(planLevel) }}</div>
+    <div class="text-body-small text-medium-emphasis">{{ levelHint(planLevel) }}</div>
 
-    <div v-if="nextLevel && !(upgradeLevel && upgradeMs > 0)" class="text-caption text-medium-emphasis">
+    <div v-if="nextLevel && !(upgradeLevel && upgradeMs > 0)" class="text-body-small text-medium-emphasis">
       {{ t("$vuetify.routeLevel.nextHint", levelName(nextLevel), levelHint(nextLevel)) }}
     </div>
   </div>

@@ -151,7 +151,7 @@ async function handleCancelStartup() {
       <div :key="statusKey">
       <!-- An update found at start: downloads here, then restarts to apply it. -->
       <template v-if="startupUpdate">
-        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+        <v-card-subtitle class="text-body-large text-center text-medium-emphasis">
           {{ updateRestarting || updateStatus?.state === "ready"
             ? t("$vuetify.updater.restarting")
             : t("$vuetify.updater.downloading", updateVersion) }}
@@ -167,26 +167,26 @@ async function handleCancelStartup() {
       </template>
       <!-- A start from saved data: one loading line, then the app. -->
       <template v-else-if="cachedLoading">
-        <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+        <v-card-subtitle class="text-body-large text-center text-medium-emphasis">
           {{ t("$vuetify.startService.loadingData") }}
         </v-card-subtitle>
       </template>
       <!-- Optimizing state content -->
       <template v-else-if="showStartupOptimize">
-        <v-card-subtitle class="text-subtitle-1 text-accent text-center">
+        <v-card-subtitle class="text-body-large text-accent text-center">
           {{ t("$vuetify.startService.advancedRoutingAnalysisInProgress") }}
         </v-card-subtitle>
         <v-progress-linear color="primary" :model-value="optimizeDisplayPct" rounded height="4" class="mt-2" />
       </template>
       <template v-else-if="showStartupReady">
-        <v-card-subtitle class="text-subtitle-1 text-success text-center">
+        <v-card-subtitle class="text-body-large text-success text-center">
           {{ t("$vuetify.service.ready") }}
         </v-card-subtitle>
       </template>
       <!-- Non-optimizing state content -->
       <template v-else>
         <template v-if="isPreview">
-          <v-card-subtitle class="text-subtitle-1 text-center text-medium-emphasis">
+          <v-card-subtitle class="text-body-large text-center text-medium-emphasis">
             {{ t('$vuetify.startService.previewMode') }}
           </v-card-subtitle>
           <div class="d-flex justify-center mt-3" style="gap: 0.75rem">
@@ -201,18 +201,18 @@ async function handleCancelStartup() {
         <template v-else>
         <v-card-subtitle
           v-if="store.error && errorStatusText"
-          class="text-subtitle-1 text-center"
+          class="text-body-large text-center"
           :class="isAuthenticated ? 'text-error' : 'text-warning'"
         >
           <template v-if="errorStatusCode">{{ errorStatusCode }}   </template>{{ errorStatusText }}
         </v-card-subtitle>
         <v-card-subtitle
           v-else-if="store.serviceReady && store.error"
-          class="text-subtitle-1 text-error text-center"
+          class="text-body-large text-error text-center"
         >
           {{ t("$vuetify.status.coordinationFailed") }}
         </v-card-subtitle>
-        <v-card-subtitle v-else class="text-subtitle-1 text-center" :class="{
+        <v-card-subtitle v-else class="text-body-large text-center" :class="{
           'text-error': store.error,
           'text-warning': store.startupCanceled,
           'text-success': !store.error && !store.startupCanceled && store.serviceReady,
@@ -261,7 +261,7 @@ async function handleCancelStartup() {
 
             <v-card :title="t('$vuetify.startService.installDriverDisclaimer')">
               <v-card-text class="pt-4">
-                <p class="text-body-1">
+                <p class="text-body-large">
                   {{ t('$vuetify.startService.installDriverWarning') }}
                 </p>
               </v-card-text>

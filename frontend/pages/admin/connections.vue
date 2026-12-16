@@ -199,8 +199,8 @@ const headers = computed<DataTableHeader[]>(() => [
               </template>
             </v-tooltip>
             <div class="title-cell">
-              <div class="text-body-2 text-truncate" v-tooltip="item.process">{{ item.process_name || "-" }}</div>
-              <div v-if="item.profile_name" class="text-caption text-medium-emphasis text-truncate">
+              <div class="text-body-medium text-truncate" v-tooltip="item.process">{{ item.process_name || "-" }}</div>
+              <div v-if="item.profile_name" class="text-body-small text-medium-emphasis text-truncate">
                 {{ item.profile_name }}
               </div>
             </div>
@@ -244,14 +244,14 @@ const headers = computed<DataTableHeader[]>(() => [
         </template>
         <template v-slot:item.relay="{ item }">
           <div class="relay-cell">
-            <div class="d-flex align-center ga-1 text-body-2">
+            <div class="d-flex align-center ga-1 text-body-medium">
               <template v-if="item.node_id">
                 <CountryFlag v-if="store.nodes[item.node_id]?.country" :country="store.nodes[item.node_id].country" size="small" />
                 <span class="relay-cell__text">{{ getNodeLabel(item.node_id) || item.node_id }}</span>
               </template>
               <span v-else class="text-medium-emphasis">Direct</span>
             </div>
-            <div v-if="item.rule" class="text-caption text-medium-emphasis relay-cell__text" v-tooltip="item.rule">{{ item.rule }}</div>
+            <div v-if="item.rule" class="text-body-small text-medium-emphasis relay-cell__text" v-tooltip="item.rule">{{ item.rule }}</div>
           </div>
         </template>
         <template v-slot:item.download_speed="{ item }">
@@ -272,7 +272,7 @@ const headers = computed<DataTableHeader[]>(() => [
         </template>
         <template v-slot:item.start="{ item }">
           {{ new Date(item.start).toLocaleTimeString() }}
-          <div v-if="item.closed" class="text-caption">Closed</div>
+          <div v-if="item.closed" class="text-body-small">Closed</div>
         </template>
       </v-data-table-virtual>
       <ConnectionSidePanel v-model:selected-id="selectedId" :items="items" />

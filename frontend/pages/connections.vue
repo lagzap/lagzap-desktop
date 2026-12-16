@@ -12,9 +12,20 @@ import { useLocale, type DataTableHeader } from "vuetify";
 import { DisconnectProfile, DisconnectTitle } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 
 const store = useStore();
-const contentReady = useDeferredRender();
+// The page's enter fade is 210ms: its heavy content renders after it.
+const PAGE_ENTER_MS = 220;
+const contentReady = useDeferredRender(PAGE_ENTER_MS);
+// The content renders while the skeleton still shows; it leaves only after the
+// content is on screen, so the page is never empty in between.
+const skeletonOn = ref(true);
+watch(contentReady, async (ready) => {
+  if (!ready) return;
+  await nextTick();
+  requestAnimationFrame(() => requestAnimationFrame(() => (skeletonOn.value = false)));
+});
 const { admin } = usePlanAccess();
 const locale = useLocale();
+const { favoriteTitles } = useFavoriteTitles();
 const { t } = locale;
 const { connections: liveConnections, blockedConnections } = useMonitoringStore();
 // The live ones, then those LagZap just refused: the LagZap Server cell says
@@ -245,15 +256,33 @@ const sortBy = ref<VDataTable["sortBy"]>([
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t("$vuetify.connections.connections") }}
         </v-app-bar-title>
       </template>
       <!-- The page renders a frame later: its place holds a skeleton meanwhile. -->
-      <div v-if="!contentReady" class="connections-page">
+      <div class="lz-skeleton-stage">
+      <div v-if="skeletonOn" class="connections-page lz-skeleton-over">
+        <!-- The cards' grid (two rows) above the table's card: the page's own shape. -->
+        <div class="connections-skeleton-head text-title-small text-medium-emphasis">
+          {{ favoriteTitles.length ? t("$vuetify.navigation.favorites") : t("$vuetify.navigation.active") }}
+        </div>
+        <v-row density="compact" class="mb-2">
+          <v-col
+            v-for="n in 8"
+            :key="n"
+            cols="12"
+            sm="6"
+            lg="4"
+            xl="3"
+            :class="n > 6 ? 'd-none d-xl-block' : n > 4 ? 'd-none d-lg-block' : ''"
+          >
+            <v-skeleton-loader type="list-item-avatar" class="connections-skeleton" />
+          </v-col>
+        </v-row>
         <v-skeleton-loader type="heading, table-row@6" class="connections-skeleton" />
       </div>
-      <div v-else class="connections-page">
+      <div v-if="contentReady" class="connections-page" :class="{ 'lz-hold': skeletonOn }">
       <!-- Favorites and the apps on: a card opens its connections below. -->
       <ConnectionTitleCards :counts="titleCounts" :usage="titleUsage" :is-open="isTitleOpen" @toggle="toggleTitleGroup" />
       <!-- The connections, in a card of their own. Every row at once: the
@@ -279,7 +308,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
         @click:row="openDetails"
       >
         <template #item.title="{ item }">
-          <span class="text-caption conn-title">
+          <span class="text-body-small conn-title">
             {{ profileName(item.profile_id) }}
           </span>
         </template>
@@ -294,7 +323,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
                 />
                 <!-- A Dedicated IP tunnel's own connection: its WireGuard
                      server by hostname (only these rows show one). -->
-                <span class="text-caption ms-1">
+                <span class="text-body-small ms-1">
                   {{ item.type === "wireguard" && item.host ? item.host : item.destination_ip }}
                 </span>
                 <!-- Admins: source → destination port, faint. -->
@@ -313,20 +342,20 @@ const sortBy = ref<VDataTable["sortBy"]>([
         </template>
         <template #item.download_speed="{ item }">
           <div>
-            <div class="text-no-wrap text-caption">
+            <div class="text-no-wrap text-body-small">
               {{ useHumanSpeed(item.download_speed || 0) }}
             </div>
-            <div class="text-no-wrap text-caption me-2">
+            <div class="text-no-wrap text-body-small me-2">
               {{ useHumanSize(item.download || 0) }}
             </div>
           </div>
         </template>
         <template #item.upload_speed="{ item }">
           <div>
-            <div class="text-no-wrap text-caption">
+            <div class="text-no-wrap text-body-small">
               {{ useHumanSpeed(item.upload_speed || 0) }}
             </div>
-            <div class="text-no-wrap text-caption me-2">
+            <div class="text-no-wrap text-body-small me-2">
               {{ useHumanSize(item.upload || 0) }}
             </div>
           </div>
@@ -368,7 +397,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
                   :country="item.items[0].raw.country_code ?? 'XX'"
                   size="small"
                 />
-                <span class="text-caption ms-1">
+                <span class="text-body-small ms-1">
                   {{
                     item.items[0].raw.type === "wireguard" && item.items[0].raw.host
                       ? item.items[0].raw.host
@@ -389,7 +418,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
               </div>
             </td>
             <td class="text-no-wrap">
-              <span class="text-caption text-no-wrap me-2">
+              <span class="text-body-small text-no-wrap me-2">
                 {{
                   useHumanSpeed(
                     sum(item.items.map((x) => x.raw.download_speed || 0))
@@ -398,7 +427,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
               </span>
             </td>
             <td class="text-no-wrap">
-              <span class="text-caption text-no-wrap">
+              <span class="text-body-small text-no-wrap">
                 {{
                   useHumanSpeed(
                     sum(item.items.map((x) => x.raw.upload_speed || 0))
@@ -410,6 +439,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
         </template>
       </v-data-table>
       </v-card>
+      </div>
       </div>
       <ConnectionDetailsDialog v-model="detailsOpen" :connection="detailsConnection" />
 
@@ -467,7 +497,7 @@ const sortBy = ref<VDataTable["sortBy"]>([
               {{ t("$vuetify.connections.menu.confirmTitle", confirm.target?.name ?? "") }}
             </v-card-title>
           </v-card-item>
-          <v-card-text class="text-body-2 text-medium-emphasis">
+          <v-card-text class="text-body-medium text-medium-emphasis">
             {{ t("$vuetify.connections.menu.confirmText") }}
           </v-card-text>
           <v-card-actions>
@@ -487,12 +517,16 @@ const sortBy = ref<VDataTable["sortBy"]>([
 
 <style scoped>
 /* The page's placeholder: a card's size and corners. */
-.connections-skeleton {
+.connections-skeleton.connections-skeleton {
+  animation: none;
   border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
 
 /* The page's padding, as on Apps & Games. */
+.connections-skeleton-head {
+  margin: 4px 4px 6px;
+}
 .connections-page {
   padding: 16px;
 }

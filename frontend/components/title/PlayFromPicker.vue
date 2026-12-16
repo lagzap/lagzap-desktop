@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
 import FlagImg from "~/components/common/FlagImg.vue";
 import ContinentIcon from "~/components/icons/ContinentIcon.vue";
 import ProfileCard from "~/components/title/ProfileCard.vue";
@@ -566,7 +567,18 @@ function pickRelay(node: string | null) {
   }
   pickDedicated();
 }
-/** Region, Country, City: a click adds or takes away. */
+/** Region, Country, City: one pick by default; with "Pick several" on, a
+ * click adds or takes away. */
+const multi = ref(false);
+function setMulti(on: boolean) {
+  multi.value = on;
+  if (on) return;
+  // Back to one pick: the first stays.
+  const d = draft.value;
+  if (d.mode === "region") d.regions = d.regions.slice(0, 1);
+  else if (d.mode === "country") d.countries = d.countries.slice(0, 1);
+  else if (d.mode === "city") d.cities = d.cities.slice(0, 1);
+}
 function toggle(kind: "region" | "country" | "city", item: Item) {
   if (item.locked) {
     closePlaces(true);
@@ -575,6 +587,12 @@ function toggle(kind: "region" | "country" | "city", item: Item) {
   }
   const d = draft.value;
   const field = kind === "region" ? "regions" : kind === "country" ? "countries" : "cities";
+  if (!multi.value) {
+    d.dedicated = false;
+    d[field] = [item.key];
+    d.mode = kind;
+    return;
+  }
   // A new way of picking starts from this one alone.
   const had = new Set(d.mode === kind ? d[field] : []);
   if (had.has(item.key)) had.delete(item.key);
@@ -737,6 +755,8 @@ function openPlaces() {
   draft.value = currentChoice();
   draftFrom.value = JSON.stringify(draft.value);
   tab.value = inUse.value;
+  // A choice that already has several places keeps them: "Pick several" starts on.
+  multi.value = draft.value.regions.length > 1 || draft.value.countries.length > 1 || draft.value.cities.length > 1;
   slide.value = "fwd";
   placesOpen.value = true;
 }
@@ -752,6 +772,15 @@ function closePlaces(force = false) {
   main.profile = primary.profile;
   main.sel = primary.sel;
 }
+// Escape is the page's Back button: out of the picker (unless a menu or dialog
+// is open, which Escape closes first, or text is being typed).
+useEventListener("keydown", (event: KeyboardEvent) => {
+  if (event.key !== "Escape" || !placesOpen.value || event.defaultPrevented) return;
+  if (document.querySelector(".v-overlay--active")) return;
+  const el = event.target as HTMLInputElement | null;
+  if (el && /^(INPUT|TEXTAREA)$/.test(el.tagName) && el.value) return;
+  closePlaces();
+});
 /** The picker for another of the title's profiles (its row's Location). */
 function openFor(profileId: string) {
   const p = picks.find((x) => x.profile.id === profileId);
@@ -1334,6 +1363,18 @@ watch(
         >
           <div class="pick-main__head">
             <span class="pick-main__title">{{ modes.find((m) => m.value === tab)?.title }}</span>
+            <!-- One place by default; this lets a click add more. -->
+            <v-chip
+              v-if="tab === 'region' || tab === 'country' || tab === 'city'"
+              size="small"
+              variant="tonal"
+              :prepend-icon="multi ? 'mdi-check' : 'mdi-format-list-checks'"
+              class="ms-3"
+              :aria-pressed="multi"
+              @click="setMulti(!multi)"
+            >
+              {{ t("$vuetify.title.playFrom.multiSelect") }}
+            </v-chip>
             <v-spacer />
             <div v-if="tab === 'country' || tab === 'city' || tab === 'server'" class="d-flex ga-2">
               <v-chip
@@ -1355,7 +1396,7 @@ watch(
                   {{ t("$vuetify.title.playFrom.internets") }}
                 </v-btn>
               </template>
-              <v-card min-width="320" max-width="380">
+              <v-card min-width="320" max-width="380" rounded="xl">
                 <ProfileInternetOptions
                   :profile="main.profile"
                   :sel="main.sel"
@@ -1510,17 +1551,13 @@ watch(
            counts at the end. -->
       <div class="play-from__bar">
         <!-- Where the game connects from, a small card labelled
-             Location. Hover: the quick pick (Automatic, a top city or a
-             recent Dedicated IP config); click: the picker. -->
-        <!-- Hover or click: the quick pick; double-click: the picker. -->
+             Location. Click: the picker (the region page); right-click: the
+             quick pick (Automatic, a top city or a recent Dedicated IP config). -->
         <div class="play-from__loc-wrap flex-grow-0">
-          <div class="text-caption text-medium-emphasis ps-1 mb-1">{{ t("$vuetify.title.playFrom.changeLocation") }}</div>
+          <div class="text-body-small text-medium-emphasis ps-1 mb-1">{{ t("$vuetify.title.playFrom.changeLocation") }}</div>
           <v-menu
             v-model="quickOpen"
-            open-on-hover
             :open-on-click="false"
-            :open-delay="0"
-            :close-delay="150"
             location="bottom start"
             :offset="8"
           >
@@ -1530,27 +1567,15 @@ watch(
                 variant="flat"
                 rounded="xl"
                 class="play-from__loc title-outlined flex-grow-0"
-                @click="quickOpen = true"
-                @dblclick="quickOpen = false; openPlaces()"
+                @click="openPlaces()"
+                @contextmenu.prevent="quickOpen = true"
               >
-                <div class="d-flex align-center ga-4 ps-4 pe-2 py-2">
+                <div class="d-flex align-center ga-4 ps-4 pe-3 py-3">
                   <div style="min-width: 0">
                     <div class="d-flex align-center text-no-wrap">
-                      <FlagImg v-if="selected.country" :country="selected.country" :height="14" class="me-2" />
-                      <v-icon v-else :icon="selected.icon" size="18" class="me-2" />
+                      <FlagImg v-if="selected.country" :country="selected.country" :height="14" class="me-3" />
+                      <v-icon v-else :icon="selected.icon" size="18" class="me-3" />
                       <span class="font-weight-medium text-truncate">{{ selected.label }}</span>
-                      <!-- Can it connect now: a dot, and a word when it cannot. -->
-                      <span
-                        v-if="selectedAvailability"
-                        v-tooltip:top="t(`$vuetify.title.playFrom.${selectedAvailability}Hint`)"
-                        class="play-from__avail d-inline-flex align-center ms-2"
-                        :class="`play-from__avail--${selectedAvailability}`"
-                      >
-                        <span class="play-from__avail-dot" />
-                        <span v-if="selectedAvailability === 'unavailable'" class="text-caption ms-1">
-                          {{ t("$vuetify.title.playFrom.unavailable") }}
-                        </span>
-                      </span>
                       <Ping v-if="selectedMs" :latency-ms="selectedMs" class="ms-3" />
                     </div>
                   </div>
@@ -1563,8 +1588,8 @@ watch(
                 </div>
               </v-card>
             </template>
-            <v-card min-width="260" max-width="340">
-              <v-list density="compact" class="py-2">
+            <v-card min-width="300" max-width="350" rounded="xl">
+              <v-list class="py-2">
                 <v-list-item
                   :active="!dedicatedOn && mode === 'global'"
                   prepend-icon="mdi-lightning-bolt"
@@ -1573,7 +1598,7 @@ watch(
                 >
                   <!-- Automatic takes the best place: said, not a ping. -->
                   <template #append>
-                    <span class="text-caption text-medium-emphasis">{{ t("$vuetify.title.playFrom.quickBest") }}</span>
+                    <span class="text-body-small text-medium-emphasis">{{ t("$vuetify.title.playFrom.quickBest") }}</span>
                   </template>
                 </v-list-item>
                 <v-list-subheader v-if="quickCities.length">{{ t("$vuetify.title.playFrom.quickTop") }}</v-list-subheader>
@@ -1614,7 +1639,7 @@ watch(
                 </v-list>
               </template>
               <v-divider />
-              <v-list density="compact" class="py-1">
+              <v-list class="py-1">
                 <v-list-item
                   prepend-icon="mdi-tune-variant"
                   append-icon="mdi-chevron-right"
@@ -1627,7 +1652,9 @@ watch(
         </div>
         <v-spacer />
         <!-- The title on or off. -->
-        <slot />
+        <div class="play-from__end">
+          <slot />
+        </div>
       </div>
 
       <!-- A profile off while the game is on: said here, with Turn on. -->
@@ -1688,7 +1715,7 @@ watch(
                 <button
                   v-bind="menuProps"
                   type="button"
-                  class="card-pick-btn"
+                  class="card-pick-btn -mt-2"
                 >
                   <template v-if="!cardFollows">
                     <v-menu open-on-hover location="bottom" :open-delay="100" :close-delay="50">
@@ -1703,14 +1730,14 @@ watch(
                   </template>
                   <FlagImg v-if="places[shown.id]?.country" :country="places[shown.id]!.country" :height="12" class="me-2" />
                   {{ profileName(shown) }}
-                  <v-icon icon="mdi-menu-down" size="18" />
+                  <v-icon icon="mdi-chevron-down" size="18" class="card-pick-btn__chevron" :class="{ 'card-pick-btn__chevron--open': cardMenuOpen }" />
                 </button>
               </template>
-              <v-card min-width="380" max-width="460" class="card-pick pa-2">
+              <v-card min-width="380" max-width="460" rounded="xl" class="card-pick pa-2">
                 <!-- Off once a profile is picked; on, the card goes to the
                      one in use by itself. -->
                 <div class="d-flex align-center ga-3 ps-2">
-                  <span class="text-body-2 flex-grow-1 d-flex align-center ga-1">
+                  <span class="text-body-medium flex-grow-1 d-flex align-center ga-1">
                     {{ t("$vuetify.title.playFrom.cardFollow") }}
                     <v-menu open-on-hover location="top" :open-delay="100" :close-delay="50">
                       <template #activator="{ props: hintProps }">
@@ -1738,43 +1765,46 @@ watch(
                 <!-- A card per profile: what it carries, where it plays from
                      and whether it is in use. Picking one keeps the card on
                      it. -->
-                <div class="d-flex flex-column ga-2 mt-1">
-                  <v-card
+                <v-list segmented bg-color="transparent" class="card-pick__list mt-1 pa-0">
+                  <v-list-item
                     v-for="p in listedProfiles"
                     :key="p.id"
-                    variant="flat"
-                    rounded="xl"
                     class="card-pick__item"
+                    min-height="64"
                     :class="{ 'card-pick__item--on': shown.id === p.id, 'card-pick__item--auto': shown.id === p.id && cardFollows }"
                     @click="pinnedShown = p.id; cardMenuOpen = false"
                     @mouseenter="startOptionsHover(p, $event)"
                     @mouseleave="leaveOptionsHover"
                   >
-                    <div class="d-flex align-center ga-3 pa-3">
+                    <template #prepend>
                       <v-badge
                         dot
                         :color="cardStatusKind(p) === 'on' ? 'success' : 'on-surface'"
                         location="bottom end"
                         offset-x="2"
                         offset-y="2"
-                        class="me-2 flex-grow-0"
+                        class="me-4 flex-grow-0"
                         :aria-label="cardStatus(p)"
                       >
                         <span class="card-pick__kind">
                           <v-icon :icon="kindIcon(p)" size="20" />
                         </span>
                       </v-badge>
-                      <div class="flex-grow-1" style="min-width: 0">
-                        <div class="text-body-2 font-weight-medium text-truncate">{{ profileName(p) }}</div>
-                        <div class="d-flex align-center ga-1 text-caption text-medium-emphasis">
-                          <FlagImg v-if="places[p.id]?.country" :country="places[p.id]!.country" :height="11" />
-                          <v-icon v-else :icon="places[p.id]?.icon" size="13" />
-                          <span class="text-truncate">{{ places[p.id]?.label }}</span>
-                        </div>
-                      </div>
+                    </template>
+                    <v-list-item-title class="text-body-medium font-weight-medium">
+                      {{ profileName(p) }}
+                      <!-- Picked by itself (Switch to what's in use on). -->
+                      <v-icon v-if="shown.id === p.id && cardFollows" icon="mdi-autorenew" size="14" class="text-medium-emphasis ms-1" />
+                    </v-list-item-title>
+                    <v-list-item-subtitle class="d-flex align-center ga-1">
+                      <FlagImg v-if="places[p.id]?.country" :country="places[p.id]!.country" :height="11" />
+                      <v-icon v-else :icon="places[p.id]?.icon" size="13" />
+                      <span class="text-truncate">{{ places[p.id]?.label }}</span>
+                    </v-list-item-subtitle>
+                    <template #append>
                       <!-- What it shows until hovered: a download's speed, else its ping. Hovered: the switch, as a title's. -->
                       <div class="card-pick__end flex-grow-0" @click.stop>
-                        <span class="card-pick__stat text-body-2">
+                        <span class="card-pick__stat text-body-medium">
                           <template v-if="isDownloadKind(p)">
                             <v-icon icon="mdi-arrow-down" size="14" />{{ formatSpeed(speedOf(p)) }}
                           </template>
@@ -1782,21 +1812,24 @@ watch(
                         </span>
                         <v-switch
                           class="card-pick__switch"
-                          :model-value="store.isProfileActive(p.id)"
                           inset
+                          color="green"
+                          thumb-color="white"
+                          true-icon="mdi-check"
+                          :false-icon="null"
+                          :model-value="store.isProfileActive(p.id)"
                           density="compact"
                           hide-details
                           readonly
-                          color="green"
                           :disabled="!store.appReady"
                           @click.stop.prevent="setProfileOn(p, !store.isProfileActive(p.id))"
                         />
                       </div>
-                      <!-- Clicking the card picks it; hovering shows its options. -->
-                      <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis" />
-                    </div>
-                  </v-card>
-                </div>
+                      <!-- Clicking the row picks it; hovering shows its options. -->
+                      <v-icon icon="mdi-chevron-right" size="20" class="text-medium-emphasis ms-3" />
+                    </template>
+                  </v-list-item>
+                </v-list>
                 <!-- A profile's options, beside its card. -->
                 <v-menu v-model="optionsOpen" :target="optionsTarget" location="end top">
                   <v-list
@@ -1848,7 +1881,7 @@ watch(
               variant="flat"
               color="surface-container-high"
               prepend-icon="mdi-tune"
-              class="text-none play-from__server me-1"
+              class="text-none play-from__server me-1 mt-2"
               @click="routeSettingsOpen = true"
             >
               <!-- Some of the game's settings differ from the global ones. -->
@@ -1888,8 +1921,8 @@ watch(
                 <!-- A profile picked for the card: its own location. -->
                 <div v-if="pinnedPlace" class="d-flex align-center ga-2 mb-2">
                   <div class="flex-grow-1" style="min-width: 0">
-                    <div class="text-body-2">{{ t("$vuetify.title.profile.location") }}</div>
-                    <div class="d-flex align-center text-caption text-medium-emphasis">
+                    <div class="text-body-medium">{{ t("$vuetify.title.profile.location") }}</div>
+                    <div class="d-flex align-center text-body-small text-medium-emphasis">
                       <FlagImg v-if="pinnedPlace.country" :country="pinnedPlace.country" :height="12" class="me-1" />
                       <span class="text-truncate">{{ pinnedPlace.label }}</span>
                     </div>
@@ -1922,7 +1955,7 @@ watch(
       <!-- The game's connections, on a card of their own under it. -->
       <v-card v-if="connectionCount > 0" variant="flat" rounded="xl" class="play-from__conns title-outlined">
         <v-card-item>
-          <v-card-title class="d-flex align-center ga-2 text-subtitle-1">
+          <v-card-title class="d-flex align-center ga-2 text-body-large">
             {{ t("$vuetify.title.profile.connections") }}
             <span class="play-from__count">{{ localDigits(connectionCount) }}</span>
           </v-card-title>
@@ -1966,17 +1999,15 @@ watch(
               <template #prepend>
                 <v-icon icon="mdi-lan-disconnect" />
               </template>
-              <v-card-title class="text-body-1">{{ t("$vuetify.title.playFrom.dropCheck") }}</v-card-title>
+              <v-card-title class="text-body-large">{{ t("$vuetify.title.playFrom.dropCheck") }}</v-card-title>
               <v-card-subtitle class="drop-card__sub">
                 {{ t("$vuetify.title.playFrom.dropCheckHint", localDigits(oldLeft.length), ask.old.place) }}
               </v-card-subtitle>
               <template #append>
-                <v-switch
+                <v-switch color="error"
                   :model-value="dropToo"
-                  color="error"
                   density="compact"
                   hide-details
-                  inset
                   class="ms-2"
                   @click.stop
                   @update:model-value="dropToo = !!$event"
@@ -2054,10 +2085,50 @@ watch(
   border-radius: 999px !important;
 }
 
-/* The scrollbar stops short of the round corners. */
+/* The picker's scrollbars are the app's page scrollbar (assets/scss/vuetify.scss,
+   .v-theme--dark / --light), and stop short of the round corners. */
+.pick-page__side::-webkit-scrollbar,
+.pick-page__main::-webkit-scrollbar {
+  width: 15px;
+}
+
 .pick-page__side::-webkit-scrollbar-track,
 .pick-page__main::-webkit-scrollbar-track {
   margin-block: 20px;
+}
+
+/* No track background or border; the thumb keeps its inset by a clear border. */
+.pick-page__side::-webkit-scrollbar-track,
+.pick-page__main::-webkit-scrollbar-track {
+  border: none;
+  background: transparent;
+}
+
+.pick-page__side::-webkit-scrollbar-thumb,
+.pick-page__main::-webkit-scrollbar-thumb {
+  border: solid 3px transparent;
+  border-radius: 7px;
+  background-clip: padding-box;
+}
+
+.v-theme--dark .pick-page__side::-webkit-scrollbar-thumb,
+.v-theme--dark .pick-page__main::-webkit-scrollbar-thumb {
+  background-color: #3e3e3e;
+}
+
+.v-theme--dark .pick-page__side::-webkit-scrollbar-thumb:hover,
+.v-theme--dark .pick-page__main::-webkit-scrollbar-thumb:hover {
+  background-color: white;
+}
+
+.v-theme--light .pick-page__side::-webkit-scrollbar-thumb,
+.v-theme--light .pick-page__main::-webkit-scrollbar-thumb {
+  background-color: #b0b0b0;
+}
+
+.v-theme--light .pick-page__side::-webkit-scrollbar-thumb:hover,
+.v-theme--light .pick-page__main::-webkit-scrollbar-thumb:hover {
+  background-color: black;
 }
 
 /* The page leaving lies over the one arriving while they move. */
@@ -2125,9 +2196,17 @@ watch(
 .play-from__bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  /* The buttons on the far side sit on the Location button's line, not the
+     middle of its label and button. */
+  align-items: flex-end;
   gap: 12px 16px;
   padding: 4px 2px 0;
+}
+
+.play-from__end {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .play-from__server {
@@ -2201,43 +2280,49 @@ watch(
 
 /* The card's profile: plain text that opens its menu, in line with the
    ping below. */
+.card-pick-btn__chevron {
+  transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.card-pick-btn__chevron--open {
+  transform: rotate(180deg);
+}
+
 .card-pick-btn {
   display: inline-flex;
   align-items: center;
-  padding: 0;
+  cursor: pointer;
   border: 0;
   background: none;
+  padding: 0;
   color: inherit;
-  font-size: 0.8125rem;
   font-weight: 500;
-  cursor: pointer;
+  font-size: 0.8125rem;
 }
 
 /* The card's profile menu: a card per profile. */
+/* The rows are a segmented list (v-list segmented): the rounding and the 2px
+   between them are Vuetify's. */
 .card-pick__item {
   border: 1px solid transparent;
   background: rgb(var(--v-theme-surface-container-high));
 }
 
+/* The shown row: a step up in surface. */
 .card-pick__item--on {
-  border-color: rgba(var(--v-theme-on-surface), 0.5);
-}
-
-/* Picked by itself (Switch to what's in use on): a dashed border. */
-.card-pick__item--auto {
-  border-style: dashed;
+  background: rgb(var(--v-theme-surface-container-highest));
 }
 
 /* A hint's short points: a plain surface box, one line each. */
 .card-hint {
   margin: 0;
-  padding: 8px 14px;
-  list-style: none;
-  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   border-radius: 24px;
   background: rgb(var(--v-theme-surface-container-high));
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  padding: 8px 14px;
   font-size: 0.875rem;
+  list-style: none;
+  white-space: nowrap;
 }
 
 .card-hint li + li {
@@ -2247,20 +2332,20 @@ watch(
 /* The profile's icon on a tonal circle; its status dot sits on the circle's edge. */
 .card-pick__kind {
   display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  align-items: center;
   border-radius: 50%;
   background: rgba(var(--v-theme-on-surface), 0.08);
+  width: 36px;
+  height: 36px;
 }
 
 /* The stat until hovered; then the switch, small and green, as a title's. */
 .card-pick__end {
-  position: relative;
   display: flex;
-  align-items: center;
+  position: relative;
   justify-content: flex-end;
+  align-items: center;
   min-width: 72px;
   min-height: 24px;
 }
@@ -2269,21 +2354,20 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  white-space: nowrap;
   transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+  white-space: nowrap;
 }
 
 .card-pick__switch {
   position: absolute;
-  right: 0;
   top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
   margin: 0;
   width: max-content;
-  opacity: 0;
   pointer-events: none;
-  transform: translateY(-50%) scale(0.6);
-  transform-origin: right center;
-  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .card-pick__switch :deep(.v-selection-control) {

@@ -594,7 +594,7 @@ onUnmounted(() => {
         <aside class="drafter__list">
           <div
             v-if="!drafts.length"
-            class="text-body-2 text-medium-emphasis pa-2">
+            class="text-body-medium text-medium-emphasis pa-2">
             No drafts yet.
           </div>
           <v-list
@@ -638,12 +638,10 @@ onUnmounted(() => {
               <v-switch
                 :model-value="live"
                 label="Live"
-                color="on-surface"
                 density="compact"
                 hide-details
-                inset
                 @update:model-value="setLive" />
-              <span class="text-body-2 text-medium-emphasis">
+              <span class="text-body-medium text-medium-emphasis">
                 Edits {{ profileName(draft.source_profile_id) }} on this PC; off puts the published one back.
               </span>
             </template>
@@ -651,10 +649,8 @@ onUnmounted(() => {
               v-if="!draft.source_profile_id"
               :model-value="capturing"
               label="Capture"
-              color="on-surface"
               density="compact"
               hide-details
-              inset
               @update:model-value="setCapture" />
             <v-select
               v-if="!draft.source_profile_id"
@@ -689,7 +685,7 @@ onUnmounted(() => {
           </div>
           <div
             v-if="liveNote"
-            class="d-flex align-center ga-1 text-body-2 mt-2">
+            class="d-flex align-center ga-1 text-body-medium mt-2">
             <v-icon
               icon="mdi-alert-outline"
               color="warning"
@@ -697,7 +693,7 @@ onUnmounted(() => {
           </div>
           <div
             v-if="captureError"
-            class="d-flex align-center ga-1 text-body-2 mt-2">
+            class="d-flex align-center ga-1 text-body-medium mt-2">
             <v-icon
               icon="mdi-alert-outline"
               color="warning"
@@ -727,7 +723,7 @@ onUnmounted(() => {
             <v-window-item value="rule">
               <div class="drafter__rule">
                 <div>
-                  <div class="text-subtitle-2 mb-1">
+                  <div class="text-title-small mb-1">
                     Rule set
                   </div>
                   <v-textarea
@@ -742,13 +738,13 @@ onUnmounted(() => {
                   />
                   <div
                     v-if="previewError || ruleNote"
-                    class="d-flex align-center ga-1 text-body-2 mt-1">
+                    class="d-flex align-center ga-1 text-body-medium mt-1">
                     <v-icon
                       icon="mdi-alert-outline"
                       color="warning"
                       size="16" />{{ ruleNote || previewError }}
                   </div>
-                  <div class="text-caption text-medium-emphasis mt-2">
+                  <div class="text-body-small text-medium-emphasis mt-2">
                     The rule runs on every connection of this PC as you type. Capture applies it for real.
                   </div>
                 </div>
@@ -902,7 +898,7 @@ onUnmounted(() => {
                       </div>
                     </template>
                     <template #no-data>
-                      <div class="text-body-2 text-medium-emphasis pa-4">
+                      <div class="text-body-medium text-medium-emphasis pa-4">
                         No connections.
                       </div>
                     </template>
@@ -964,7 +960,7 @@ onUnmounted(() => {
                   v-for="group in FLAG_GROUPS"
                   :key="group"
                   class="span-2">
-                  <div class="text-subtitle-2">
+                  <div class="text-title-small">
                     {{ group }}
                   </div>
                   <div class="d-flex flex-wrap ga-x-4">
@@ -1002,7 +998,7 @@ onUnmounted(() => {
         </section>
         <section
           v-else
-          class="drafter__main text-body-2 text-medium-emphasis pa-6">
+          class="drafter__main text-body-medium text-medium-emphasis pa-6">
           Make a draft to start.
         </section>
       </div>

@@ -197,7 +197,7 @@ onMounted(() => {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">Path Pings</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">Path Pings</v-app-bar-title>
       </template>
 
       <v-toolbar class="bg-transparent px-3">
@@ -287,12 +287,12 @@ onMounted(() => {
               size="small"
             />
             <div class="d-flex flex-column">
-              <span class="text-body-2">{{
+              <span class="text-body-medium">{{
                 item.kind === "user_edge" && item.iface
                   ? item.iface
                   : item.from_name || "—"
               }}</span>
-              <span class="text-caption text-medium-emphasis">{{
+              <span class="text-body-small text-medium-emphasis">{{
                 item.kind === "user_edge" && item.iface
                   ? "Your NIC"
                   : item.from_city
@@ -309,8 +309,8 @@ onMounted(() => {
               size="small"
             />
             <div class="d-flex flex-column">
-              <span class="text-body-2">{{ item.to_name || "—" }}</span>
-              <span class="text-caption text-medium-emphasis">{{
+              <span class="text-body-medium">{{ item.to_name || "—" }}</span>
+              <span class="text-body-small text-medium-emphasis">{{
                 item.to_city
               }}</span>
             </div>
@@ -318,7 +318,7 @@ onMounted(() => {
         </template>
 
         <template #item.ip_version="{ item }">
-          <span class="text-caption">
+          <span class="text-body-small">
             IPv{{ item.ip_version || 4 }}
           </span>
         </template>
@@ -342,7 +342,7 @@ onMounted(() => {
         </template>
 
         <template #item.proto="{ item }">
-          <span class="text-caption">{{ protoLabel(item) }}</span>
+          <span class="text-body-small">{{ protoLabel(item) }}</span>
         </template>
 
         <template #item.source="{ item }">

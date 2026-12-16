@@ -29,6 +29,10 @@ const showPlanBanner = computed(() => !adminWindow.value);
 const titles = computed(() => Object.values(store.titles))
 const searchMode = ref(false);
 
+const searchInput = ref<{ focus: () => void } | null>(null);
+// The field only exists once search mode is on; focus it after it is rendered.
+watch(searchMode, (on) => on && nextTick(() => searchInput.value?.focus()));
+
 // Use fuzzy search composable
 const { searchQuery, searchResults, handleSearch } = useFuzzySearch(titles, store);
 
@@ -99,10 +103,13 @@ onMounted(() => {
         <div v-else class="v-toolbar__content">
           <v-btn icon="mdi-arrow-left" @click="searchMode = false" />
           <v-autocomplete
-            v-model="searchQuery"
+            ref="searchInput"
+            :model-value="null"
+            :search="searchQuery"
             autofocus
             variant="plain"
             density="compact"
+            persistent-placeholder
             :placeholder="t('$vuetify.common.searchPlaceholder')"
             hide-details
             single-line
@@ -115,28 +122,28 @@ onMounted(() => {
             :filter="() => true"
             :custom-filter="() => true"
             @keyup.escape="searchMode = false"
-            @update:model-value="(item) => router.push({ name: 'title-id', params: { id: item } })"
+            @update:model-value="(item) => item && router.push({ name: 'title-id', params: { id: item } })"
             @update:search="(value) => handleSearch(value || '')"
           >
             <template v-slot:item="{ props, item }">
               <v-list-item
                 v-bind="props"
-                :title="item.raw.localizedName"
+                :title="item.localizedName"
               >
                 <template #prepend>
-                  <TitleIcon :image="item.raw.icon_url" :size="40" rounded="circle" class="me-4" />
+                  <TitleIcon :image="item.icon_url" :size="40" rounded="circle" class="me-4" />
                 </template>
                 <template #append>
-                  <v-tooltip :text="store.isTitleActive(item.raw.id) ? (store.ndisRunning ? t('$vuetify.status.active') : t('$vuetify.status.serviceNotRunning')) : t('$vuetify.status.inactive')">
+                  <v-tooltip :text="store.isTitleActive(item.id) ? (store.ndisRunning ? t('$vuetify.status.active') : t('$vuetify.status.serviceNotRunning')) : t('$vuetify.status.inactive')">
                     <template v-slot:activator="{ props }">
                       <v-btn
                         v-bind="props"
-                        :color="titlePaused(item.raw.id) ? 'warning' : store.isTitleActive(item.raw.id) ? 'green' : 'secondary'"
-                        :icon="titlePaused(item.raw.id) ? 'mdi-pause' : store.ndisRunning ? 'mdi-circle-medium' : 'mdi-circle-small'"
+                        :color="titlePaused(item.id) ? 'warning' : store.isTitleActive(item.id) ? 'green' : 'secondary'"
+                        :icon="titlePaused(item.id) ? 'mdi-pause' : store.ndisRunning ? 'mdi-circle-medium' : 'mdi-circle-small'"
                         variant="text"
                         size="md"
-                        :disabled="store.titleComingSoon(item.raw.id)"
-                        @click.stop.prevent="store.toggleTitleState(item.raw)"
+                        :disabled="store.titleComingSoon(item.id)"
+                        @click.stop.prevent="store.toggleTitleState(item)"
                       />
                     </template>
                   </v-tooltip>
@@ -167,7 +174,7 @@ onMounted(() => {
 
       <div
         class="h-100"
-        :class="props.flush ? 'overflow-hidden' : 'overflow-y-auto'"
+        :class="props.flush ? 'overflow-hidden' : 'overflow-y-auto lz-scrollbar'"
       >
         <SessionBanner v-if="showPlanBanner" />
         <PlanBanner v-if="showPlanBanner" />

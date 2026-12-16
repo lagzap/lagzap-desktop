@@ -59,10 +59,10 @@ async function respond(kind: "accept" | "decline") {
         <span>{{ t("$vuetify.team.invite.title") }}</span>
       </v-card-title>
       <v-card-text class="d-flex flex-column ga-3">
-        <div class="text-body-1">
+        <div class="text-body-large">
           {{ t("$vuetify.team.invite.text", invite.owner_name, invite.plan_name, localDigits(invite.seats)) }}
         </div>
-        <div v-if="invite.expires_at" class="text-caption text-medium-emphasis">
+        <div v-if="invite.expires_at" class="text-body-small text-medium-emphasis">
           {{ t("$vuetify.team.invite.expires", formatTeamDate(invite.expires_at)) }}
         </div>
         <TeamInviteNotes />

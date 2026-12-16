@@ -149,7 +149,7 @@ watch(
           @click="router.push({ name: 'title-id', params: { id: title.id } })"
         />
         <v-app-bar-title
-          class="text-subtitle-1"
+          class="text-body-large"
           @click="router.push({ name: 'title-id', params: { id: title.id } })"
         >
           <!-- The picker open: what it sets, after the game (as Network
@@ -178,12 +178,11 @@ watch(
             {{ t("$vuetify.status.pausedTitle") }}
             <v-btn size="small" variant="tonal" color="warning" class="ms-1" @click="resume">{{ t("$vuetify.status.resume") }}</v-btn>
           </span>
-          <v-switch
+          <v-switch inset :color="pausedOn ? 'warning' : 'info'" true-icon="mdi-play" :false-icon="null"
             :model-value="store.isTitleActive(title.id)"
-            inset
             hide-details
-            :color="pausedOn ? 'warning' : 'cyan'"
             :disabled="!store.appReady"
+            size="large"
             class="title-switch flex-grow-0 me-2"
             :class="{ 'title-switch--paused': pausedOn }"
             @click="store.toggleTitleState(title)"
@@ -200,8 +199,8 @@ watch(
       </div>
       <div v-else-if="comingSoon" class="title-soon">
         <v-icon icon="mdi-clock-outline" size="48" class="title-soon__icon" />
-        <div class="text-h6">{{ t("$vuetify.title.comingSoon") }}</div>
-        <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.title.comingSoonHint") }}</div>
+        <div class="text-title-large">{{ t("$vuetify.title.comingSoon") }}</div>
+        <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.title.comingSoonHint") }}</div>
       </div>
       <!-- One card for the title: its places, ping, route and chart.
            Downloads show under it while they run; each profile's own row
@@ -228,13 +227,12 @@ watch(
             {{ t("$vuetify.status.pausedTitle") }}
             <v-btn size="small" variant="tonal" color="warning" class="ms-1" @click="resume">{{ t("$vuetify.status.resume") }}</v-btn>
           </span>
-          <v-switch
+          <v-switch inset :color="pausedOn ? 'warning' : 'info'" true-icon="mdi-play" :false-icon="null"
             v-if="!cannotActivate"
             :model-value="store.isTitleActive(title.id)"
-            inset
             hide-details
-            :color="pausedOn ? 'warning' : 'cyan'"
             :disabled="!store.appReady"
+            size="x-large"
             class="title-switch--bar flex-grow-0 ms-1"
             :class="{ 'title-switch--nudge': nudgeSwitch, 'title-switch--paused': pausedOn }"
             @click="store.toggleTitleState(title)"
@@ -277,14 +275,7 @@ watch(
 <style scoped>
 /* The game's switch beside its Location: bigger, the page's main control. */
 .title-switch--bar {
-  transform: scale(1.35);
-  transform-origin: right center;
   margin-inline-end: 4px;
-}
-
-/* Right to left it sits on the left: grow from there, not past the edge. */
-.v-locale--is-rtl .title-switch--bar {
-  transform-origin: left center;
 }
 
 /* LagZap paused: the game stays on, its switch orange with a pause knob,
@@ -334,11 +325,6 @@ watch(
 }
 
 /* The game's own switch: the profiles' style, a size up. */
-.title-switch {
-  transform: scale(1.2);
-  transform-origin: top right;
-}
-
 
 .v-theme--light .title-rows {
   background: rgb(var(--v-theme-background));

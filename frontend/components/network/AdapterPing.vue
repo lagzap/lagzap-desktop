@@ -11,9 +11,19 @@ const ping = computed(() => monitor.value?.interfaces?.find((iface) => iface.nam
 
 <template>
   <span
-    class="text-caption font-weight-medium lz-num"
+    class="adapter-ping text-body-small font-weight-medium lz-num"
     :class="ping && ping.now > 0 ? `text-${pingColor(ping.now, ping.quality)}` : 'text-medium-emphasis'"
   >
     {{ ping && ping.now > 0 ? `${localDigits(ping.now)}${msUnit()}` : "—" }}
   </span>
 </template>
+
+<style scoped>
+/* A fixed width, so a ping changing digits never moves what sits beside it. */
+.adapter-ping {
+  display: inline-block;
+  min-width: 56px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+</style>

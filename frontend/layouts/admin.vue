@@ -111,7 +111,7 @@ async function closeWindow() {
         style="--wails-draggable: none"
         @click="drawer = !drawer"
       />
-      <v-app-bar-title class="text-subtitle-1">
+      <v-app-bar-title class="text-body-large">
         {{ pageTitle }}
       </v-app-bar-title>
       <v-spacer />

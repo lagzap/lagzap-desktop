@@ -23,6 +23,8 @@ const props = defineProps<{
   /** The followed value's name, for the reset button's tooltip. */
   sourceValue: string;
   disabled?: boolean;
+  /** Two items, on then off: a switch instead of the pills. */
+  toggle?: boolean;
 }>();
 const emit = defineEmits<{ pick: [value: T]; reset: [] }>();
 const { t } = useLocale();
@@ -51,7 +53,7 @@ const items = computed(() =>
         size="20"
         class="override-setting__icon" />
       <div class="override-setting__text">
-        <div class="text-body-2 d-flex align-center">
+        <div class="text-body-medium d-flex align-center">
           <span
             class="override-setting__label"
             :title="label">{{ label }}</span>
@@ -95,7 +97,17 @@ const items = computed(() =>
           </v-btn>
         </template>
       </v-tooltip>
+      <v-switch
+        v-if="toggle"
+        :model-value="choice === props.items[0]?.value"
+        density="compact"
+        hide-details
+        :disabled="disabled"
+        :aria-label="label"
+        @update:model-value="(on) => (choice = (on ? props.items[0]! : props.items[1]!).value)"
+      />
       <PillToggle
+        v-else
         v-model="choice"
         :items="items"
         :disabled="disabled" />

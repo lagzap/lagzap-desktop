@@ -120,7 +120,7 @@ function onRowClick(connectionId: string) {
           <NetworkLabel :network="connection.network" />
         </td>
         <td v-if="showProfile" class="text-no-wrap col-profile">
-          <div class="text-caption col-profile__name" :title="profileName(connection.profile_id)">
+          <div class="text-body-small col-profile__name" :title="profileName(connection.profile_id)">
             {{ profileName(connection.profile_id) }}
           </div>
         </td>
@@ -130,7 +130,7 @@ function onRowClick(connectionId: string) {
               :country="connection.country_code ?? 'XX'"
               size="small"
             />
-            <span class="text-caption ms-1">
+            <span class="text-body-small ms-1">
               {{ connection.destination_ip }}:{{ connection.destination_port }}
             </span>
           </div>
@@ -145,12 +145,12 @@ function onRowClick(connectionId: string) {
           />
         </td>
         <td class="text-no-wrap col-speed">
-          <span class="text-caption">
+          <span class="text-body-small">
             {{ useHumanSpeed(connection.download_speed || 0) }}
           </span>
         </td>
         <td class="text-no-wrap col-speed">
-          <span class="text-caption">
+          <span class="text-body-small">
             {{ useHumanSpeed(connection.upload_speed || 0) }}
           </span>
         </td>

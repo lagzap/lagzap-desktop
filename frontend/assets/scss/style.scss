@@ -66,6 +66,39 @@ vite-plugin-checker-error-overlay {
   opacity: 0;
 }
 
+/* The new page fades in (opacity only, 210ms, emphasized-decelerate). It is the
+ * page's own root that animates, so Vue waits for it: an animation on a
+ * descendant is cut short when Vue drops the enter classes a frame later. */
+@keyframes lz-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.page-enter-active {
+  animation: lz-fade-in 0.21s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active {
+    animation: none;
+  }
+}
+
+/* A page's skeleton fades in at once and leaves in one frame, the frame its
+ * cards start their own entrance: the two are never on screen together. */
+.lz-skeleton-stage {
+  position: relative;
+}
+
+.lz-skeleton-over {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 1;
+  animation: lz-fade-in 0.1s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
 /* Doubled class names: a card's own transition (box-shadow, opacity only) would otherwise win.
  * Floating panels and buttons (the analysis panel): they grow out of their
  * corner on the way in and fade out quickly on the way out. */
@@ -205,6 +238,15 @@ vite-plugin-checker-error-overlay {
   border-radius: 4px;
 }
 
+/* Vuetify 4 no longer resets a plain <button> (a grey face and a border);
+ * the app's own buttons were drawn on that reset, so it is restored. */
+@layer vuetify-core.reset {
+  button {
+    background-color: transparent;
+    border-style: none;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -225,6 +267,46 @@ vite-plugin-checker-error-overlay {
 ::-webkit-scrollbar-thumb:hover {
   opacity: 0.7;
   background-color: rgb(var(--v-theme-surface-variant));
+}
+
+/* Popups (menus, dialogs): a scrollbar with no track background or border. */
+.v-overlay__content::-webkit-scrollbar-track,
+.v-overlay__content *::-webkit-scrollbar-track {
+  border: none;
+  background: transparent;
+}
+
+/* A page card's scrollbar, as the region picker's: a visible thumb on no track. */
+.lz-scrollbar::-webkit-scrollbar {
+  width: 15px;
+}
+
+.lz-scrollbar::-webkit-scrollbar-track {
+  margin-block: 20px;
+  border: none;
+  background: transparent;
+}
+
+.lz-scrollbar::-webkit-scrollbar-thumb {
+  border: solid 3px transparent;
+  border-radius: 7px;
+  background-clip: padding-box;
+}
+
+.v-theme--dark .lz-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #3e3e3e;
+}
+
+.v-theme--dark .lz-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: white;
+}
+
+.v-theme--light .lz-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #b0b0b0;
+}
+
+.v-theme--light .lz-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: black;
 }
 
 ::-webkit-scrollbar-corner {

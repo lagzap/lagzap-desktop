@@ -74,7 +74,7 @@ async function remove(name: string, profiles: Profile[]) {
           <div class="font-weight-medium">
             {{ p(item.down ? "ifaceNoInternet" : "ifaceMissing", item.name) }}
           </div>
-          <div class="text-body-2">
+          <div class="text-body-medium">
             {{ p(item.down ? "ifaceNoInternetHint" : "ifaceMissingHint", profileNames(item.profiles)) }}
           </div>
         </div>

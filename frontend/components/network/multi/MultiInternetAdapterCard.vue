@@ -221,13 +221,13 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
             :icon="icon"
             :color="color"
             size="20" />
-          <span class="text-subtitle-1 font-weight-medium text-truncate flex-shrink-0 adapter-card__name">
+          <span class="text-body-large font-weight-medium text-truncate flex-shrink-0 adapter-card__name">
             {{ name }}
           </span>
           <span
             v-if="monitor?.isp"
             v-tooltip="ispTip"
-            class="text-caption text-medium-emphasis text-truncate">
+            class="text-body-small text-medium-emphasis text-truncate">
             {{ monitor.isp }}
           </span>
           <v-chip
@@ -275,7 +275,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
             width="3"
             class="flex-shrink-0"
           >
-            <span class="text-caption font-weight-bold">
+            <span class="text-body-small font-weight-bold">
               {{ down ? "–" : localDigits(ping.score) }}
             </span>
           </v-progress-circular>
@@ -294,19 +294,19 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
         <div class="d-flex align-end ga-4 mb-1">
           <div class="adapter-card__ping">
             <span class="lz-num"><span
-                                   class="text-h5 font-weight-bold"
+                                   class="text-headline-small font-weight-bold"
                                    :class="ping && shownPing > 0 ? `text-${pingColor(shownPing, ping.quality)}` : 'text-medium-emphasis'"
                                  >{{ shownPing > 0 ? localDigits(shownPing) : "—" }}</span>
-              <span class="text-caption text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
+              <span class="text-body-small text-medium-emphasis ms-1">{{ msUnit() }}</span></span>
             <div
-              class="text-caption text-no-wrap lz-num"
+              class="text-body-small text-no-wrap lz-num"
               :class="showLoss ? (stats!.loss >= 1 ? 'text-error' : 'text-warning') : 'text-medium-emphasis'">
               {{ showLoss ? `${t("$vuetify.networkLatency.monitor.packetLoss")} ${localDigits(stats!.loss.toFixed(1))}%` : hoverTime || t("$vuetify.networkLatency.monitor.internetPing") }}
             </div>
           </div>
           <div
             v-if="stats"
-            class="adapter-card__jitter text-caption">
+            class="adapter-card__jitter text-body-small">
             <span class="text-medium-emphasis">{{ t("$vuetify.networkLatency.jitter") }}</span>
             <b class="lz-num">{{ localDigits(stats.jitter.toFixed(1)) }} {{ msUnit() }}</b>
           </div>
@@ -323,12 +323,12 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
         />
         <div
           v-else
-          class="adapter-card__empty text-caption text-medium-emphasis">
+          class="adapter-card__empty text-body-small text-medium-emphasis">
           {{ t("$vuetify.settings.multiInternetPage.noPing") }}
         </div>
 
         <template v-if="monitor?.traffic">
-          <div class="d-flex align-center ga-4 mt-2 mb-1 text-body-2 lz-num">
+          <div class="d-flex align-center ga-4 mt-2 mb-1 text-body-medium lz-num">
             <span class="d-flex align-center ga-1">
               <v-icon
                 icon="mdi-arrow-down"
@@ -376,7 +376,7 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
                 <v-divider />
               </template>
               <div class="adapter-card__mode">
-                <span class="text-body-2 font-weight-medium">
+                <span class="text-body-medium font-weight-medium">
                   {{ t(`${P}.cardGames`) }}
                 </span>
                 <v-tooltip
@@ -416,7 +416,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
                   :aria-label="t(`${P}.cardLoadBalance`)"
                   density="compact"
                   hide-details
-                  inset
                   @update:model-value="setDownloads" />
               </OptionRow>
               <v-divider />
@@ -428,7 +427,6 @@ const mainLocked = computed(() => props.isDefault && !props.defaultPinned);
                   :aria-label="t('$vuetify.settings.multiInternetPage.markMetered')"
                   density="compact"
                   hide-details
-                  inset
                   @update:model-value="emit('setMetered', !!$event)" />
               </OptionRow>
             </div>

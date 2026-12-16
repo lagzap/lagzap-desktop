@@ -36,7 +36,7 @@ async function toggle() {
       <TitleAvatar :size="40" :image="title.icon_url" />
       <span class="title-toggle-tile__badge" :class="{ 'title-toggle-tile__badge--on': on }" />
     </span>
-    <span class="title-toggle-tile__name text-caption text-truncate">{{ store.titleName(title.name) }}</span>
+    <span class="title-toggle-tile__name text-body-small text-truncate">{{ store.titleName(title.name) }}</span>
   </button>
   <v-card v-else class="title-toggle-card py-1 mb-1" :aria-label="store.titleName(title.name)">
     <v-list-item :title="iconOnly ? undefined : store.titleName(title.name)" :subtitle="iconOnly ? undefined : detail">
@@ -61,10 +61,13 @@ async function toggle() {
           <v-switch
             class="title-toggle-card__switch"
             inset
+            color="green"
+            thumb-color="white"
+            true-icon="mdi-check"
+            :false-icon="null"
             density="compact"
             hide-details
             readonly
-            color="green"
             :model-value="on"
             :disabled="disabled"
           />

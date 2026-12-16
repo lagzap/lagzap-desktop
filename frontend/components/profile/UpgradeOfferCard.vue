@@ -19,7 +19,7 @@ const show = computed(() => !!levels.value?.upgrade_level && (levels.value?.upgr
 <template>
   <section v-if="show && levels" class="lz-panel upgrade-offer">
     <v-icon icon="mdi-rocket-launch-outline" size="22" color="amber" />
-    <span class="text-body-2 flex-grow-1">
+    <span class="text-body-medium flex-grow-1">
       {{ t("$vuetify.routeLevel.upgradeSummary", levelName(levels.upgrade_level), formatMs(levels.upgrade_ms)) }}
     </span>
     <v-btn

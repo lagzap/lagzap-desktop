@@ -44,11 +44,11 @@ async function redeem() {
   <button type="button" class="lz-panel summary-card redeem-card" @click="show">
     <div class="lz-panel__head">
       <v-icon icon="mdi-ticket-percent-outline" size="20" />
-      <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.profile.redeem.title") }}</span>
+      <span class="text-body-large font-weight-medium">{{ t("$vuetify.profile.redeem.title") }}</span>
       <v-spacer />
       <v-icon icon="mdi-chevron-right" size="20" class="summary-card__go" />
     </div>
-    <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.profile.redeem.hint") }}</div>
+    <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.profile.redeem.hint") }}</div>
   </button>
 
   <v-dialog v-model="open" max-width="420">
@@ -58,11 +58,11 @@ async function redeem() {
         <template v-if="done">
           <div class="d-flex align-center ga-3">
             <v-icon icon="mdi-check-circle-outline" color="success" size="28" />
-            <div class="text-body-1">{{ t("$vuetify.profile.redeem.accepted") }}</div>
+            <div class="text-body-large">{{ t("$vuetify.profile.redeem.accepted") }}</div>
           </div>
         </template>
         <template v-else>
-          <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.profile.redeem.body") }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.profile.redeem.body") }}</div>
           <v-text-field
             v-model="code"
             :label="t('$vuetify.profile.redeem.label')"

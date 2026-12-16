@@ -9,6 +9,8 @@ const props = defineProps<{
   icon: string;
   picked: boolean;
   radio?: boolean;
+  /** A switch where the checkbox or radio would be: an option, not a pick. */
+  switch?: boolean;
   /** Not connected now (or, with missingText, another problem). */
   missing?: boolean;
   /** What is wrong, instead of "Not connected". */
@@ -27,51 +29,62 @@ const color = computed(() => (props.missing ? "warning" : "on-surface"));
 </script>
 
 <template>
-  <div
-    v-ripple="!disabled"
-    :class="['internet-row', { 'internet-row--missing': missing, 'internet-row--disabled': disabled }]"
+  <v-list-item
+    :class="['internet-row', { 'internet-row--missing': missing }]"
+    :disabled="disabled"
     role="checkbox"
     :aria-checked="picked"
-    :tabindex="disabled ? undefined : 0"
     @click="pick"
-    @keydown.enter.prevent="pick"
-    @keydown.space.prevent="pick"
   >
-    <slot name="prepend" />
-    <v-checkbox-btn
-      v-if="!radio"
-      class="state-only flex-0-0"
-      density="compact"
-      :color="color"
-      :model-value="picked"
-      tabindex="-1"
-    />
-    <v-radio
-      v-else
-      hide-details
-      class="state-only flex-0-0"
-      density="compact"
-      :color="color"
-      :model-value="picked"
-      tabindex="-1"
-    />
-    <v-icon
-      size="16"
+    <template #prepend>
+      <slot name="prepend" />
+      <v-icon
+        size="20"
+        :class="{ 'text-medium-emphasis': !picked && !missing, 'text-warning': missing }">
+        {{ icon }}
+      </v-icon>
+    </template>
+    <v-list-item-title
+      class="text-body-medium"
       :class="{ 'text-medium-emphasis': !picked && !missing, 'text-warning': missing }">
-      {{ icon }}
-    </v-icon>
-    <span
-      class="text-caption internet-row__name"
-      :class="{ 'text-medium-emphasis': !picked && !missing, 'text-warning': missing }"
-    >
       {{ name }}
-    </span>
-    <span
-      v-if="missing"
-      class="text-caption text-warning">
-      {{ missingText || t("$vuetify.title.profile.server.adapterGone") }}
-    </span>
-    <slot name="append" />
+    </v-list-item-title>
+    <template #append>
+      <span class="internet-row__end">
+      <span
+        v-if="missing"
+        class="text-body-small text-warning">
+        {{ missingText || t("$vuetify.title.profile.server.adapterGone") }}
+      </span>
+      <slot name="append" />
+      <v-switch
+        v-if="props.switch"
+        class="state-only flex-0-0"
+        density="compact"
+        hide-details
+        readonly
+        tabindex="-1"
+        :model-value="picked"
+      />
+      <v-radio
+        v-else-if="radio"
+        hide-details
+        class="state-only flex-0-0"
+        density="compact"
+        :color="color"
+        :model-value="picked"
+        tabindex="-1"
+      />
+      <v-checkbox-btn
+        v-else
+        class="state-only flex-0-0"
+        density="compact"
+        :color="color"
+        :model-value="picked"
+        tabindex="-1"
+      />
+      </span>
+    </template>
     <div
       v-if="share !== undefined"
       class="internet-row__share">
@@ -79,40 +92,28 @@ const color = computed(() => (props.missing ? "warning" : "on-surface"));
         class="internet-row__share-fill"
         :style="{ width: `${Math.max(0, Math.min(100, share))}%` }" />
     </div>
-  </div>
+  </v-list-item>
 </template>
 
 <style scoped>
 .internet-row {
-  position: relative;
+  --v-list-prepend-gap: 12px;
   overflow: hidden;
+  padding-inline: 16px 12px;
+  background: rgba(var(--v-theme-on-surface), 0.04);
+}
+/* Prepend (a drag handle, then the icon) and the end (its notes, ping, then
+   the control) are each one even row. */
+.internet-row :deep(.v-list-item__prepend) {
+  gap: 12px;
+}
+.internet-row__end {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 4px;
-  padding-inline-end: 10px;
-  border-radius: 24px;
-  background: rgba(var(--v-theme-on-surface), 0.04);
-  cursor: pointer;
-  outline: none;
-}
-.internet-row:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(var(--v-theme-on-surface), 0.3);
+  gap: 12px;
 }
 .internet-row--missing {
   background: rgba(var(--v-theme-warning), 0.1);
-}
-.internet-row--disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-.internet-row__name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 /* Its share of the traffic, inside the row along its bottom. */
 .internet-row__share {

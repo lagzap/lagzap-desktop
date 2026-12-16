@@ -14,6 +14,7 @@ import {
 } from '~/utils/settingsDB'
 
 const NETWORK_SETTINGS_KEY = 'network-adapter-settings'
+const DEFAULT_SMART_ROUTES = 2
 
 interface StoredNetworkAdapterSettings {
   defaultInterface: string | null
@@ -30,6 +31,8 @@ interface StoredNetworkAdapterSettings {
   meteredInterfaces?: string[]
   globalTcpRoutes: number | null
   globalUdpRoutes: number | null
+  smartRoutes?: boolean
+  smartRouteCount?: number
   interfaceRouteOverrides: Record<string, RouteCountPair>
 }
 
@@ -43,6 +46,8 @@ const loadBalanceExplicit = ref(false)
 const meteredNames = ref<string[]>([])
 const globalTcpRoutes = ref<number | null>(null)
 const globalUdpRoutes = ref<number | null>(null)
+const smartRoutes = ref(false)
+const smartRouteCount = ref(DEFAULT_SMART_ROUTES)
 const interfaceRouteOverrides = ref<Record<string, RouteCountPair>>({})
 const loaded = ref(false)
 const saving = ref(false)
@@ -67,6 +72,8 @@ function applySettingsFromBackend(settings: ClientSettings) {
     settings.tcp_routes === undefined || settings.tcp_routes === null ? null : settings.tcp_routes
   globalUdpRoutes.value =
     settings.udp_routes === undefined || settings.udp_routes === null ? null : settings.udp_routes
+  smartRoutes.value = settings.smart_routes ?? false
+  smartRouteCount.value = settings.smart_route_count || DEFAULT_SMART_ROUTES
 
   const overrides: Record<string, RouteCountPair> = {}
   for (const row of settings.interface_route_settings ?? []) {
@@ -112,6 +119,8 @@ async function syncToBackend() {
         : [...backupInterfaceNames.value]
     next.tcp_routes = globalTcpRoutes.value ?? DEFAULT_TCP_ROUTES
     next.udp_routes = globalUdpRoutes.value ?? DEFAULT_UDP_ROUTES
+    next.smart_routes = smartRoutes.value
+    next.smart_route_count = smartRouteCount.value
     next.interface_route_settings = buildInterfaceRouteSettingsPayload()
     await SetClientSettings(next)
     await SetMeteredInterfaces([...meteredNames.value])
@@ -129,6 +138,8 @@ async function syncToBackend() {
       meteredInterfaces: [...meteredNames.value],
       globalTcpRoutes: globalTcpRoutes.value,
       globalUdpRoutes: globalUdpRoutes.value,
+      smartRoutes: smartRoutes.value,
+      smartRouteCount: smartRouteCount.value,
       interfaceRouteOverrides: { ...interfaceRouteOverrides.value },
     })
   } catch (error) {
@@ -152,6 +163,8 @@ async function loadNetworkAdapterSettings() {
       meteredNames.value = stored.meteredInterfaces ?? []
       globalTcpRoutes.value = stored.globalTcpRoutes ?? null
       globalUdpRoutes.value = stored.globalUdpRoutes ?? null
+      smartRoutes.value = stored.smartRoutes ?? false
+      smartRouteCount.value = stored.smartRouteCount ?? DEFAULT_SMART_ROUTES
       interfaceRouteOverrides.value = stored.interfaceRouteOverrides ?? {}
       // A cleared hand-picked list always meant every adapter in Go.
       if (multiInternetNames.value.length === 0) multiInternetExplicit.value = false
@@ -267,6 +280,16 @@ export function useNetworkAdapterSettings() {
 
   function getInterfaceRouteOverride(name: string): RouteCountPair {
     return interfaceRouteOverrides.value[name] ?? { tcp: null, udp: null }
+  }
+
+  function setSmartRoutes(on: boolean) {
+    smartRoutes.value = on
+    void syncToBackend()
+  }
+
+  function setSmartRouteCount(value: number) {
+    smartRouteCount.value = Math.max(1, value)
+    void syncToBackend()
   }
 
   function setGlobalTcp(value: number | null) {
@@ -398,6 +421,10 @@ export function useNetworkAdapterSettings() {
     getInterfaceRouteOverride,
     effectiveTcpForInterface,
     effectiveUdpForInterface,
+    smartRoutes,
+    smartRouteCount,
+    setSmartRoutes,
+    setSmartRouteCount,
     setGlobalTcp,
     setGlobalUdp,
     setInterfaceTcp,

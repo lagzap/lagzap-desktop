@@ -20,9 +20,9 @@ const title = computed(() =>
   <section v-if="offerOpen" class="lz-panel">
     <div class="lz-panel__head">
       <v-icon icon="mdi-gift-outline" size="20" />
-      <span class="text-subtitle-1 font-weight-medium">{{ title }}</span>
+      <span class="text-body-large font-weight-medium">{{ title }}</span>
     </div>
-    <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.accessOffer.subtitle") }}</div>
+    <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.accessOffer.subtitle") }}</div>
     <v-btn variant="flat" color="primary" rounded="lg" prepend-icon="mdi-gift-outline" @click="screenOpen = true">
       {{ isTrial ? t("$vuetify.accessOffer.claimTrial") : t("$vuetify.accessOffer.claimBeta") }}
     </v-btn>

@@ -116,12 +116,12 @@ function viewPlans() {
       </div>
       <div class="better-hint__text">
         <div class="d-flex align-center flex-wrap ga-2">
-          <span class="text-body-2 font-weight-medium">{{ text("title", better.name) }}</span>
+          <span class="text-body-medium font-weight-medium">{{ text("title", better.name) }}</span>
           <v-chip v-if="hasPlan && isMulti && !bothInPlan" size="x-small" variant="tonal" color="amber">
             {{ t("$vuetify.title.multiInternetHint.premium") }}
           </v-chip>
         </div>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ text("pings", better.name, formatMs(better.ms), better.current, formatMs(better.currentMs, text("down"))) }}
           {{ detail }}
         </div>

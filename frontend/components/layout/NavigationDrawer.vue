@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useDisplay } from "vuetify";
+import { useDisplay, useTheme } from "vuetify";
 import QuickAccess from "./QuickAccess.vue";
 import { Events } from "@wailsio/runtime";
 import { useLocale } from "vuetify";
@@ -28,6 +28,7 @@ const planSubtitle = computed(
 );
 const { mobile } = useDisplay();
 const store = useStore();
+const theme = useTheme();
 
 const { paused, resume } = useLagzapPaused();
 // Bandwidth Control lives in the account menu; pinned, it also shows in the
@@ -220,7 +221,7 @@ async function confirmExit(restart: boolean) {
             </template>
             <template #prepend>
               <span class="cursor-pointer" v-bind="props">
-                <v-avatar rounded="circle" size="40">
+                <v-avatar rounded="circle" size="40" :color="theme.current.value.dark ? 'transparent' : undefined">
                   <LagzapLogo />
                 </v-avatar>
                 <v-icon icon="mdi-chevron-down" size="xs" />
@@ -244,6 +245,10 @@ async function confirmExit(restart: boolean) {
                       :model-value="store.ndisRunning"
                       hide-details
                       density="compact"
+                      :inset="false"
+                      thumb-color="white"
+                      :true-icon="null"
+                      :false-icon="null"
                       :color="switchColor"
                       :disabled="!store.serviceReady || store.loading || store.ndisToggling"
                       :loading="switchLoading"
@@ -258,12 +263,12 @@ async function confirmExit(restart: boolean) {
                   </span>
                 </template>
                 <v-card class="pa-3">
-                  <div class="text-body-2 font-weight-medium">
+                  <div class="text-body-medium font-weight-medium">
                     {{ switchState }}
                   </div>
                   <div
                     v-if="switchDetail"
-                    class="text-caption text-medium-emphasis mt-1">
+                    class="text-body-small text-medium-emphasis mt-1">
                     {{ switchDetail }}
                   </div>
                 </v-card>
@@ -308,12 +313,12 @@ async function confirmExit(restart: boolean) {
 
             <v-list-item prepend-icon="mdi-cog" :to="{ name: 'settings' }">
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.navigation.settings') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.navigation.settings') }}</span>
               </template>
             </v-list-item>
             <v-list-item prepend-icon="mdi-speedometer" :to="{ name: 'bandwidth-control' }" class="nav-pinnable">
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.navigation.bandwidthControl') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.navigation.bandwidthControl') }}</span>
               </template>
               <template #append>
                 <v-btn
@@ -336,17 +341,17 @@ async function confirmExit(restart: boolean) {
               @click="checkForUpdate"
             >
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.settings.checkForUpdate') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.settings.checkForUpdate') }}</span>
               </template>
             </v-list-item>
             <v-list-item v-if="isAdmin" prepend-icon="mdi-tools" @click="openAdminTools()">
               <template #title>
-                <span class="text-caption">Admin Tools</span>
+                <span class="text-body-small">Admin Tools</span>
               </template>
             </v-list-item>
             <v-list-item prepend-icon="mdi-bug" @click="bugFeedbackOpen = true">
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.tickets.bugFeedback') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.tickets.bugFeedback') }}</span>
               </template>
             </v-list-item>
             <v-list-item @click="tickets.openTicketsPopup()">
@@ -354,7 +359,7 @@ async function confirmExit(restart: boolean) {
                 <v-icon icon="mdi-chat" />
               </template>
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.tickets.helpCenter') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.tickets.helpCenter') }}</span>
               </template>
               <template #append>
                 <v-badge
@@ -369,12 +374,12 @@ async function confirmExit(restart: boolean) {
             
             <v-list-item prepend-icon="mdi-logout" @click="logoutDialog = true">
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.navigation.logout') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.navigation.logout') }}</span>
               </template>
             </v-list-item>
             <v-list-item prepend-icon="mdi-close" @click="exit" :disabled="quiting">
               <template #title>
-                <span class="text-caption">{{ t('$vuetify.navigation.exit') }}</span>
+                <span class="text-body-small">{{ t('$vuetify.navigation.exit') }}</span>
               </template>
             </v-list-item>
             <v-divider />
@@ -577,7 +582,7 @@ async function confirmExit(restart: boolean) {
           </template>
           <v-card-title class="text-wrap">{{ t("$vuetify.navigation.exitConfirm.title") }}</v-card-title>
         </v-card-item>
-        <v-card-text class="text-body-2 text-medium-emphasis">
+        <v-card-text class="text-body-medium text-medium-emphasis">
           {{ t("$vuetify.navigation.exitConfirm.text") }}
         </v-card-text>
         <v-card-actions>

@@ -516,14 +516,14 @@ function tonal(color: string, amount = 0.16) {
     const parts = c.match(/\d+(\.\d+)?/g)?.map(Number) ?? [];
     return parts.length >= 3 ? parts.slice(0, 3) : null;
   };
-  const surface = rgb(theme.current.value.colors.surface ?? (isDarkTheme() ? "#1E1E1E" : "#FFFFFF"));
+  const surface = rgb(theme.current.value.colors.surface as string ?? (isDarkTheme() ? "#1E1E1E" : "#FFFFFF"));
   const tint = rgb(color);
   if (!surface || !tint) return color;
   const mix = surface.map((v, i) => Math.round(v + (tint[i] - v) * amount));
   return `rgb(${mix.join(",")})`;
 }
 function userAccent() {
-  return theme.current.value.colors.primary ?? (isDarkTheme() ? "#E6D785" : "#8B6914");
+  return theme.current.value.colors.primary as string ?? (isDarkTheme() ? "#E6D785" : "#8B6914");
 }
 
 function resolveDiagramChrome() {

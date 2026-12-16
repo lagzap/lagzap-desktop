@@ -89,6 +89,7 @@ function pick(name: string) {
     :on="on"
     :title="t('$vuetify.title.profile.multiInternet')"
     icon="mdi-lan"
+    switch
     :disabled="disabled"
     :checked="on && picks.length > 1"
     :indeterminate="!on"

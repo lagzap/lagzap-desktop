@@ -292,7 +292,7 @@ function remove() {
 
         <div
           v-if="fixed"
-          class="text-caption text-medium-emphasis">
+          class="text-body-small text-medium-emphasis">
           {{ fixedHint }}
         </div>
         <ApplyToPicker
@@ -310,12 +310,10 @@ function remove() {
           <v-switch
             v-model="onlyWhileGaming"
             :label="bc('onlyWhileGaming')"
-            color="primary"
             density="comfortable"
             hide-details
-            inset
           />
-          <div class="text-caption text-medium-emphasis">
+          <div class="text-body-small text-medium-emphasis">
             {{ bc("onlyWhileGamingHint") }}
           </div>
         </div>
@@ -333,7 +331,7 @@ function remove() {
         />
 
         </template>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ globalLabel ? bc("highTrafficSettingHint") : bc("never") }}
         </div>
       </v-card-text>

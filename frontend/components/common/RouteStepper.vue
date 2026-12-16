@@ -26,7 +26,7 @@ function step(v: number | null) {
     class="route-stepper"
     :class="{ 'route-stepper--disabled': disabled }">
     <div class="route-stepper__text">
-      <span class="text-body-2 font-weight-medium">
+      <span class="text-body-medium font-weight-medium">
         {{ label }}
       </span>
       <v-btn

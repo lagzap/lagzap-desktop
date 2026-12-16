@@ -34,11 +34,11 @@ function open() {
   <section v-if="tickets.navBadgeCount > 0" class="lz-panel summary-card" role="button" tabindex="0" @click="open" @keydown.enter="open">
     <div class="lz-panel__head">
       <v-icon icon="mdi-lifebuoy" size="20" />
-      <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.profile.support") }}</span>
+      <span class="text-body-large font-weight-medium">{{ t("$vuetify.profile.support") }}</span>
       <v-spacer />
       <v-badge :content="localDigits(tickets.navBadgeCount)" color="info" inline />
     </div>
-    <div v-if="preview" class="support-preview text-body-2 text-medium-emphasis" dir="auto">{{ preview }}</div>
+    <div v-if="preview" class="support-preview text-body-medium text-medium-emphasis" dir="auto">{{ preview }}</div>
   </section>
 </template>
 

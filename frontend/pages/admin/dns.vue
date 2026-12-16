@@ -185,7 +185,7 @@ const headers: DataTableHeader[] = [
           <div class="cell-text" v-tooltip="item.process || item.source">
             {{ item.process_name || "-" }}
           </div>
-          <div class="text-caption text-medium-emphasis cell-text">{{ item.source }}   {{ item.network }}</div>
+          <div class="text-body-small text-medium-emphasis cell-text">{{ item.source }}   {{ item.network }}</div>
         </template>
         <template v-slot:item.type="{ item }">
           <v-chip size="x-small" variant="tonal" label>{{ item.type }}</v-chip>
@@ -202,9 +202,9 @@ const headers: DataTableHeader[] = [
             <v-chip :color="outcome(item.outcome).color" size="x-small" variant="tonal">
               {{ outcome(item.outcome).label }}
             </v-chip>
-            <span class="text-caption text-medium-emphasis">{{ item.server }}</span>
+            <span class="text-body-small text-medium-emphasis">{{ item.server }}</span>
           </div>
-          <div v-if="item.error" class="text-caption text-error cell-text" v-tooltip="item.error">{{ item.error }}</div>
+          <div v-if="item.error" class="text-body-small text-error cell-text" v-tooltip="item.error">{{ item.error }}</div>
         </template>
         <template v-slot:item.rule_name="{ item }">
           <span v-if="item.rule_name" class="cell-text">{{ item.rule_name }}</span>

@@ -68,7 +68,7 @@ async function requestOTP() {
       </template>
 
       <v-toolbar-title
-        class="text-h6"
+        class="text-title-large"
         :text="t('$vuetify.auth.login.title')"
       />
     </v-toolbar>

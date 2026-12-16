@@ -39,7 +39,7 @@ async function open() {
   <section class="lz-panel summary-card" role="link" tabindex="0" @click="open" @keydown.enter="open">
     <div class="lz-panel__head">
       <v-icon :icon="ICONS[kind]" size="20" />
-      <span class="text-subtitle-1 font-weight-medium">{{ t(`$vuetify.profile.${kind}`) }}</span>
+      <span class="text-body-large font-weight-medium">{{ t(`$vuetify.profile.${kind}`) }}</span>
       <v-spacer />
       <v-progress-circular v-if="busy" indeterminate size="16" width="2" />
       <v-icon v-else icon="mdi-open-in-new" size="18" class="summary-card__go" />

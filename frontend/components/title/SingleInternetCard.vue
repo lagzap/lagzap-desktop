@@ -86,7 +86,7 @@ const broken = (name: string) => isMissing(name) || isDown(name);
       <template #append>
         <span
           v-if="store.defaultInterface"
-          class="text-caption text-medium-emphasis">{{ store.defaultInterface }}</span>
+          class="text-body-small text-medium-emphasis">{{ store.defaultInterface }}</span>
       </template>
     </InternetRow>
     <InternetRow

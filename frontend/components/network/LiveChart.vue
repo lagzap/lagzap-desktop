@@ -993,13 +993,13 @@ onBeforeUnmount(() => {
 <template>
   <div>
     <div v-if="sessionDivider" class="live-chart__divider" :class="{ 'live-chart__divider--plain': sessionPlain }">
-      <span v-if="sessionElapsed" class="live-chart__session text-caption">
+      <span v-if="sessionElapsed" class="live-chart__session text-body-small">
         {{ t("$vuetify.networkLatency.session") }} {{ localDigits(sessionElapsed) }}
       </span>
-      <span v-else-if="noSessionText" class="live-chart__session text-caption">{{ noSessionText }}</span>
+      <span v-else-if="noSessionText" class="live-chart__session text-body-small">{{ noSessionText }}</span>
       <!-- What the page adds after the session time (a game's loss and
            bursts), in the same text. -->
-      <span v-if="$slots['session-end']" class="live-chart__session live-chart__session-end text-caption">
+      <span v-if="$slots['session-end']" class="live-chart__session live-chart__session-end text-body-small">
         <slot name="session-end" />
       </span>
       <span v-if="!sessionPlain" class="live-chart__divider-line" />
@@ -1020,7 +1020,7 @@ onBeforeUnmount(() => {
             {{ v === "both" ? t("$vuetify.networkLatency.both") : t(`$vuetify.networkLatency.${v}`) }}
           </button>
         </div>
-        <span v-if="sessionElapsed && !sessionDivider" class="live-chart__session text-caption">
+        <span v-if="sessionElapsed && !sessionDivider" class="live-chart__session text-body-small">
           {{ t("$vuetify.networkLatency.session") }} {{ localDigits(sessionElapsed) }}
         </span>
         <button
@@ -1057,39 +1057,39 @@ onBeforeUnmount(() => {
     <v-expand-transition>
     <div v-if="!hideStats && statsOpen && view !== 'traffic' && latency" class="live-chart__stats mb-3">
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.networkLatency.min") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ formatMs(latency.stats.min) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.networkLatency.min") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ formatMs(latency.stats.min) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.networkLatency.max") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ formatMs(latency.stats.max) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.networkLatency.max") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ formatMs(latency.stats.max) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.networkLatency.avg") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ formatMs(latency.stats.avg, "—", 1) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.networkLatency.avg") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ formatMs(latency.stats.avg, "—", 1) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.networkLatency.loss") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ localDigits(`${latency.stats.loss.toFixed(1)}%`) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.networkLatency.loss") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ localDigits(`${latency.stats.loss.toFixed(1)}%`) }}</div>
       </div>
     </div>
 
     <div v-else-if="!hideStats && statsOpen && view === 'traffic' && traffic" class="live-chart__stats mb-3">
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_download) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_download) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_download) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.network.download") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_download) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_upload) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.avg") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ useHumanSpeed(traffic.stats.avg_upload) }}</div>
       </div>
       <div>
-        <div class="text-caption text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
-        <div class="text-body-2 font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_upload) }}</div>
+        <div class="text-body-small text-grey">{{ t("$vuetify.network.upload") }}   {{ t("$vuetify.networkLatency.peak") }}</div>
+        <div class="text-body-medium font-weight-medium">{{ useHumanSpeed(traffic.stats.peak_upload) }}</div>
       </div>
     </div>
     </v-expand-transition>

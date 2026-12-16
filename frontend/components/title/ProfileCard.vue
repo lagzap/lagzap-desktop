@@ -41,6 +41,8 @@ import { formatMs, formatSpeed } from "~/utils/localeFormat";
 import { getLatencyColorClass } from "~/composables/useLatencyMetrics";
 import { useProfileWireGuard } from "~/composables/useProfileWireGuard";
 import { useProfileRouteCounts } from "~/composables/useProfileRouteCounts";
+import { effectiveRouteConnections } from "~/composables/routeCountUtils";
+import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
 
 const props = defineProps<{
   profile: Profile;
@@ -243,7 +245,10 @@ async function fixLag() {
 }
 const { selectedInterfaceKey } = useProfileViewInterface(props.profile.id);
 // Smart routes are picked across all internets, so a per-NIC view would mislead.
-const smartRoutes = computed(() => store.profileStates[props.profile.id]?.route_connections != null);
+const { smartRoutes: globalSmart, smartRouteCount: globalSmartCount } = useNetworkAdapterSettings();
+const smartRoutes = computed(() =>
+  effectiveRouteConnections(store.profileStates[props.profile.id], { on: globalSmart.value, count: globalSmartCount.value }) != null,
+);
 watch(smartRoutes, (on) => on && (selectedInterfaceKey.value = BEST_INTERFACE), { immediate: true });
 const { connected, downloadSpeed, uploadSpeed, totalBytes } =
   useProfileConnectionStats(() => props.profile.id);
@@ -505,7 +510,7 @@ const routeSettingsText = computed(() => {
       </div>
       <div v-else-if="wireGuardPing" class="profile-bigping__relay">
         <span>{{ t("$vuetify.title.profile.wireguard.relay") }}{{ wireGuardRelay ? ` ${wireGuardRelay}` : "" }}</span>
-        <ProfileEstimatedPing
+        <ProfileEstimatedPing :colored="hasProfileConnections"
           bare
           :profile-id="props.profile.id"
           :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
@@ -515,7 +520,7 @@ const routeSettingsText = computed(() => {
           @show-latency="showLatency"
         />
       </div>
-      <ProfileEstimatedPing
+      <ProfileEstimatedPing :colored="hasProfileConnections"
         v-else
         bare
         :profile-id="props.profile.id"
@@ -612,17 +617,17 @@ const routeSettingsText = computed(() => {
         <div v-if="alsoInUse" class="profile-also">
           <span class="profile-also__dot" />
           {{ store.localized(alsoInUse.name) }}
-          <ProfileEstimatedPing bare last :profile-id="alsoInUse.id" />
+          <ProfileEstimatedPing bare last colored :profile-id="alsoInUse.id" />
         </div>
       </div>
       <div v-else-if="single" class="profile-card-title d-flex align-center ga-1">
-        <span class="text-subtitle-1 profile-card-title__name">
+        <span class="text-body-large profile-card-title__name">
           {{ t(gameTitle ? "$vuetify.title.profile.single.gameTitle" : "$vuetify.title.profile.single.title") }}
         </span>
         <ProfileCapButton v-if="isDownloadProfile && !unavailable" :profile-id="props.profile.id" :name="store.localized(props.profile.name)" />
       </div>
       <div v-else class="profile-card-title d-flex align-center ga-1">
-        <span class="text-subtitle-1 profile-card-title__name">
+        <span class="text-body-large profile-card-title__name">
           {{ store.localized(props.profile.name) }}
         </span>
         <!-- Launchers and downloads: their download cap, plan or not. -->
@@ -647,11 +652,9 @@ const routeSettingsText = computed(() => {
 
     <!-- A row: its own on/off at its start. -->
     <template v-if="row && !single && !unavailable" #prepend>
-      <v-switch
+      <v-switch inset :color="pausedOn ? 'warning' : 'info'" true-icon="mdi-play" :false-icon="null"
         :model-value="active"
-        inset
         hide-details
-        :color="pausedOn ? 'warning' : 'cyan'"
         density="compact"
         class="profile-row__switch me-3"
         :disabled="!store.appReady"
@@ -667,7 +670,7 @@ const routeSettingsText = computed(() => {
          what it does (one line; "more" opens the rest). -->
     <template v-if="row" #subtitle>
       <div v-if="rowLive" class="profile-row__live">
-        <ProfileEstimatedPing v-if="hasPing && !direct" bare last :profile-id="props.profile.id" />
+        <ProfileEstimatedPing :colored="hasProfileConnections" v-if="hasPing && !direct" bare last :profile-id="props.profile.id" />
         <ProfileActivityChip
           v-if="active && !isGameProfile && (showProfileSections ? gameUsageShown : showUsageInSubtitle)"
           :profile="props.profile"
@@ -753,7 +756,7 @@ const routeSettingsText = computed(() => {
       <BigPing v-if="!row && !pingTitle && active && featured && !direct && hasPing" />
       <!-- On: its ping (Off is the chip by the name). -->
       <span v-else-if="!row && !pingTitle && active && hasPing && !direct" class="profile-status profile-status--on">
-        <ProfileEstimatedPing
+        <ProfileEstimatedPing :colored="hasProfileConnections"
           bare
           :profile-id="props.profile.id"
           :views="showInterfaceSelector && !smartRoutes ? interfaceSelectItems : []"
@@ -870,13 +873,9 @@ const routeSettingsText = computed(() => {
             @click="toggleProfile(!active)"
           >
             <template #append>
-              <v-switch
+              <v-switch inset :color="pausedOn ? 'warning' : 'info'" true-icon="mdi-play" :false-icon="null"
                 :model-value="active"
-                inset
                 hide-details
-                :color="pausedOn ? 'warning' : 'cyan'"
-                density="compact"
-                class="profile-menu__switch-control"
                 tabindex="-1"
                 @click.stop.prevent="toggleProfile(!active)"
               >
@@ -934,8 +933,8 @@ const routeSettingsText = computed(() => {
     <div v-if="!row && active && rejectedCount > 0" class="profile-rejected d-flex align-center ga-3">
       <v-icon icon="mdi-shield-alert-outline" color="warning" size="22" />
       <div class="flex-grow-1" style="min-width: 0">
-        <div class="text-body-2 font-weight-medium">{{ t("$vuetify.connections.profileRejectedTitle", localDigits(rejectedCount)) }}</div>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-medium font-weight-medium">{{ t("$vuetify.connections.profileRejectedTitle", localDigits(rejectedCount)) }}</div>
+        <div class="text-body-small text-medium-emphasis">
           {{
             rejectedNoRoute
               ? t("$vuetify.connections.profileRejectedNoRoute")
@@ -1142,8 +1141,8 @@ const routeSettingsText = computed(() => {
 
 /* Where its traffic goes: a line above it, apart from the card's top. */
 .profile-hint-wrap--note {
-  padding-top: 12px;
   border-top: thin solid rgba(var(--v-theme-on-surface), 0.08);
+  padding-top: 12px;
 }
 
 /* Nothing to say: no empty gap. */
@@ -1406,10 +1405,10 @@ const routeSettingsText = computed(() => {
 
 /* Its speeds open the download cap: plain text, only the cursor says so. */
 .profile-bigstat--click {
+  cursor: pointer;
   padding: 0;
   color: inherit;
   text-align: start;
-  cursor: pointer;
 }
 
 .profile-bigstat__value {
@@ -1533,9 +1532,9 @@ const routeSettingsText = computed(() => {
 
 .profile-rejected {
   margin: 0 16px 12px;
-  padding: 10px 12px;
   border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.06);
+  padding: 10px 12px;
 }
 
 .profile-protection {

@@ -24,7 +24,7 @@ const upgradeLabel = computed(() =>
   <section class="lz-panel subscription">
     <div class="lz-panel__head">
       <v-icon icon="mdi-card-account-details-star-outline" size="20" />
-      <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.profile.subscription") }}</span>
+      <span class="text-body-large font-weight-medium">{{ t("$vuetify.profile.subscription") }}</span>
       <v-spacer />
       <TeamPlanBadge />
       <v-chip v-if="plan.status.value" size="small" variant="tonal" rounded="pill" :color="statusColor">
@@ -36,12 +36,12 @@ const upgradeLabel = computed(() =>
       <div class="subscription__plan">
         <div class="min-w-0">
           <div class="lz-label">{{ t("$vuetify.profile.plan") }}</div>
-          <div class="text-h5 font-weight-bold text-truncate">{{ plan.name.value || t(`$vuetify.profile.status.${plan.status.value}`) }}</div>
+          <div class="text-headline-small font-weight-bold text-truncate">{{ plan.name.value || t(`$vuetify.profile.status.${plan.status.value}`) }}</div>
         </div>
         <div v-if="plan.expiresAt.value" class="text-end">
           <div class="lz-label">{{ t("$vuetify.profile.endsOn") }}</div>
-          <div class="text-body-1 font-weight-medium">{{ plan.expiresText.value }}</div>
-          <div class="text-caption" :class="endingSoon ? 'text-warning' : 'text-medium-emphasis'">
+          <div class="text-body-large font-weight-medium">{{ plan.expiresText.value }}</div>
+          <div class="text-body-small" :class="endingSoon ? 'text-warning' : 'text-medium-emphasis'">
             {{ t("$vuetify.profile.daysLeft", localDigits(plan.daysLeft.value ?? 0)) }}
           </div>
         </div>
@@ -64,10 +64,10 @@ const upgradeLabel = computed(() =>
       <RouteLevelMeter />
     </template>
 
-    <div v-else-if="plan.status.value === 'loading'" class="text-body-2 text-medium-emphasis">
+    <div v-else-if="plan.status.value === 'loading'" class="text-body-medium text-medium-emphasis">
       {{ t("$vuetify.profile.planPending") }}
     </div>
-    <div v-else class="text-body-2">{{ t(`$vuetify.profile.inactive.${plan.status.value}`) }}</div>
+    <div v-else class="text-body-medium">{{ t(`$vuetify.profile.inactive.${plan.status.value}`) }}</div>
 
     <div class="subscription__actions mt-1">
       <v-btn

@@ -36,13 +36,13 @@ function confirmUninstall() {
 
     <v-dialog v-model="showDisclaimer" max-width="500" persistent>
       <v-card>
-        <v-card-title class="text-h6 text-error">
+        <v-card-title class="text-title-large text-error">
           <v-icon icon="mdi-alert-circle" class="me-2" />
           {{ t('$vuetify.settings.uninstallDriverDisclaimer') }}
         </v-card-title>
 
         <v-card-text class="pt-4">
-          <p class="text-body-1">
+          <p class="text-body-large">
             {{ t('$vuetify.settings.uninstallDriverWarning') }}
           </p>
         </v-card-text>

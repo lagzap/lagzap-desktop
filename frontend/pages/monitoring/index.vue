@@ -49,6 +49,10 @@ const {
   resolvedGlobalUdp,
   getInterfaceRouteOverride,
   setGlobalTcp,
+  smartRoutes,
+  smartRouteCount,
+  setSmartRoutes,
+  setSmartRouteCount,
   setGlobalUdp,
   setInterfaceTcp,
   setInterfaceUdp,
@@ -438,7 +442,7 @@ const routeSteppers = computed(() => [
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t("$vuetify.navigation.monitoring") }}
           <HelpTip class="ms-1" :text="mi('description')" />
         </v-app-bar-title>
@@ -606,7 +610,7 @@ const routeSteppers = computed(() => [
             />
           </div>
         </div>
-        <div v-else class="text-body-2 text-medium-emphasis py-6 text-center">
+        <div v-else class="text-body-medium text-medium-emphasis py-6 text-center">
           {{ t("$vuetify.networkLatency.monitor.noInterfaces") }}
         </div>
 
@@ -617,7 +621,7 @@ const routeSteppers = computed(() => [
           @update:model-value="sectionOpen.traffic = $event === 0">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2 me-2">
+              <span class="text-title-small me-2">
                 {{ mi("trafficTitle") }}
               </span>
               <HelpTip
@@ -636,8 +640,8 @@ const routeSteppers = computed(() => [
                 <template v-for="(row, i) in trafficRows" :key="row.key">
                   <v-divider v-if="i" />
                   <div>
-                    <div class="text-body-2 font-weight-medium">{{ row.title }}</div>
-                    <div class="text-caption text-medium-emphasis">{{ row.hint }}</div>
+                    <div class="text-body-medium font-weight-medium">{{ row.title }}</div>
+                    <div class="text-body-small text-medium-emphasis">{{ row.hint }}</div>
                     <div
                       class="traffic-tiles"
                       role="radiogroup"
@@ -662,8 +666,8 @@ const routeSteppers = computed(() => [
                           size="20"
                           class="traffic-tile__icon" />
                         <span class="traffic-tile__text">
-                          <span class="text-body-2 font-weight-medium">{{ item.title }}</span>
-                          <span class="text-caption text-medium-emphasis">{{ item.hint }}</span>
+                          <span class="text-body-medium font-weight-medium">{{ item.title }}</span>
+                          <span class="text-body-small text-medium-emphasis">{{ item.hint }}</span>
                         </span>
                       </button>
                     </div>
@@ -683,7 +687,7 @@ const routeSteppers = computed(() => [
           @update:model-value="sectionOpen.settings = $event === 0">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2 me-2">
+              <span class="text-title-small me-2">
                 {{ mi("settingsTitle") }}
               </span>
               <HelpTip
@@ -692,11 +696,40 @@ const routeSteppers = computed(() => [
             </v-expansion-panel-title>
             <v-expansion-panel-text>
               <div class="mi-panel-body">
-                <div class="mi-routes">
+                <div class="mi-route">
+                  <v-switch
+                    :model-value="smartRoutes"
+                    :disabled="store.planBlocked"
+                    :aria-label="mi('smartRoutes')"
+                    density="compact"
+                    hide-details
+                    class="flex-none"
+                    @update:model-value="(on) => setSmartRoutes(!!on)"
+                  />
+                  <div class="mi-route__text">
+                    <div class="text-body-medium font-weight-medium">{{ mi("smartRoutes") }}</div>
+                    <div class="text-body-small text-medium-emphasis">{{ mi(smartRoutes ? "smartRoutesHint" : "smartRoutesHintOff") }}</div>
+                  </div>
+                  <div v-if="smartRoutes" class="mi-stepper" :class="{ 'mi-stepper--disabled': store.planBlocked }">
+                    <span class="mi-stepper__value lz-num">{{ localDigits(smartRouteCount) }}</span>
+                    <v-number-input
+                      :model-value="smartRouteCount"
+                      :min="1"
+                      :max="routeStepMax(planRouteCap)"
+                      :disabled="store.planBlocked"
+                      :aria-label="mi('smartRoutesCount')"
+                      variant="outlined"
+                      hide-details
+                      hide-input
+                      @update:model-value="(v: number | null) => v != null && v !== smartRouteCount && setSmartRouteCount(v)"
+                    />
+                  </div>
+                </div>
+                <div v-if="!smartRoutes" class="mi-routes">
                   <div v-for="step in routeSteppers" :key="step.key" class="mi-route">
                     <div class="mi-route__text">
                       <div class="d-flex align-center ga-2">
-                        <span class="text-body-2 font-weight-medium">{{ step.label }}</span>
+                        <span class="text-body-medium font-weight-medium">{{ step.label }}</span>
                         <v-chip v-if="step.custom === null" size="x-small" variant="tonal">
                           {{ mi("routesAuto") }}
                         </v-chip>
@@ -712,7 +745,7 @@ const routeSteppers = computed(() => [
                           @click="step.set(null)"
                         />
                       </div>
-                      <div class="text-caption text-medium-emphasis">{{ step.hint }}</div>
+                      <div class="text-body-small text-medium-emphasis">{{ step.hint }}</div>
                     </div>
                     <div class="mi-stepper" :class="{ 'mi-stepper--disabled': store.planBlocked }">
                       <span class="mi-stepper__value lz-num">{{ localDigits(step.value) }}</span>
@@ -772,7 +805,6 @@ const routeSteppers = computed(() => [
                     :disabled="basicRouteLevel"
                     density="compact"
                     hide-details
-                    inset
                     @update:model-value="(on) => setRelayTransportFallback(!!on)"
                   />
                   <template
@@ -841,7 +873,7 @@ const routeSteppers = computed(() => [
           class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2">
+              <span class="text-title-small">
                 {{ t("$vuetify.settings.route.dnsSettings") }}
               </span>
             </v-expansion-panel-title>
@@ -856,7 +888,7 @@ const routeSteppers = computed(() => [
           class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2">
+              <span class="text-title-small">
                 {{ t("$vuetify.settings.route.routeSettings") }}
               </span>
             </v-expansion-panel-title>
@@ -870,7 +902,7 @@ const routeSteppers = computed(() => [
           class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2 me-2">{{ t("$vuetify.networkLatency.servers.title") }}</span>
+              <span class="text-title-small me-2">{{ t("$vuetify.networkLatency.servers.title") }}</span>
               <HelpTip
                 :text="t('$vuetify.networkLatency.servers.subtitle')"
                 @click.stop />
@@ -886,7 +918,7 @@ const routeSteppers = computed(() => [
           class="mi-more mt-3">
           <v-expansion-panel>
             <v-expansion-panel-title>
-              <span class="text-subtitle-2 me-2">{{ mi("virtualAdapterTitle") }}</span>
+              <span class="text-title-small me-2">{{ mi("virtualAdapterTitle") }}</span>
               <HelpTip
                 :text="mi('virtualAdapterDescription')"
                 @click.stop />
@@ -921,12 +953,12 @@ const routeSteppers = computed(() => [
                       </div>
                       <div class="capture-mode__title">
                         <div class="d-flex align-center flex-wrap ga-2">
-                          <span class="text-subtitle-2">{{ mode.title }}</span>
+                          <span class="text-title-small">{{ mode.title }}</span>
                           <v-chip v-if="mode.badge" size="x-small" variant="tonal">
                             {{ mode.badge }}
                           </v-chip>
                         </div>
-                        <div class="text-caption text-medium-emphasis">{{ mode.summary }}</div>
+                        <div class="text-body-small text-medium-emphasis">{{ mode.summary }}</div>
                       </div>
                       <span class="capture-mode__radio" />
                     </div>

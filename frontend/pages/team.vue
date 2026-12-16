@@ -138,7 +138,7 @@ async function joinWithCode() {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">{{ t("$vuetify.team.title") }}</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">{{ t("$vuetify.team.title") }}</v-app-bar-title>
       </template>
 
       <div class="team-page">
@@ -148,7 +148,7 @@ async function joinWithCode() {
         <section v-if="team" class="lz-panel">
           <div class="lz-panel__head">
             <v-icon icon="mdi-account-group-outline" size="20" color="primary" />
-            <span class="text-subtitle-1 font-weight-medium">{{ team.plan?.name }}</span>
+            <span class="text-body-large font-weight-medium">{{ team.plan?.name }}</span>
             <v-chip size="small" variant="tonal" color="primary">{{ t("$vuetify.team.badge") }}</v-chip>
             <v-spacer />
             <v-chip size="small" variant="tonal" :color="active ? (team.in_use ? 'success' : 'info') : 'grey'">
@@ -156,7 +156,7 @@ async function joinWithCode() {
             </v-chip>
           </div>
 
-          <div class="text-body-2 text-medium-emphasis">
+          <div class="text-body-medium text-medium-emphasis">
             {{ isOwner ? t("$vuetify.team.youOwn") : t("$vuetify.team.ownedBy", team.owner?.name) }}
             <template v-if="team.ends_at">   {{ t("$vuetify.team.endsOn", formatTeamDate(team.ends_at)) }}</template>
           </div>
@@ -177,18 +177,18 @@ async function joinWithCode() {
         <section v-if="team" class="lz-panel">
           <div class="lz-panel__head">
             <v-icon icon="mdi-account-multiple-outline" size="20" color="primary" />
-            <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.team.members") }}</span>
+            <span class="text-body-large font-weight-medium">{{ t("$vuetify.team.members") }}</span>
           </div>
           <div v-for="member in members" :key="member.id" class="team-row">
             <v-avatar size="32" color="primary" variant="tonal">
-              <span class="text-caption font-weight-bold">{{ (member.name || "?").slice(0, 2).toUpperCase() }}</span>
+              <span class="text-body-small font-weight-bold">{{ (member.name || "?").slice(0, 2).toUpperCase() }}</span>
             </v-avatar>
             <div class="min-w-0 flex-grow-1">
-              <div class="text-body-1 text-truncate">
+              <div class="text-body-large text-truncate">
                 {{ member.name || t("$vuetify.status.player1") }}
                 <span v-if="member.id === myId" class="text-medium-emphasis">{{ t("$vuetify.team.you") }}</span>
               </div>
-              <div v-if="member.joined_at" class="text-caption text-medium-emphasis">
+              <div v-if="member.joined_at" class="text-body-small text-medium-emphasis">
                 {{ t("$vuetify.team.joinedOn", formatTeamDate(member.joined_at)) }}
               </div>
             </div>
@@ -210,7 +210,7 @@ async function joinWithCode() {
           <!-- Seats locked after someone left or was removed -->
           <div v-for="(seat, i) in team.locked_seats ?? []" :key="`locked-${i}`" class="team-row">
             <v-avatar size="32" color="warning" variant="tonal" icon="mdi-timer-lock-outline" />
-            <div class="flex-grow-1 text-body-2">{{ t("$vuetify.team.seatUnlocksOn", formatTeamDate(seat.unlocks_at)) }}</div>
+            <div class="flex-grow-1 text-body-medium">{{ t("$vuetify.team.seatUnlocksOn", formatTeamDate(seat.unlocks_at)) }}</div>
           </div>
 
           <div v-if="!isOwner && active" class="d-flex mt-1">
@@ -224,16 +224,16 @@ async function joinWithCode() {
         <section v-if="team && isOwner" class="lz-panel">
           <div class="lz-panel__head">
             <v-icon icon="mdi-email-fast-outline" size="20" color="primary" />
-            <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.team.invite.heading") }}</span>
+            <span class="text-body-large font-weight-medium">{{ t("$vuetify.team.invite.heading") }}</span>
           </div>
 
           <div v-for="pending in team.pending_invites ?? []" :key="pending.id" class="team-row">
             <v-avatar size="32" color="info" variant="tonal" :icon="pending.kind === 'code' ? 'mdi-ticket-confirmation-outline' : 'mdi-account-clock-outline'" />
             <div class="min-w-0 flex-grow-1">
-              <div class="text-body-1 text-truncate">
+              <div class="text-body-large text-truncate">
                 {{ pending.kind === "code" ? t("$vuetify.team.invite.codeInvite") : pending.invitee_name || t("$vuetify.team.invite.accountInvite") }}
               </div>
-              <div class="text-caption text-medium-emphasis">{{ t("$vuetify.team.invite.expires", formatTeamDate(pending.expires_at)) }}</div>
+              <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.team.invite.expires", formatTeamDate(pending.expires_at)) }}</div>
             </div>
             <v-btn variant="text" size="small" color="error" :loading="rowBusy === pending.id" @click="act(pending.id, () => tm.revoke(pending.id))">
               {{ t("$vuetify.team.invite.revoke") }}
@@ -271,7 +271,7 @@ async function joinWithCode() {
                 class="team-field lz-sensitive-field"
                 @keydown.enter="sendInvite"
               />
-              <span v-else class="text-body-2 text-medium-emphasis team-field">{{ t("$vuetify.team.invite.codeHint") }}</span>
+              <span v-else class="text-body-medium text-medium-emphasis team-field">{{ t("$vuetify.team.invite.codeHint") }}</span>
               <v-btn
                 variant="tonal"
                 color="primary"
@@ -295,14 +295,14 @@ async function joinWithCode() {
         <section v-if="invites.length" class="lz-panel">
           <div class="lz-panel__head">
             <v-icon icon="mdi-email-open-outline" size="20" color="primary" />
-            <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.team.invitations") }}</span>
+            <span class="text-body-large font-weight-medium">{{ t("$vuetify.team.invitations") }}</span>
           </div>
           <TeamInviteNotes />
           <div v-for="invite in invites" :key="invite.id" class="team-row">
             <v-avatar size="32" color="primary" variant="tonal" icon="mdi-account-group-outline" />
             <div class="min-w-0 flex-grow-1">
-              <div class="text-body-1">{{ t("$vuetify.team.invite.text", invite.owner_name, invite.plan_name, localDigits(invite.seats)) }}</div>
-              <div class="text-caption text-medium-emphasis">{{ t("$vuetify.team.invite.expires", formatTeamDate(invite.expires_at)) }}</div>
+              <div class="text-body-large">{{ t("$vuetify.team.invite.text", invite.owner_name, invite.plan_name, localDigits(invite.seats)) }}</div>
+              <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.team.invite.expires", formatTeamDate(invite.expires_at)) }}</div>
             </div>
             <v-btn variant="text" size="small" :loading="rowBusy === `d-${invite.id}`" @click="act(`d-${invite.id}`, () => tm.decline(invite.id))">
               {{ t("$vuetify.team.invite.decline") }}
@@ -323,15 +323,15 @@ async function joinWithCode() {
         <!-- Not in a team -->
         <section v-if="!team && !invites.length" class="lz-panel align-center text-center py-8">
           <v-avatar color="primary" variant="tonal" icon="mdi-account-group-outline" size="56" />
-          <div class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.team.none") }}</div>
-          <div class="text-body-2 text-medium-emphasis">{{ t("$vuetify.team.noneHint") }}</div>
+          <div class="text-body-large font-weight-medium">{{ t("$vuetify.team.none") }}</div>
+          <div class="text-body-medium text-medium-emphasis">{{ t("$vuetify.team.noneHint") }}</div>
         </section>
 
         <!-- Join with a code -->
         <section class="lz-panel">
           <div class="lz-panel__head">
             <v-icon icon="mdi-ticket-confirmation-outline" size="20" color="primary" />
-            <span class="text-subtitle-1 font-weight-medium">{{ t("$vuetify.team.join.heading") }}</span>
+            <span class="text-body-large font-weight-medium">{{ t("$vuetify.team.join.heading") }}</span>
           </div>
           <div class="d-flex flex-wrap align-start ga-2">
             <v-text-field
@@ -383,10 +383,10 @@ async function joinWithCode() {
       <v-card rounded="xl" class="pa-2">
         <v-card-title>{{ t("$vuetify.team.code.title") }}</v-card-title>
         <v-card-text class="d-flex flex-column ga-3">
-          <div class="text-h5 font-weight-bold text-center team-code">
+          <div class="text-headline-small font-weight-bold text-center team-code">
             <SensitiveText :text="newCode" />
           </div>
-          <div class="text-caption text-medium-emphasis">{{ t("$vuetify.team.code.note") }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.team.code.note") }}</div>
         </v-card-text>
         <v-card-actions class="px-4 pb-3">
           <v-btn variant="tonal" :prepend-icon="copied ? 'mdi-check' : 'mdi-content-copy'" @click="copy(newCode)">

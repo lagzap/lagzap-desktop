@@ -66,7 +66,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
     <Container>
       <template #header>
         <v-btn icon="mdi-arrow-left" variant="text" size="small" class="flip-rtl" :to="{ name: 'monitoring' }" />
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           <span class="text-medium-emphasis">{{ t("$vuetify.navigation.monitoring") }}</span>
           <span class="text-medium-emphasis mx-1">/</span>
           {{ details?.city ?? "" }}
@@ -89,7 +89,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
               <CountryFlag :country="details.country" size="big" class="loc-flag" />
               <div class="min-w-0 flex-grow-1">
                 <div class="d-flex align-center flex-wrap ga-2">
-                  <span class="text-h6 font-weight-medium text-truncate">{{ details.city }}</span>
+                  <span class="text-title-large font-weight-medium text-truncate">{{ details.city }}</span>
                   <v-chip :color="STATUS_COLOR[details.status] ?? 'grey'" size="x-small" variant="tonal">
                     {{ t(`$vuetify.networkLatency.servers.status.${details.status || "not_measured"}`) }}
                   </v-chip>
@@ -97,7 +97,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                     {{ t("$vuetify.networkLatency.monitor.inUse") }}
                   </v-chip>
                 </div>
-                <div class="text-caption text-medium-emphasis text-truncate">{{ details.region }}</div>
+                <div class="text-body-small text-medium-emphasis text-truncate">{{ details.region }}</div>
               </div>
               <RangeTabs
                 :model-value="range"
@@ -161,12 +161,12 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
             <div v-else class="loc-empty">
               <template v-if="watching || inUse">
                 <v-progress-circular indeterminate size="28" width="3" color="primary" class="mb-3" />
-                <div class="text-body-2">{{ t("$vuetify.networkLatency.location.measuring") }}</div>
+                <div class="text-body-medium">{{ t("$vuetify.networkLatency.location.measuring") }}</div>
               </template>
               <template v-else>
                 <v-icon icon="mdi-chart-line-variant" size="36" class="mb-2 text-medium-emphasis" />
-                <div class="text-body-2 mb-1">{{ t("$vuetify.networkLatency.location.notInUse") }}</div>
-                <div class="text-caption text-medium-emphasis mb-4">
+                <div class="text-body-medium mb-1">{{ t("$vuetify.networkLatency.location.notInUse") }}</div>
+                <div class="text-body-small text-medium-emphasis mb-4">
                   {{ t("$vuetify.networkLatency.location.watchHint") }}
                 </div>
                 <v-btn color="primary" variant="flat" prepend-icon="mdi-eye-outline" @click="setWatching(true)">
@@ -190,7 +190,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
               fixed-view="traffic"
             />
             <div v-else class="loc-empty loc-empty--small">
-              <div class="text-caption text-medium-emphasis">
+              <div class="text-body-small text-medium-emphasis">
                 {{ t("$vuetify.networkLatency.location.noTraffic") }}
               </div>
             </div>
@@ -200,7 +200,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
             <!-- Ways to reach -->
             <div class="loc-card">
               <div class="loc-title">{{ t("$vuetify.networkLatency.servers.routes") }}</div>
-              <div class="text-caption text-medium-emphasis mb-2">
+              <div class="text-body-small text-medium-emphasis mb-2">
                 {{ t("$vuetify.networkLatency.servers.routesHint") }}
               </div>
               <div v-if="details.routes?.length" class="loc-rows">
@@ -211,8 +211,8 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                     class="text-medium-emphasis flex-shrink-0"
                   />
                   <div class="d-flex flex-column min-w-0 flex-grow-1">
-                    <span class="text-body-2 text-truncate">{{ routeLabel(r) }}</span>
-                    <span class="text-caption text-medium-emphasis text-truncate">
+                    <span class="text-body-medium text-truncate">{{ routeLabel(r) }}</span>
+                    <span class="text-body-small text-medium-emphasis text-truncate">
                       <template v-if="r.available">{{ t("$vuetify.networkLatency.servers.worksOver", transports(r)) }}</template>
                       <template v-else>{{ t("$vuetify.networkLatency.servers.routeBlocked") }}</template>
                     </span>
@@ -222,13 +222,13 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                   </v-chip>
                   <span
                     v-if="r.available"
-                    class="text-body-2 font-weight-medium loc-row__value"
+                    class="text-body-medium font-weight-medium loc-row__value"
                     :class="`text-${pingColor(r.ping, r.quality)}`"
                   >{{ formatMs(r.ping) }}</span>
                   <v-icon v-else icon="mdi-close-circle-outline" color="error" size="18" class="flex-shrink-0" />
                 </div>
               </div>
-              <div v-else class="text-caption text-medium-emphasis">
+              <div v-else class="text-body-small text-medium-emphasis">
                 {{ t("$vuetify.networkLatency.servers.noRoutes") }}
               </div>
             </div>
@@ -240,7 +240,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                 <div class="loc-rows">
                   <div v-for="conn in details.connections" :key="conn.name" class="loc-row">
                     <v-icon icon="mdi-lan-connect" size="18" class="text-medium-emphasis flex-shrink-0" />
-                    <span class="text-body-2 text-truncate flex-grow-1">{{ conn.name }}</span>
+                    <span class="text-body-medium text-truncate flex-grow-1">{{ conn.name }}</span>
                     <v-chip v-if="conn.fastest" size="x-small" color="success" variant="tonal" class="flex-shrink-0">
                       {{ t("$vuetify.networkLatency.servers.fastest") }}
                     </v-chip>
@@ -255,10 +255,10 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                     </v-chip>
                     <span
                       v-if="conn.ping"
-                      class="text-body-2 font-weight-medium loc-row__value"
+                      class="text-body-medium font-weight-medium loc-row__value"
                       :class="`text-${pingColor(conn.ping, conn.quality)}`"
                     >{{ formatMs(conn.ping) }}</span>
-                    <span v-else class="text-caption text-medium-emphasis loc-row__value">—</span>
+                    <span v-else class="text-body-small text-medium-emphasis loc-row__value">—</span>
                   </div>
                 </div>
               </div>
@@ -269,7 +269,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                 <div class="loc-rows">
                   <div v-for="srv in details.servers" :key="srv.name" class="loc-row">
                     <v-icon icon="mdi-server-network" size="18" class="text-medium-emphasis flex-shrink-0" />
-                    <span class="text-body-2 text-truncate flex-grow-1">{{ srv.name }}</span>
+                    <span class="text-body-medium text-truncate flex-grow-1">{{ srv.name }}</span>
                     <v-chip
                       size="x-small"
                       :color="STATUS_COLOR[srv.status] ?? 'grey'"
@@ -278,7 +278,7 @@ function transports(r: { udp: boolean; tcp: boolean }): string {
                     >
                       {{ t(`$vuetify.networkLatency.servers.status.${srv.status || "not_measured"}`) }}
                     </v-chip>
-                    <span class="text-body-2 text-medium-emphasis loc-row__value">{{ formatMs(srv.ping) }}</span>
+                    <span class="text-body-medium text-medium-emphasis loc-row__value">{{ formatMs(srv.ping) }}</span>
                   </div>
                 </div>
               </div>

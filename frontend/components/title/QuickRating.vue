@@ -71,7 +71,7 @@ async function rate(value: number | string) {
   <v-fade-transition>
     <v-card v-if="request" class="quick-rating pa-3" rounded="xl" flat color="transparent">
       <div class="d-flex align-start ga-2">
-        <span class="text-body-2 flex-grow-1">
+        <span class="text-body-medium flex-grow-1">
           {{ thanked ? t("$vuetify.sessionRating.liveThanks") : title }}
         </span>
         <v-btn

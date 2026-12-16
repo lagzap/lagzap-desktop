@@ -521,7 +521,7 @@ onUnmounted(() => {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">Relays</v-app-bar-title>
+        <v-app-bar-title class="text-body-large">Relays</v-app-bar-title>
       </template>
 
       <v-toolbar class="bg-transparent px-3">
@@ -593,7 +593,7 @@ onUnmounted(() => {
         {{ error }}
       </v-alert>
 
-      <v-row class="ma-0" dense>
+      <v-row class="ma-0" density="compact">
         <v-col cols="12" md="3" class="pa-2">
           <v-card variant="outlined" class="bg-transparent">
             <v-list density="compact" nav>
@@ -605,7 +605,7 @@ onUnmounted(() => {
                 rounded="lg"
                 @click="selectedId = board.nodeId"
               >
-                <v-list-item-title class="text-body-2 d-flex align-center ga-2">
+                <v-list-item-title class="text-body-medium d-flex align-center ga-2">
                   <CountryFlag
                     v-if="board.country"
                     :country="board.country"
@@ -613,7 +613,7 @@ onUnmounted(() => {
                   />
                   <span>{{ board.name }}</span>
                 </v-list-item-title>
-                <v-list-item-subtitle class="text-caption">
+                <v-list-item-subtitle class="text-body-small">
                   {{ formatMs(board.bestMs) }}
                     {{ board.routeCount }} routes
                   <span v-if="board.city">   {{ board.city }}</span>
@@ -654,7 +654,7 @@ onUnmounted(() => {
                   tcp {{ selected.tcpCount }}
                 </v-chip>
               </v-card-title>
-              <v-card-subtitle class="pb-2 text-caption">
+              <v-card-subtitle class="pb-2 text-body-small">
                 <template v-if="liveSessionRoutesForNode(selected.nodeId).length">
                   Live session routes from connections (same as profile)   
                   {{ liveSessionRoutesForNode(selected.nodeId).length }} paths
@@ -676,10 +676,10 @@ onUnmounted(() => {
               variant="outlined"
               class="bg-transparent mb-2"
             >
-              <v-card-title class="text-body-2 py-2 d-flex align-center">
+              <v-card-title class="text-body-medium py-2 d-flex align-center">
                 <span>{{ section.title }}</span>
                 <v-spacer />
-                <span class="text-caption text-medium-emphasis">
+                <span class="text-body-small text-medium-emphasis">
                   {{ section.rows.length }} routes
                 </span>
               </v-card-title>
@@ -716,7 +716,7 @@ onUnmounted(() => {
                     <td>
                       <template v-if="row.liveMs != null">
                         {{ formatMs(row.liveMs) }}
-                        <span class="text-caption text-medium-emphasis d-block">
+                        <span class="text-body-small text-medium-emphasis d-block">
                           {{ formatAge(row.liveAgeMs) }}
                         </span>
                       </template>
@@ -735,12 +735,12 @@ onUnmounted(() => {
                     </td>
                     <td>{{ row.jitter ? row.jitter.toFixed(0) : "—" }}</td>
                     <td>{{ row.score || "—" }}</td>
-                    <td class="font-mono text-caption" v-tooltip="row.hops">
+                    <td class="font-mono text-body-small" v-tooltip="row.hops">
                       {{ shortPath(row.path) }}
                     </td>
                   </tr>
                   <tr v-if="!section.rows.length">
-                    <td colspan="10" class="text-medium-emphasis text-caption">
+                    <td colspan="10" class="text-medium-emphasis text-body-small">
                       No routes in this view
                     </td>
                   </tr>

@@ -177,7 +177,7 @@ const canSubmit = computed(() =>
           v-if="pending"
           class="mt-4"
         >
-          <div class="text-body-2 mb-2">
+          <div class="text-body-medium mb-2">
             {{ t('$vuetify.profile.codeSentTo', pending.entry) }}
           </div>
           <v-locale-provider :rtl="false">

@@ -144,7 +144,7 @@ async function dockBack() {
     <div
       class="latency-overlay__chrome"
       style="--wails-draggable: drag">
-      <div class="latency-overlay__title text-caption text-medium-emphasis">
+      <div class="latency-overlay__title text-body-small text-medium-emphasis">
         {{ t("$vuetify.networkLatency.latency") }}
       </div>
       <div
@@ -212,7 +212,7 @@ async function dockBack() {
         :thumb-size="12"
         :track-size="3"
         :aria-label="t('$vuetify.networkLatency.overlayOpacity')" />
-      <span class="latency-overlay__percent text-caption text-medium-emphasis">
+      <span class="latency-overlay__percent text-body-small text-medium-emphasis">
         {{ Math.round(opacity * 100) }}%
       </span>
     </div>

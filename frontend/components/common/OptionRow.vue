@@ -9,14 +9,14 @@ defineProps<{ label: string; hint?: string }>();
     <div class="option-row__main">
       <div class="option-row__text">
         <div class="d-flex align-center ga-2">
-          <span class="text-body-2 font-weight-medium">
+          <span class="text-body-medium font-weight-medium">
             {{ label }}
           </span>
           <slot name="label-append" />
         </div>
         <div
           v-if="hint"
-          class="text-caption text-medium-emphasis">
+          class="text-body-small text-medium-emphasis">
           {{ hint }}
         </div>
       </div>

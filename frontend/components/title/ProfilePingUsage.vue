@@ -88,7 +88,7 @@ const hasData = computed(() => !!latency.value?.series?.length || !!traffic.valu
       </LiveChart>
       <QuickRating v-if="!popup && hasData" :profile-id="profileId" :game="isGamePacket" />
     </div>
-    <div v-else-if="popup" class="text-center text-medium-emphasis py-8 text-body-2">
+    <div v-else-if="popup" class="text-center text-medium-emphasis py-8 text-body-medium">
       {{ t("$vuetify.title.profile.noTrafficYet") }}
     </div>
   </Transition>

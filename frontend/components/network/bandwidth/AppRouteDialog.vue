@@ -143,7 +143,7 @@ function remove() {
           @browse-exe="browseExe"
           @browse-folder="browseFolder" />
 
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ bc("internetHint") }}
         </div>
       </v-card-text>

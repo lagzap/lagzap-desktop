@@ -39,16 +39,16 @@ async function copyId() {
 
 <template>
   <section class="lz-panel account-header">
-    <v-avatar size="64" variant="tonal" class="account-header__avatar">
-      <span v-if="initials" class="text-h6 font-weight-bold">{{ initials }}</span>
+    <v-avatar size="64" variant="tonal" rounded="xl" class="account-header__avatar">
+      <span v-if="initials" class="text-title-large font-weight-bold">{{ initials }}</span>
       <v-icon v-else icon="mdi-account" size="32" />
     </v-avatar>
 
     <div class="min-w-0 flex-grow-1 account-header__text">
       <div class="d-flex align-center ga-1 min-w-0">
-        <span class="text-h6 font-weight-medium text-truncate">{{ displayName || t("$vuetify.status.player1") }}</span>
+        <span class="text-title-large font-weight-medium text-truncate">{{ displayName || t("$vuetify.status.player1") }}</span>
       </div>
-      <div class="d-flex flex-wrap align-center text-body-2 text-medium-emphasis">
+      <div class="d-flex flex-wrap align-center text-body-medium text-medium-emphasis">
         <NuxtLink v-if="planName" :to="{ name: 'plans' }" class="account-header__plan">{{ planName }}</NuxtLink>
         <span v-if="teamLabel" class="account-header__part">{{ teamLabel }}</span>
         <span v-if="status !== 'loading'" class="account-header__part">{{ t(`$vuetify.profile.status.${status}`) }}</span>

@@ -106,7 +106,7 @@ onMounted(() => {
       </template>
 
       <v-toolbar-title
-        class="text-h6"
+        class="text-title-large"
         :text="t('$vuetify.auth.register.title')"
       />
     </v-toolbar>
@@ -128,7 +128,7 @@ onMounted(() => {
         />
       </v-locale-provider>
 
-      <div class="text-caption">
+      <div class="text-body-small">
         {{ t("$vuetify.auth.register.codeNotReceived") }}
         <v-btn variant="tonal" color="accent" size="small" @click="requestOTP">
           {{ t("$vuetify.auth.register.resendCode") }}

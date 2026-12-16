@@ -6,6 +6,8 @@ import { useLocale } from "vuetify";
 // internets listed inside (InternetRow, the default slot). Flat: no box, a
 // row among a panel's other options.
 const props = defineProps<{
+  /** Open groups among its rows (a row group's value). */
+  opened?: string[];
   on: boolean;
   title: string;
   icon: string;
@@ -29,11 +31,20 @@ const props = defineProps<{
   /** Shows a cog to the Multi Internet page (the internets' own settings). */
   settingsLink?: boolean;
   flat?: boolean;
+  /** A switch at the head's end in place of the checkbox. */
+  switch?: boolean;
 }>();
-const emit = defineEmits<{ toggle: []; refresh: [] }>();
+const emit = defineEmits<{ toggle: []; refresh: []; "update:opened": [list: string[]] }>();
 const { t } = useLocale();
 
 const clickable = computed(() => !props.disabled && !props.locked && !props.noToggle);
+/** With a switch, only the switch toggles: the head is not a button. */
+const headClickable = computed(() => clickable.value && !props.switch);
+function onHeadKey(event: KeyboardEvent) {
+  if (!headClickable.value) return;
+  event.preventDefault();
+  toggle();
+}
 const isChecked = computed(() => props.checked ?? props.on);
 function toggle() {
   if (clickable.value) emit("toggle");
@@ -49,18 +60,18 @@ function toggle() {
     ]"
   >
     <div
-      v-ripple="clickable"
+      v-ripple="headClickable"
       class="internet-card__head"
-      :class="{ 'internet-card__head--click': clickable, 'internet-card__head--plain': noToggle }"
-      :role="clickable ? 'switch' : undefined"
-      :aria-checked="clickable ? (indeterminate ? 'mixed' : isChecked) : undefined"
-      :tabindex="clickable ? 0 : undefined"
-      @click="toggle"
-      @keydown.enter.prevent="toggle"
-      @keydown.space.prevent="toggle"
+      :class="{ 'internet-card__head--click': headClickable, 'internet-card__head--plain': noToggle }"
+      :role="headClickable ? 'switch' : undefined"
+      :aria-checked="headClickable ? (indeterminate ? 'mixed' : isChecked) : undefined"
+      :tabindex="headClickable ? 0 : undefined"
+      @click="headClickable && toggle()"
+      @keydown.enter="onHeadKey"
+      @keydown.space="onHeadKey"
     >
       <v-checkbox-btn
-        v-if="!noToggle"
+        v-if="!noToggle && !props.switch"
         class="state-only flex-0-0"
         density="compact"
         :color="isChecked ? 'on-surface' : undefined"
@@ -75,37 +86,15 @@ function toggle() {
         {{ icon }}
       </v-icon>
       <div class="internet-card__text">
-        <div class="text-body-2 d-flex align-center ga-2">
+        <div class="text-body-medium d-flex align-center ga-2">
           {{ title }}
           <slot name="title-append" />
         </div>
-        <div class="text-caption d-flex align-center">
+        <div class="text-body-small d-flex align-center">
           <slot name="state" />
         </div>
       </div>
       <slot name="action" />
-      <v-tooltip
-        v-if="settingsLink"
-        :text="t('$vuetify.title.profile.multiInternetSettingsLink')"
-        location="top"
-        open-delay="200">
-        <template #activator="{ props: tip }">
-          <v-btn color="on-surface"
-            v-bind="tip"
-            icon
-            size="x-small"
-            variant="text"
-            density="comfortable"
-            to="/monitoring"
-            :aria-label="t('$vuetify.title.profile.multiInternetSettingsLink')"
-            @click.stop
-          >
-            <v-icon size="15">
-              mdi-cog-outline
-            </v-icon>
-          </v-btn>
-        </template>
-      </v-tooltip>
       <v-tooltip
         v-if="refresh"
         :text="t('$vuetify.title.profile.server.directRefresh')"
@@ -128,12 +117,49 @@ function toggle() {
           </v-btn>
         </template>
       </v-tooltip>
+      <v-tooltip
+        v-if="settingsLink"
+        :text="t('$vuetify.title.profile.multiInternetSettingsLink')"
+        location="top"
+        open-delay="200">
+        <template #activator="{ props: tip }">
+          <v-btn color="on-surface"
+            v-bind="tip"
+            icon
+            size="x-small"
+            variant="text"
+            density="comfortable"
+            to="/monitoring"
+            :aria-label="t('$vuetify.title.profile.multiInternetSettingsLink')"
+            @click.stop
+          >
+            <v-icon size="15">
+              mdi-cog-outline
+            </v-icon>
+          </v-btn>
+        </template>
+      </v-tooltip>
+      <v-switch
+        v-if="props.switch && !noToggle"
+        class="flex-0-0 ms-2"
+        density="compact"
+        hide-details
+        :aria-label="title"
+        :model-value="isChecked"
+        :indeterminate="indeterminate"
+        :disabled="locked || disabled"
+        @update:model-value="toggle"
+      />
     </div>
-    <div
+    <v-list
       v-if="$slots.default"
+      segmented
+      bg-color="transparent"
+      :opened="opened ?? []"
+      @update:opened="emit('update:opened', $event as string[])"
       class="internet-card__rows">
       <slot />
-    </div>
+    </v-list>
   </div>
 </template>
 
@@ -163,7 +189,7 @@ function toggle() {
   padding-inline: 0;
 }
 .internet-card--flat .internet-card__rows {
-  padding: 2px 0 0;
+  margin: 2px 0 0;
   margin-inline-start: 28px;
 }
 .internet-card--disabled {
@@ -173,9 +199,9 @@ function toggle() {
    state below it wraps. */
 .internet-card__head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  padding: 8px 10px 8px 6px;
+  padding: 10px 20px 10px 6px;
   border-radius: 23px;
   position: relative;
   overflow: hidden;
@@ -191,19 +217,16 @@ function toggle() {
   box-shadow: inset 0 0 0 2px rgba(var(--v-theme-on-surface), 0.3);
 }
 .internet-card__icon {
-  margin-top: 6px;
+  margin-top: 0;
 }
 .internet-card__text {
   flex: 1;
   min-width: 0;
   line-height: 1.3;
-  padding-top: 5px;
 }
 .internet-card__rows {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 0 10px 10px;
+  margin: 0 10px 10px;
+  padding: 0;
 }
 /* Shows the state only: the head takes the click. */
 .state-only {

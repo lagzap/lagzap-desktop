@@ -18,6 +18,8 @@ const props = defineProps<{
   last?: boolean;
   /** In a status pill after "On": no label, no separator, a "·" before. */
   bare?: boolean;
+  /** Coloured by its ping: only while the profile has connections. */
+  colored?: boolean;
 }>();
 const emit = defineEmits<{ fixLag: []; showLatency: [] }>();
 const { t } = useLocale();
@@ -27,7 +29,7 @@ const { selectedInterfaceKey } = useProfileViewInterface(props.profileId);
 const ping = computed(() => estimate.value?.ping ?? 0);
 /** The ping's colour, on the same ms steps as every ping in the app. */
 const colorClass = computed(() => {
-  if (!(ping.value > 0)) return "";
+  if (!props.colored || !(ping.value > 0)) return "";
   const name = getLatencyColorClass(ping.value);
   return name === "grey" ? "text-grey" : `text-${name}`;
 });
@@ -131,7 +133,6 @@ const views = computed(() => props.views ?? []);
 .est-ping__value {
   font: inherit;
   font-weight: 600;
-  color: inherit;
   background: none;
   border: none;
   padding: 0;
@@ -139,6 +140,12 @@ const views = computed(() => props.views ?? []);
   text-decoration: underline dashed;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* Plain text colour unless a ping colour class (text-*) is on it: the utility
+   classes sit in a layer, so a colour set here would beat them. */
+.est-ping__value:not([class*="text-"]) {
+  color: inherit;
 }
 
 .est-ping--bare .est-ping__value {

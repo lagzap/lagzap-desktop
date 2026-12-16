@@ -159,7 +159,7 @@ function open(title: Title, event?: Event) {
   <!-- The same cards as Apps & Games: icon, name, and the dot that turns
        into the switch on hover (TitleActiveToggle). Off: half grey. -->
   <template v-for="section in views" :key="section.key">
-    <div class="ctc__head d-flex align-center text-subtitle-2 text-medium-emphasis">
+    <div class="ctc__head d-flex align-center text-title-small text-medium-emphasis">
       <span class="flex-grow-1">{{ section.label }}</span>
       <v-menu v-if="canSort(section)" location="bottom end">
         <template #activator="{ props: menuProps }">
@@ -186,7 +186,7 @@ function open(title: Title, event?: Event) {
         </v-list>
       </v-menu>
     </div>
-    <v-row dense class="ctc">
+    <v-row density="compact" class="ctc">
       <TransitionGroup :name="growing ? 'ctc-grow' : ''">
       <v-col
         v-for="title in section.view.titles"
@@ -197,7 +197,7 @@ function open(title: Title, event?: Event) {
         xl="3"
       >
         <v-card
-          class="py-1 ctc__card"
+          class="py-1 ctc__card tat-host"
           :class="{
             'ctc__card--open': isOpen(title.id),
             'ctc__card--off': !store.isTitleActive(title.id),
@@ -239,7 +239,7 @@ function open(title: Title, event?: Event) {
               <TitleAvatar :size="28" :image="title.icon_url" />
             </v-avatar>
           </v-avatar-group>
-          <span class="text-body-1">{{ t("$vuetify.connections.showMore", localDigits(section.view.hidden.length)) }}</span>
+          <span class="text-body-large">{{ t("$vuetify.connections.showMore", localDigits(section.view.hidden.length)) }}</span>
         </button>
       </v-col>
       <!-- Active: + picks one more app or game to turn on. Opened, it comes
@@ -247,14 +247,14 @@ function open(title: Title, event?: Event) {
       <v-col v-if="section.key === 'active'" cols="12" sm="6" lg="4" xl="3">
         <button type="button" class="ctc__add" @click="startPicking('active')">
           <span class="ctc__add-icon"><v-icon icon="mdi-plus" size="20" /></span>
-          <span class="text-body-1">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
+          <span class="text-body-large">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
         </button>
       </v-col>
       <!-- Opened: back to four. -->
       <v-col v-if="section.view.open" cols="12" sm="6" lg="4" xl="3">
         <button type="button" class="ctc__add" @click="setExpanded(section.key, false)">
           <span class="ctc__add-icon"><v-icon icon="mdi-chevron-up" size="20" /></span>
-          <span class="text-body-1">{{ t("$vuetify.connections.showLess") }}</span>
+          <span class="text-body-large">{{ t("$vuetify.connections.showLess") }}</span>
         </button>
       </v-col>
     </v-row>

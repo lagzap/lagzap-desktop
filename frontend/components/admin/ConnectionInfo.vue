@@ -91,16 +91,16 @@ async function copyJson() {
 
     <v-card width="380" rounded="xl" border class="connection-info">
       <div class="px-4 pt-3 pb-2">
-        <div class="text-subtitle-2 text-truncate">{{ c.process_name || c.process || "Connection" }}</div>
-        <div v-if="c.process" class="text-caption text-medium-emphasis text-truncate" v-tooltip="c.process">
+        <div class="text-title-small text-truncate">{{ c.process_name || c.process || "Connection" }}</div>
+        <div v-if="c.process" class="text-body-small text-medium-emphasis text-truncate" v-tooltip="c.process">
           {{ c.process }}
         </div>
       </div>
       <v-divider />
       <div class="px-4 py-2 connection-info__rows">
         <template v-for="[label, value] in rows" :key="label">
-          <span class="text-caption text-medium-emphasis">{{ label }}</span>
-          <span class="text-caption connection-info__value" :class="{ 'text-warning': label === 'Issue' }">{{ value }}</span>
+          <span class="text-body-small text-medium-emphasis">{{ label }}</span>
+          <span class="text-body-small connection-info__value" :class="{ 'text-warning': label === 'Issue' }">{{ value }}</span>
         </template>
       </div>
       <v-divider />

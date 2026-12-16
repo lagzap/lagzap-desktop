@@ -35,7 +35,7 @@ const cards = computed(() => [
 
 <template>
   <div>
-    <div class="text-caption text-medium-emphasis mb-2">
+    <div class="text-body-small text-medium-emphasis mb-2">
       {{ bc("applyTo") }}
     </div>
     <div
@@ -54,12 +54,12 @@ const cards = computed(() => [
         @keydown.space.prevent="pick(card.value)">
         <span class="apply-card__radio" />
         <div class="apply-card__text">
-          <div class="text-body-2 font-weight-medium">
+          <div class="text-body-medium font-weight-medium">
             {{ card.title }}
           </div>
           <div
             v-if="card.value !== 'pc'"
-            class="apply-card__path text-caption text-medium-emphasis text-truncate">
+            class="apply-card__path text-body-small text-medium-emphasis text-truncate">
             <span
               v-if="card.path"
               dir="ltr">{{ card.path }}</span>
@@ -89,7 +89,7 @@ const cards = computed(() => [
     </div>
     <div
       v-if="kind === 'folder'"
-      class="text-caption text-medium-emphasis mt-2">
+      class="text-body-small text-medium-emphasis mt-2">
       {{ bc("folderShared") }}
     </div>
   </div>

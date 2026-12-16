@@ -43,7 +43,7 @@ const sectionLabel = computed(() => {
           <div class="overview-titles__icon overview-titles__add">
             <v-icon icon="mdi-plus" size="22" />
           </div>
-          <span class="overview-titles__name text-caption text-truncate">
+          <span class="overview-titles__name text-body-small text-truncate">
             {{ t("$vuetify.overview.addTitle") }}
           </span>
         </button>
@@ -63,7 +63,7 @@ const sectionLabel = computed(() => {
               <TitleFavoriteButton :title-id="title.id" size="x-small" />
             </span>
           </div>
-          <span class="overview-titles__name text-caption text-truncate">
+          <span class="overview-titles__name text-body-small text-truncate">
             {{ store.titleName(title.name) }}
           </span>
         </NuxtLink>

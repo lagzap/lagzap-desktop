@@ -133,15 +133,15 @@ const columns = ["Leg", "Ping", "Loss", "First", "Lag", "Queue", "Bursts", "Stal
         <template #prepend>
           <v-icon :icon="icon" :color="color" size="22" />
         </template>
-        <v-card-title class="text-subtitle-1">{{ t("$vuetify.title.profile.link.title") }}</v-card-title>
+        <v-card-title class="text-body-large">{{ t("$vuetify.title.profile.link.title") }}</v-card-title>
         <template #append>
           <v-btn icon="mdi-close" variant="text" size="small" @click="open = false" />
         </template>
       </v-card-item>
       <v-card-text class="pt-0">
         <!-- In plain words: how it is going, and each internet. -->
-        <div class="text-body-1 mb-1">{{ headline }}</div>
-        <div class="text-caption text-medium-emphasis mb-3">
+        <div class="text-body-large mb-1">{{ headline }}</div>
+        <div class="text-body-small text-medium-emphasis mb-3">
           {{ t("$vuetify.title.profile.link.roundTrip", props.link.rtt, props.link.jitter) }}
         </div>
         <div v-for="a in adapters" :key="a.iface" class="link-adapter">
@@ -156,7 +156,7 @@ const columns = ["Leg", "Ping", "Loss", "First", "Lag", "Queue", "Bursts", "Stal
         </button>
         <v-expand-transition>
           <div v-if="details">
-            <div class="text-caption text-medium-emphasis mb-1">
+            <div class="text-body-small text-medium-emphasis mb-1">
               {{ t("$vuetify.title.profile.link.advanced", pct(props.link.resends)) }}
             </div>
             <v-table density="compact" class="link-table">

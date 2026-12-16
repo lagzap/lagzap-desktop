@@ -46,7 +46,21 @@ const { favoriteTitles, isFavorite, toggleFavorite, canPinMore } = useFavoriteTi
 // game clicked is added instead of opened, then the page is as before.
 const { picking: pickingFavorite, pickMode, startPicking, stopPicking } = useFavoritePick();
 // The page shows at once; its cards a frame later (placeholders meanwhile).
-const { ready: contentReady, seen: contentSeen } = useDeferredRenderState();
+// The page's enter fade is 210ms: its heavy content renders after it.
+const PAGE_ENTER_MS = 0;
+const { ready: renderReady } = useDeferredRenderState(PAGE_ENTER_MS);
+// The cards show once what is on this PC is known: it decides their order, so
+// they never reshuffle after they have come in.
+const detectedLoaded = ref(false);
+const contentReady = computed(() => renderReady.value && detectedLoaded.value);
+// The cards render while the skeleton still shows; it leaves only after they
+// are on screen, so the page is never empty in between.
+const skeletonOn = ref(true);
+watch(contentReady, async (ready) => {
+  if (!ready) return;
+  await nextTick();
+  requestAnimationFrame(() => requestAnimationFrame(() => (skeletonOn.value = false)));
+});
 /** A section's place on the page across both columns: categories come in one after the other. */
 const sectionRank = (key: string) => columns.value.flatMap((column) => column.sections.map((section) => section.key)).indexOf(key);
 /** The Favorites section's + card: pick mode, then down to the other apps
@@ -209,6 +223,8 @@ onMounted(async () => {
     detectedIds.value = ((await DetectedTitles()) ?? []).map((item) => item.title_id);
   } catch {
     detectedIds.value = [];
+  } finally {
+    detectedLoaded.value = true;
   }
 });
 /** Letter -> the first card with it (by name), outside Favorites. */
@@ -349,7 +365,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   <div ref="pageRoot">
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           {{ t("$vuetify.navigation.titles") }}
         </v-app-bar-title>
         <v-chip
@@ -390,24 +406,40 @@ const onToggle = (title: (typeof titles.value)[number]) => {
         </v-alert>
         </div>
         <!-- Search this page (results best first, in the chosen category). -->
-        <v-text-field
-          v-model="pageQuery"
-          :placeholder="t('$vuetify.overview.getStarted.search')"
-          prepend-inner-icon="mdi-magnify"
-          variant="outlined"
-          density="compact"
-          rounded="pill"
-          hide-details
-          clearable
-          class="titles-search mb-2"
-          @keyup.escape="pageQuery = ''"
-        />
+        <div class="d-flex align-center ga-3 mb-2 titles-top" style="min-height: 48px">
+          <v-text-field
+            v-model="pageQuery"
+            :placeholder="t('$vuetify.overview.getStarted.search')"
+            prepend-inner-icon="mdi-magnify"
+            variant="outlined"
+            density="compact"
+            rounded="pill"
+            hide-details
+            clearable
+            class="titles-search"
+            @keyup.escape="pageQuery = ''"
+          />
+          <!-- Scales in with the page, and out while its dialog is open. -->
+          <v-scale-transition appear>
+          <v-btn
+            v-if="!requestOpen"
+            color="info"
+            size="large"
+            rounded="pill"
+            prepend-icon="mdi-plus"
+            class="ms-auto"
+            :disabled="!store.appReady"
+            :text="t('$vuetify.tickets.requestTitle')"
+            @click="requestOpen = true"
+          />
+          </v-scale-transition>
+        </div>
         <v-chip-group
           v-if="showCategoryFilter"
           :model-value="selectedCategory"
           mandatory
           selected-class="text-primary"
-          class="mb-2"
+          class="mb-2 titles-top"
           :aria-label="t('$vuetify.titleCategories.filter')"
           @update:model-value="selectCategory"
         >
@@ -444,18 +476,26 @@ const onToggle = (title: (typeof titles.value)[number]) => {
         </v-chip-group>
         <!-- Until the cards render (a frame after the page shows): their
              placeholders. -->
-        <v-row v-if="!contentReady && !contentSeen" dense>
-          <v-col v-for="n in 12" :key="n" cols="12" sm="6" md="6" lg="4" xl="3">
-            <v-skeleton-loader type="list-item-avatar" class="titles-skeleton mb-1" />
-          </v-col>
-        </v-row>
+        <div class="lz-skeleton-stage">
+            <div v-if="skeletonOn" class="lz-skeleton-over">
+              <!-- The first group's name is known before the cards: it shows now. -->
+              <div v-if="sections[0]?.title" class="titles-section titles-section--first text-title-small text-medium-emphasis">
+                {{ sections[0].title }}
+              </div>
+              <v-row density="compact">
+                <v-col v-for="n in 12" :key="n" cols="12" sm="6" md="6" lg="4" xl="3">
+                  <v-skeleton-loader type="list-item-avatar" class="titles-skeleton mb-1" />
+                </v-col>
+              </v-row>
+            </div>
+        </div>
         <div
           v-if="contentReady && searching && !sections[0]?.items.length"
-          class="text-body-2 text-medium-emphasis text-center py-8"
+          class="text-body-medium text-medium-emphasis text-center py-8"
         >
           {{ t("$vuetify.titleCategories.noMatch") }}
         </div>
-        <div ref="listEl" class="titles-layout" :class="{ 'titles-layout--two': twoColumns }">
+        <div ref="listEl" class="titles-layout" :class="{ 'titles-layout--two': twoColumns, 'lz-hold': skeletonOn }">
         <div
           v-for="column in contentReady ? columns : []"
           :key="column.key"
@@ -463,12 +503,12 @@ const onToggle = (title: (typeof titles.value)[number]) => {
           :class="`titles-layout__col--${column.key}`"
         >
         <template v-for="section in column.sections" :key="section.key">
-        <div v-if="section.title" class="titles-section text-subtitle-2 text-medium-emphasis" :data-section-head="section.key" :style="{ '--s': sectionRank(section.key) }">
+        <div v-if="section.title" class="titles-section text-title-small text-medium-emphasis" :class="{ 'titles-section--first': section.key === sections[0]?.key }" :data-section-head="section.key" :style="{ '--s': sectionRank(section.key) }">
           {{ section.title }}
         </div>
         <v-data-iterator :items="section.items" :items-per-page="-1">
           <template #default="{ items }">
-            <v-row dense>
+            <v-row density="compact">
               <v-col
                 v-for="(item, rank) in items"
                 :key="item.raw.id"
@@ -548,10 +588,13 @@ const onToggle = (title: (typeof titles.value)[number]) => {
                               <v-switch
                                 class="titles-card__switch"
                                 inset
+                                :color="titlePaused(item.raw.id) ? 'warning' : 'green'"
+                                thumb-color="white"
+                                true-icon="mdi-check"
+                                :false-icon="null"
                                 density="compact"
                                 hide-details
                                 readonly
-                                :color="titlePaused(item.raw.id) ? 'warning' : 'green'"
                                 :model-value="store.isTitleActive(item.raw.id)"
                                 :disabled="toggleDisabled(item.raw.id)"
                               >
@@ -579,7 +622,7 @@ const onToggle = (title: (typeof titles.value)[number]) => {
               >
                 <button type="button" class="titles-card titles-card--add mb-1" @click="addFavorite">
                   <span class="titles-card__add-icon"><v-icon icon="mdi-plus" size="20" /></span>
-                  <span class="text-body-1">{{ t("$vuetify.title.pinFavorite") }}</span>
+                  <span class="text-body-large">{{ t("$vuetify.title.pinFavorite") }}</span>
                 </button>
               </v-col>
             </v-row>
@@ -621,24 +664,6 @@ const onToggle = (title: (typeof titles.value)[number]) => {
             <template v-else>{{ railLetter }}</template>
           </div>
         </v-scale-transition>
-        <!-- Hidden while its dialog is open. -->
-        <v-fab
-          appear
-          :active="!requestOpen"
-          size="large"
-          color="info"
-          variant="elevated"
-          prepend-icon="mdi-plus"
-          :style="{
-            position: 'fixed',
-            bottom: '24px',
-            [locale.isRtl.value ? 'left' : 'right']: '24px',
-            zIndex: 10000,
-          }"
-          :disabled="!store.appReady"
-          :text="t('$vuetify.tickets.requestTitle')"
-          @click="requestOpen = true"
-        />
       </template>
     </Container>
 
@@ -653,8 +678,8 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   position: sticky;
   top: 0;
   z-index: 3;
-  padding-bottom: 12px;
   background: rgb(var(--v-theme-surface));
+  padding-bottom: 12px;
 }
 .titles-list--rail {
   padding-inline-end: 40px;
@@ -667,23 +692,23 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 /* The letter rail: the full height by the scroll bar, letters spread
    over it; the current letter (and its neighbours, a little) grows. */
 .titles-rail {
+  display: flex;
   position: fixed;
   top: 64px;
-  bottom: 96px;
   right: 18px;
-  z-index: 5;
-  display: flex;
+  bottom: 96px;
   flex-direction: column;
-  align-items: center;
   justify-content: space-between;
-  width: 26px;
-  padding: 10px 0;
+  align-items: center;
+  z-index: 5;
+  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+  cursor: pointer;
   border-radius: 999px;
   background: rgba(var(--v-theme-on-surface), 0.04);
-  user-select: none;
+  padding: 10px 0;
+  width: 26px;
   touch-action: none;
-  cursor: pointer;
-  transition: background-color 150ms cubic-bezier(0.2, 0, 0, 1);
+  user-select: none;
 }
 
 .titles-rail--rtl {
@@ -698,14 +723,14 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 .titles-rail__letter {
   display: grid;
   place-items: center;
-  width: 100%;
-  min-height: 14px;
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1;
-  color: rgba(var(--v-theme-on-surface), 0.45);
   transition:
     color 150ms cubic-bezier(0.2, 0, 0, 1), transform 200ms cubic-bezier(0.2, 0, 0, 1);
+  width: 100%;
+  min-height: 14px;
+  color: rgba(var(--v-theme-on-surface), 0.45);
+  font-weight: 600;
+  font-size: 0.66rem;
+  line-height: 1;
 }
 
 .titles-rail__letter:hover {
@@ -719,22 +744,22 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 
 /* The letter being jumped to, big in the middle while dragging. */
 .titles-rail__bubble {
+  display: grid;
   position: fixed;
   top: 50%;
   left: 50%;
-  z-index: 6;
-  display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  z-index: 6;
   margin: -36px 0 0 -36px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
   border-radius: 16px;
   background: rgba(var(--v-theme-surface-bright), 0.92);
-  color: rgb(var(--v-theme-on-surface));
-  font-size: 2rem;
-  font-weight: 700;
+  width: 72px;
+  height: 72px;
   pointer-events: none;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+  color: rgb(var(--v-theme-on-surface));
+  font-weight: 700;
+  font-size: 2rem;
 }
 
 .titles-section {
@@ -761,6 +786,11 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 
 .titles-section:first-child {
   margin-top: 4px;
+}
+
+/* The first group's name is also on the skeleton: it stays put, not re-animated. */
+.v-main.lz-entering .titles-section.titles-section--first.titles-section--first {
+  animation: none;
 }
 
 /* At most two cards wide (LIST_MAX_WIDTH), however wide the window. */
@@ -792,11 +822,12 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 
 /* The page's search: a pill the width of a phrase. */
 .titles-search {
-  max-width: 380px;
+  flex: 0 1 380px;
 }
 
 /* A card's placeholder: a card's size and corners. */
-.titles-skeleton {
+.titles-skeleton.titles-skeleton {
+  animation: none;
   border-radius: 24px;
   background: rgba(var(--v-theme-on-surface), 0.04);
 }
@@ -807,24 +838,24 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   display: flex;
   align-items: center;
   gap: 16px;
-  width: 100%;
-  height: 56px;
-  padding: 0 16px;
+  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
+  cursor: pointer;
   border: 1.5px dashed rgba(var(--v-theme-on-surface), 0.25);
   border-radius: 24px;
   background: transparent;
+  padding: 0 16px;
+  width: 100%;
+  height: 56px;
   color: rgba(var(--v-theme-on-surface), 0.7);
-  cursor: pointer;
-  transition: background 100ms cubic-bezier(0.2, 0, 0, 1), color 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 /* Where a card's 40px icon sits, so the words line up with the names. */
 .titles-card__add-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
   flex: none;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
 }
 
 .titles-card--add:hover {
@@ -835,8 +866,8 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 .titles-card__fav {
   display: inline-flex;
   opacity: 0;
-  pointer-events: none;
   transition: opacity 100ms cubic-bezier(0.2, 0, 0, 1);
+  pointer-events: none;
 }
 
 .titles-card:hover .titles-card__fav,
@@ -848,13 +879,13 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 /* The dot's box holds both, sized for the small switch so it stays inside
    the card; the dot keeps its place. */
 .titles-card__toggle {
+  display: inline-flex;
   position: relative;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
   width: 36px;
   height: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
 }
 
 .titles-card__toggle--disabled {
@@ -880,12 +911,12 @@ const onToggle = (title: (typeof titles.value)[number]) => {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: max-content;
   flex: none;
-  margin: 0;
-  opacity: 0;
-  pointer-events: none;
   transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+  margin: 0;
+  width: max-content;
+  pointer-events: none;
 }
 
 .titles-card__switch :deep(.v-selection-control) {
@@ -894,14 +925,14 @@ const onToggle = (title: (typeof titles.value)[number]) => {
 
 .titles-card:hover .titles-card__dot,
 .titles-card:focus-within .titles-card__dot {
-  opacity: 0;
   transform: scale(0);
+  opacity: 0;
 }
 
 .titles-card:hover .titles-card__switch,
 .titles-card:focus-within .titles-card__switch {
-  opacity: 1;
   transform: translate(-50%, -50%) scale(0.6);
+  opacity: 1;
 }
 </style>
 

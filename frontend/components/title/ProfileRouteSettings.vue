@@ -4,10 +4,10 @@ import { useStore } from "@/stores";
 import { useLocale } from "vuetify";
 import { FindAvailableInterfaces } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { Profile, ProfileState } from "~/bindings/github.com/lagzap/zap/data";
-import { hasGroup, type RouteGroup } from "~/utils/profileRoute";
+import { clearGroup, hasGroup, type RouteGroup } from "~/utils/profileRoute";
 import { ProfileFlag } from "~/constants/profile";
 import { debounce } from "es-toolkit";
-import { MAX_ROUTES, normalizeRouteCounts } from "~/composables/routeCountUtils";
+import { MAX_ROUTES, effectiveRouteConnections, normalizeRouteCounts } from "~/composables/routeCountUtils";
 import { useProfileRouteCounts } from "~/composables/useProfileRouteCounts";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import PlanLock from "~/components/plan/PlanLock.vue";
@@ -103,6 +103,8 @@ const {
   resolvedCounts,
   tcpRoutes,
   udpRoutes,
+  globalSmart,
+  globalSmartCount,
   tcpRoutesMin,
   tcpRoutesMax,
   udpRoutesMax,
@@ -146,14 +148,28 @@ function exitAdvancedRouteOptions() {
   showAdvancedRouteOptions.value = false;
 }
 
+/** Routes set on this profile (or the game, on its page): a reset gives them
+ * back to what it follows, the title's when it sets any, else Global. */
+const routesOwn = computed(() => hasGroup(own.value, "routes"));
+const routesFollowName = computed(() =>
+  props.titleScope && !props.editsTitle && hasGroup(titleState.value, "routes") ? titleName.value : "",
+);
+function resetRoutesToDefault() {
+  const st = own.value;
+  if (!st) return;
+  clearGroup(st, "routes");
+  syncAdvancedRouteVisibility();
+}
+
 function syncAdvancedRouteVisibility() {
   // Manual unless Smart was picked (a unified cap), as Go reads it: with no
   // counts of its own a profile uses the adapters' (1 TCP, 1 UDP by default).
-  showAdvancedRouteOptions.value = state.value?.route_connections == null;
+  showAdvancedRouteOptions.value =
+    effectiveRouteConnections(state.value, { on: globalSmart.value, count: globalSmartCount.value }) == null;
 }
 
 watch(
-  () => props.profile.id,
+  [() => props.profile.id, globalSmart, globalSmartCount],
   () => {
     syncAdvancedRouteVisibility();
   },
@@ -435,7 +451,7 @@ onMounted(async () => {
       <v-card-text>
         <!-- The title page's own options for this profile (Login connections). -->
         <slot name="top" />
-        <v-row dense class="mt-2">
+        <v-row density="compact" class="mt-2">
           <template
             v-if="
               (profile.flags & ProfileFlag.MULTIPATH) !== 0 &&
@@ -444,7 +460,19 @@ onMounted(async () => {
           >
             <v-col cols="12">
               <div class="d-flex align-center justify-space-between mb-1">
-                <span />
+                <v-btn
+                  v-if="routesOwn"
+                  color="on-surface"
+                  variant="text"
+                  size="small"
+                  density="comfortable"
+                  prepend-icon="mdi-restore"
+                  :disabled="!store.appReady"
+                  @click="resetRoutesToDefault"
+                >
+                  {{ t("$vuetify.title.profile.resetTo", routesFollowName || t("$vuetify.title.profile.followingGlobal")) }}
+                </v-btn>
+                <span v-else />
                 <div class="d-flex align-center">
                   <v-btn color="on-surface"
                     v-if="!showAdvancedRouteOptions"
@@ -485,7 +513,7 @@ onMounted(async () => {
               </div>
 
               <div v-if="planRoutesCapped" class="d-flex flex-wrap align-center ga-2 mb-2">
-                <span v-if="planRoutesCapped" class="text-caption text-medium-emphasis">
+                <span v-if="planRoutesCapped" class="text-body-small text-medium-emphasis">
                   {{ t("$vuetify.plan.routesLimit", routeMax) }}
                 </span>
                 <PlanLock v-if="planRoutesCapped" chip />
@@ -502,7 +530,7 @@ onMounted(async () => {
                   density="compact"
                   hide-details
                   @update:model-value="$event != null && $event !== totalRouteCap && (totalRouteCap = $event)" />
-                <div class="text-caption text-medium-emphasis mt-1">
+                <div class="text-body-small text-medium-emphasis mt-1">
                   {{ t("$vuetify.title.profile.routesHint") }}
                 </div>
               </template>

@@ -9,7 +9,6 @@ import GamerTagGate from "~/components/account/GamerTagGate.vue";
 import TeamInvitePopup from "~/components/team/TeamInvitePopup.vue";
 import ActiveTitleLimit from "~/components/title/ActiveTitleLimit.vue";
 import AccessOfferDialog from "~/components/plan/AccessOfferDialog.vue";
-import CloudStatusCard from "~/components/layout/CloudStatusCard.vue";
 import { localDigits } from "~/utils/localeFormat";
 
 const { mobile } = useDisplay();
@@ -237,7 +236,6 @@ function expandOptimize() {
     <TeamInvitePopup />
     <ActiveTitleLimit />
     <AccessOfferDialog />
-    <CloudStatusCard />
 
     <Teleport to="body">
       <Transition name="lz-pop">
@@ -283,10 +281,10 @@ function expandOptimize() {
             <LagzapLogo />
           </v-avatar>
           <div class="optimize-panel__title">
-            <div class="text-subtitle-2 font-weight-bold">
+            <div class="text-title-small font-weight-bold">
               {{ t("$vuetify.routeAnalysis.title") }}
             </div>
-            <div class="text-caption text-medium-emphasis">
+            <div class="text-body-small text-medium-emphasis">
               {{ phaseLabel }}
             </div>
           </div>
@@ -333,7 +331,7 @@ function expandOptimize() {
                 v-else
                 icon="mdi-circle-outline"
                 size="16" />
-              <span class="text-caption">
+              <span class="text-body-small">
                 {{ step.label }}
               </span>
             </div>

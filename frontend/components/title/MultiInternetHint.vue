@@ -93,12 +93,12 @@ function setUp() {
         </div>
         <div class="lb-hint__text">
           <div class="d-flex align-center flex-wrap ga-2">
-            <span class="text-body-2 font-weight-medium">{{ text("title") }}</span>
+            <span class="text-body-medium font-weight-medium">{{ text("title") }}</span>
             <v-chip size="x-small" variant="tonal" :color="inPlan ? 'primary' : 'amber'">
               {{ chip }}
             </v-chip>
           </div>
-          <div class="text-caption text-medium-emphasis">{{ text("body") }} {{ tail }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ text("body") }} {{ tail }}</div>
         </div>
         <div class="lb-hint__actions">
           <v-btn

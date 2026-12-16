@@ -37,10 +37,10 @@ function openCity(key: string) {
   <section>
     <div class="d-flex flex-wrap align-center ga-3 mb-1">
       <div v-if="!hideTitle">
-        <div class="text-subtitle-1 font-weight-medium">
+        <div class="text-body-large font-weight-medium">
           {{ t("$vuetify.networkLatency.servers.title") }}
         </div>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ t("$vuetify.networkLatency.servers.subtitle") }}
         </div>
       </div>
@@ -82,14 +82,14 @@ function openCity(key: string) {
           <v-avatar size="20" class="me-2"><ContinentIcon :tag="r.tag" /></v-avatar>
         </template>
         {{ r.name }}
-        <span v-if="r.ping" class="ms-2 text-caption" :class="`text-${pingColor(r.ping, r.quality)}`">
+        <span v-if="r.ping" class="ms-2 text-body-small" :class="`text-${pingColor(r.ping, r.quality)}`">
           {{ formatMs(r.ping) }}
         </span>
       </v-chip>
     </v-chip-group>
 
     <template v-for="r in shownRegions" :key="r.tag">
-      <div class="text-caption text-medium-emphasis text-uppercase region-title mt-3 mb-2">
+      <div class="text-body-small text-medium-emphasis text-uppercase region-title mt-3 mb-2">
         {{ r.name }}
       </div>
       <div class="city-grid">
@@ -104,7 +104,7 @@ function openCity(key: string) {
           <CountryFlag :country="city.country" size="normal" class="city-card__flag" />
           <div class="city-card__body">
             <div class="d-flex align-center ga-1">
-              <span class="text-body-1 font-weight-medium text-truncate">{{ city.city }}</span>
+              <span class="text-body-large font-weight-medium text-truncate">{{ city.city }}</span>
               <v-icon
                 v-if="city.in_use"
                 icon="mdi-transit-connection-variant"
@@ -113,23 +113,23 @@ function openCity(key: string) {
               />
               <PlanLock v-if="city.locked" :size="14" />
             </div>
-            <span class="text-caption" :class="`text-${STATUS_COLOR[city.status] ?? 'grey'}`">
+            <span class="text-body-small" :class="`text-${STATUS_COLOR[city.status] ?? 'grey'}`">
               {{ t(`$vuetify.networkLatency.servers.status.${city.status}`) }}
             </span>
           </div>
           <span
             v-if="city.ping"
-            class="city-card__ping text-body-1 font-weight-bold lz-num"
+            class="city-card__ping text-body-large font-weight-bold lz-num"
             :class="`text-${pingColor(city.ping, city.quality)}`"
           >
-            {{ localDigits(city.ping) }}<small class="text-caption ms-1">{{ msUnit() }}</small>
+            {{ localDigits(city.ping) }}<small class="text-body-small ms-1">{{ msUnit() }}</small>
           </span>
-          <span v-else class="city-card__ping text-caption text-medium-emphasis">—</span>
+          <span v-else class="city-card__ping text-body-small text-medium-emphasis">—</span>
         </button>
       </div>
     </template>
 
-    <div v-if="directory && !regions.length" class="text-body-2 text-medium-emphasis text-center py-8">
+    <div v-if="directory && !regions.length" class="text-body-medium text-medium-emphasis text-center py-8">
       {{ t("$vuetify.networkLatency.servers.empty") }}
     </div>
   </section>

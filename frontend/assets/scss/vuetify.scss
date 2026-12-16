@@ -67,6 +67,20 @@ button,
   --wails-draggable: none !important;
 }
 
+/* Floating widgets on a bottom edge publish their height (useBottomReserve);
+   snackbars on that edge stack above them. */
+.v-snackbar--bottom {
+  &.v-snackbar--center {
+    margin-bottom: calc(8px + var(--lz-reserve-center, 0px));
+  }
+  &.v-snackbar--start {
+    margin-bottom: calc(8px + var(--lz-reserve-start, 0px));
+  }
+  &.v-snackbar--end {
+    margin-bottom: calc(8px + var(--lz-reserve-end, 0px));
+  }
+}
+
 .v-overlay__scrim {
   --wails-draggable: drag;
 }
@@ -167,7 +181,7 @@ button,
 // Cards come in one by one on every page: Material's emphasized-decelerate
 // enter (a fade and a short rise), 50ms apart among siblings, the first eight
 // staggered. The page's own frame card and the popups are left out.
-$lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-outlined, .internet-card, .monitor-summary, .get-started, .overview-live__card, .v-expansion-panels, .ctc__add, .titles-card--add, .titles-col, .setting-section, .settings-nav, .settings-search, .titles-section, .bw-hero):not(.v-card--topborder):not(.titles-card)";
+$lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-outlined, .internet-card, .monitor-summary, .get-started, .overview-live__card, .v-expansion-panels, .ctc__add, .titles-card--add, .titles-col, .titles-top, .setting-section, .settings-nav, .settings-search, .titles-section, .bw-hero):not(.v-card--topborder):not(.titles-card)";
 
 @keyframes lz-card-in {
   from {
@@ -190,6 +204,13 @@ $lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-o
   }
 }
 
+// While a page's skeleton still shows, its cards are built but held at their
+// first frame; they start as the skeleton goes, in the same frame.
+.lz-hold,
+.lz-hold * {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #{$lz-enter-cards} {
     animation: none;
@@ -201,4 +222,40 @@ $lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-o
 #{$lz-enter-cards}.titles-col,
 #{$lz-enter-cards}.titles-section {
   animation-delay: calc(var(--s, 0) * 120ms + var(--i, 0) * 40ms);
+}
+
+// A title's switch, in the connections badge's way: a tonal track (the tone
+// over the surface) and a solid tone handle, in the Material variant. Paused
+// is the warning tone.
+.lz-switch-tone {
+  --lz-tone: var(--v-theme-success);
+
+  &.lz-switch-tone--warning {
+    --lz-tone: var(--v-theme-warning);
+  }
+
+  &.v-switch--inset-material .v-selection-control--dirty .v-switch__track {
+    border-color: transparent;
+    background-color: color-mix(in srgb, rgb(var(--lz-tone)) 28%, rgb(var(--v-theme-surface)));
+  }
+
+  &.v-switch--inset-material .v-selection-control--dirty .v-switch__thumb {
+    background-color: rgb(var(--lz-tone));
+    color: rgb(var(--v-theme-surface));
+  }
+}
+
+// A Material switch when off: a surface-container track with an outline border
+// and an outline handle, as in M3 (Vuetify's own mixes the roles with light
+// grey, which turns the off track pale on a dark theme).
+.v-switch--inset-material .v-selection-control:not(.v-selection-control--dirty) {
+  .v-switch__track {
+    background-color: rgb(var(--v-theme-surface-container-highest));
+    border-color: rgb(var(--v-theme-outline));
+  }
+
+  .v-switch__thumb {
+    background-color: rgb(var(--v-theme-outline));
+    color: rgb(var(--v-theme-surface-container-highest));
+  }
 }

@@ -142,8 +142,8 @@ onUnmounted(() => {
       :text="t('$vuetify.adminStats.off')"
     />
 
-    <div class="text-subtitle-2 mb-2">{{ t("$vuetify.adminStats.live") }}</div>
-    <div v-if="!sessions.length" class="text-caption text-medium-emphasis mb-3">
+    <div class="text-title-small mb-2">{{ t("$vuetify.adminStats.live") }}</div>
+    <div v-if="!sessions.length" class="text-body-small text-medium-emphasis mb-3">
       {{ t("$vuetify.adminStats.noSession") }}
     </div>
     <div v-for="row in sessions" :key="row.session?.id" class="admin-stats__session mb-3">
@@ -151,11 +151,11 @@ onUnmounted(() => {
         <v-chip size="small" variant="tonal" color="success" prepend-icon="mdi-record-circle-outline">
           {{ profileName(row.session?.profile_id ?? "") }}
         </v-chip>
-        <span class="text-caption text-medium-emphasis">
+        <span class="text-body-small text-medium-emphasis">
           {{ time(row.session?.started_at ?? 0) }}   {{ duration(row.session?.started_at ?? Date.now()) }}
         </span>
         <v-spacer />
-        <span class="text-caption text-medium-emphasis">{{ row.session?.capture_mode }}</span>
+        <span class="text-body-small text-medium-emphasis">{{ row.session?.capture_mode }}</span>
       </div>
       <div class="admin-stats__grid">
         <div><span>{{ t("$vuetify.adminStats.ping") }}</span><b>{{ formatMs(row.session?.latency?.avg_ms) }}</b></div>
@@ -181,9 +181,9 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div class="text-subtitle-2 mb-1 mt-4">{{ t("$vuetify.adminStats.history") }}</div>
+    <div class="text-title-small mb-1 mt-4">{{ t("$vuetify.adminStats.history") }}</div>
     <div v-show="history.length" ref="chartEl" class="admin-stats__chart" />
-    <div v-if="!history.length" class="text-caption text-medium-emphasis mb-3">
+    <div v-if="!history.length" class="text-body-small text-medium-emphasis mb-3">
       {{ t("$vuetify.adminStats.noHistory") }}
     </div>
     <v-table v-if="history.length" density="compact" class="admin-stats__table">

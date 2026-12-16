@@ -49,7 +49,7 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
       </div>
       <div class="multipath-hint__text">
         <div class="d-flex align-center flex-wrap ga-2">
-          <span class="text-body-2 font-weight-medium">
+          <span class="text-body-medium font-weight-medium">
             {{
               gain > 0
                 ? phrase("$vuetify.title.profile.extraRouteTitle", transport, formatMs(gain))
@@ -60,7 +60,7 @@ const shown = computed(() => multipathOff.value && (!props.dismissable || hintSh
             {{ t("$vuetify.title.multiInternetHint.premium") }}
           </v-chip>
         </div>
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{
             !routesInPlan
               ? t("$vuetify.title.profile.multiPathPremium")

@@ -38,3 +38,6 @@
 - Use the Vuetify 3 API: `title`, `subtitle` and `prepend-icon` props on
   `v-card` and `v-list-item`, or the `#title` and `#subtitle` slots for custom
   content. Never nest `v-card-title`, `v-card-subtitle` or `v-card-item` for them.
+- Corners are concentric, as in Apple's design: a shape inside a card has the
+  card's radius minus the gap to the card's edge (24 radius and 16 padding gives
+  8). Avatars and icon tiles are rounded squares by that rule, never circles.

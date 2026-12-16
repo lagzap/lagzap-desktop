@@ -94,12 +94,12 @@ const headers: DataTableHeader[] = [
         </template>
         <template v-slot:item.server="{ item }">
           <div>{{ item.server_name || "-" }}</div>
-          <div class="text-caption text-medium-emphasis">{{ item.server }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ item.server }}</div>
         </template>
         <template v-slot:item.relay="{ item }">
           <span v-if="item.relay">{{ item.relay_name || item.relay }}</span>
           <span v-else class="text-medium-emphasis">every relay</span>
-          <span v-if="item.network" class="text-caption text-medium-emphasis ms-1">{{ item.network }}</span>
+          <span v-if="item.network" class="text-body-small text-medium-emphasis ms-1">{{ item.network }}</span>
         </template>
         <template v-slot:item.since="{ item }">
           <span class="text-medium-emphasis">{{ ago(item.since) }}</span>

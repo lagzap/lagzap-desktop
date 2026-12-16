@@ -55,10 +55,9 @@ function go(what: "location" | "settings" | "main" = "main") {
         </template>
         <v-list-item-title class="title-menu__name">{{ store.titleName(title.name) }}</v-list-item-title>
         <template #append>
-          <v-switch
+          <v-switch inset :color="pausedOn ? 'warning' : 'info'" true-icon="mdi-play" :false-icon="null"
             :model-value="active"
             hide-details
-            :color="pausedOn ? 'warning' : 'cyan'"
             density="compact"
             class="title-menu__switch ms-3 flex-grow-0"
             tabindex="-1"

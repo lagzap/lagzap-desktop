@@ -551,7 +551,7 @@ onBeforeUnmount(() => {
             icon="mdi-plus"
             size="18"
             class="qa-add-row__icon" />
-          <span class="text-body-2">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
+          <span class="text-body-medium">{{ t("$vuetify.navigation.addAppOrGame") }}</span>
         </button>
 
         <v-list-item
@@ -617,7 +617,7 @@ onBeforeUnmount(() => {
       <TitleIcon :size="32" :image="ghost.title.icon_url" class="flex-shrink-0" />
       <span
         v-if="!grid"
-        class="text-body-2 text-truncate">
+        class="text-body-medium text-truncate">
         {{ store.titleName(ghost.title.name) }}
       </span>
     </div>

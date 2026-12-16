@@ -17,6 +17,11 @@ const isDark = computed(() => theme.current.value.dark);
 const store = useStore();
 const { chart, colorOf } = useOverviewChart();
 
+// What is below the start panel renders once the panel has its final shape,
+// so nothing moves down when it appears. The timer is a fallback.
+const startReady = ref(false);
+onMounted(() => setTimeout(() => (startReady.value = true), 1500));
+
 const quality = computed(() => chart.value?.quality ?? null);
 const showLive = computed(() => store.connected || !!quality.value?.best);
 const scoreAccent = computed(() => getScoreAccent(quality.value?.score ?? 0, isDark.value));
@@ -62,8 +67,9 @@ function openBandwidth(open?: string) {
     </div>
 
     <!-- Nothing on yet: where to start, above the Favorites. -->
-    <OverviewGetStarted />
+    <OverviewGetStarted @ready="startReady = true" />
 
+    <template v-if="startReady">
     <OverviewTips />
 
     <OverviewTitleGrid />
@@ -75,14 +81,14 @@ function openBandwidth(open?: string) {
             {{ t("$vuetify.networkLatency.simple.label") }}
           </div>
           <template v-if="verdictKey">
-            <div class="text-subtitle-1 font-weight-medium" :style="verdictStyle">
+            <div class="text-body-large font-weight-medium" :style="verdictStyle">
               {{ t(`$vuetify.networkLatency.simple.${verdictKey}`) }}
             </div>
-            <div class="text-body-2 text-medium-emphasis">
+            <div class="text-body-medium text-medium-emphasis">
               {{ t("$vuetify.networkLatency.simple.hint", [formatMs(quality?.latency, "--")]) }}
             </div>
           </template>
-          <div v-else class="text-body-2 text-medium-emphasis">
+          <div v-else class="text-body-medium text-medium-emphasis">
             {{ t("$vuetify.networkLatency.simple.checking") }}
           </div>
         </div>
@@ -221,13 +227,13 @@ function openBandwidth(open?: string) {
         <OverviewChart v-if="showLive" :chart-height="chartHeight" />
         <div v-else-if="store.appReady" class="text-center text-grey py-6">
           <v-icon icon="mdi-chart-line-variant" size="large" class="mb-2" />
-          <div class="text-body-2">
+          <div class="text-body-medium">
             {{ t("$vuetify.status.latencyUnavailableOffline") }}
           </div>
         </div>
         <div v-else class="text-center text-grey py-6">
           <v-icon icon="mdi-lan-disconnect" size="large" class="mb-2" />
-          <div class="text-body-2">
+          <div class="text-body-medium">
             {{ t("$vuetify.status.connectionFailed") }}
           </div>
         </div>
@@ -237,6 +243,7 @@ function openBandwidth(open?: string) {
         <TopConnectionsPreview />
       </div>
     </div>
+    </template>
 
     <div class="mt-5" />
   </div>

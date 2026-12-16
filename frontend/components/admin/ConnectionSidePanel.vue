@@ -49,19 +49,19 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
         </template>
       </ConnectionDetailsBody>
       <div class="px-4 pb-2">
-        <div class="text-caption text-medium-emphasis">Path</div>
-        <div class="text-body-2 side-panel__wrap">{{ shown.process || "-" }}</div>
-        <div class="text-caption text-medium-emphasis mt-2">Rule</div>
-        <div class="text-body-2 side-panel__wrap">{{ shown.rule || "-" }}</div>
-        <div v-if="shown.host" class="text-caption text-medium-emphasis mt-2">Host</div>
-        <div v-if="shown.host" class="text-body-2 side-panel__wrap">{{ shown.host }}</div>
+        <div class="text-body-small text-medium-emphasis">Path</div>
+        <div class="text-body-medium side-panel__wrap">{{ shown.process || "-" }}</div>
+        <div class="text-body-small text-medium-emphasis mt-2">Rule</div>
+        <div class="text-body-medium side-panel__wrap">{{ shown.rule || "-" }}</div>
+        <div v-if="shown.host" class="text-body-small text-medium-emphasis mt-2">Host</div>
+        <div v-if="shown.host" class="text-body-medium side-panel__wrap">{{ shown.host }}</div>
       </div>
       <v-divider class="my-2" />
       <div class="px-4 pb-4">
-        <div class="text-subtitle-2 mb-1">
+        <div class="text-title-small mb-1">
           Similar connections <span class="text-medium-emphasis">({{ similar.length }})</span>
         </div>
-        <div v-if="!similar.length" class="text-body-2 text-medium-emphasis">None</div>
+        <div v-if="!similar.length" class="text-body-medium text-medium-emphasis">None</div>
         <v-list v-else density="compact" class="bg-transparent pa-0">
           <v-list-item
             v-for="other in similar"
@@ -70,8 +70,8 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
             rounded="lg"
             @click="selectedId = other.id"
           >
-            <v-list-item-title class="text-body-2">{{ other.host || `${other.destination_ip}:${other.destination_port}` }}</v-list-item-title>
-            <v-list-item-subtitle class="text-caption">
+            <v-list-item-title class="text-body-medium">{{ other.host || `${other.destination_ip}:${other.destination_port}` }}</v-list-item-title>
+            <v-list-item-subtitle class="text-body-small">
               {{ other.process_name }}   {{ other.network?.toUpperCase() }}   {{ useHumanSpeed((other.upload_speed || 0) + (other.download_speed || 0)) }}   {{ other.node_id ? getNodeLabel(other.node_id) || other.node_id : "Direct" }}
             </v-list-item-subtitle>
           </v-list-item>

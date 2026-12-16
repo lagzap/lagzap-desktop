@@ -28,6 +28,9 @@ const store = useStore();
 const { t } = useLocale();
 const rows = ref<Record<string, IfaceStatus>>({});
 const minimized = ref(false);
+const fab = ref<HTMLElement | null>(null);
+const panel = ref<HTMLElement | null>(null);
+useBottomReserve("end", () => panel.value ?? fab.value, 24);
 const hideTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const DONE_HIDE_MS = 8000;
@@ -145,6 +148,7 @@ function barColor(row: IfaceStatus): string {
     <Transition name="lz-pop">
     <v-btn
       v-if="visible && minimized"
+      ref="fab"
       class="iface-optimize-fab"
       color="on-surface"
       variant="outlined"
@@ -166,6 +170,7 @@ function barColor(row: IfaceStatus): string {
     <Transition name="lz-pop">
     <v-card
       v-if="visible && !minimized"
+      ref="panel"
       class="iface-optimize-panel"
       color="surface"
       variant="elevated"
@@ -180,7 +185,7 @@ function barColor(row: IfaceStatus): string {
             <LagzapLogo />
           </v-avatar>
         </template>
-        <v-card-title class="text-subtitle-1">
+        <v-card-title class="text-body-large">
           {{ title }}
         </v-card-title>
         <template #append>
@@ -199,7 +204,7 @@ function barColor(row: IfaceStatus): string {
       <v-card-text class="pt-3">
         <div v-for="row in list" :key="row.name" class="mb-3">
           <div class="d-flex align-center justify-space-between mb-1 ga-2">
-            <span class="text-body-2 d-flex align-center ga-1">
+            <span class="text-body-medium d-flex align-center ga-1">
               <v-icon
                 v-if="row.state === 'unavailable'"
                 icon="mdi-alert-outline"
@@ -215,7 +220,7 @@ function barColor(row: IfaceStatus): string {
               {{ row.name }}
             </span>
             <span
-              class="text-caption text-end"
+              class="text-body-small text-end"
               :class="row.state === 'unavailable' ? 'text-warning' : 'text-medium-emphasis'"
               >{{ statusText(row) }}</span
             >

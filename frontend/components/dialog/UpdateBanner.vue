@@ -49,12 +49,12 @@ const percent = computed(() => Math.round(progress.value ?? 0));
       <v-icon :icon="ready ? 'mdi-update' : 'mdi-download-outline'" size="20" class="mt-1" />
       <div class="update-banner__body">
         <template v-if="ready">
-          <div class="text-body-2 font-weight-medium">{{ t("$vuetify.updater.ready", shownVersion) }}</div>
-          <div class="text-caption text-medium-emphasis">{{ t("$vuetify.updater.readyHint") }}</div>
-          <div v-if="restartError" class="text-caption">{{ restartError }}</div>
+          <div class="text-body-medium font-weight-medium">{{ t("$vuetify.updater.ready", shownVersion) }}</div>
+          <div class="text-body-small text-medium-emphasis">{{ t("$vuetify.updater.readyHint") }}</div>
+          <div v-if="restartError" class="text-body-small">{{ restartError }}</div>
         </template>
         <template v-else>
-          <div class="text-body-2">{{ t("$vuetify.updater.downloading", shownVersion) }}</div>
+          <div class="text-body-medium">{{ t("$vuetify.updater.downloading", shownVersion) }}</div>
           <v-progress-linear
             :model-value="progress ?? 0"
             :indeterminate="progress === null || status?.state !== 'downloading'"
@@ -84,8 +84,8 @@ const percent = computed(() => Math.round(progress.value ?? 0));
     <v-card :title="t('$vuetify.updater.notesTitle', shownVersion)">
       <v-card-text>
         <!-- releaseNotesHtml escapes HTML before formatting -->
-        <div v-if="notesHtml" class="release-notes text-body-2" v-html="notesHtml" />
-        <div v-else class="text-body-2 text-medium-emphasis">{{ t("$vuetify.updater.noNotes") }}</div>
+        <div v-if="notesHtml" class="release-notes text-body-medium" v-html="notesHtml" />
+        <div v-else class="text-body-medium text-medium-emphasis">{{ t("$vuetify.updater.noNotes") }}</div>
       </v-card-text>
       <v-card-actions>
         <v-spacer />

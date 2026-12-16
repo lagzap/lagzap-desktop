@@ -15,6 +15,8 @@ const store = useStore();
 const SHOW_AFTER_MS = 2500;
 
 const visible = ref(false);
+const card = ref<HTMLElement | null>(null);
+useBottomReserve("center", card, 16);
 let showTimer: ReturnType<typeof setTimeout> | null = null;
 
 function clearTimers() {
@@ -74,6 +76,7 @@ onUnmounted(() => {
     <v-slide-y-reverse-transition>
       <v-card
         v-if="visible"
+        ref="card"
         class="cloud-status-card"
         color="surface"
         elevation="8"
@@ -87,11 +90,11 @@ onUnmounted(() => {
             <v-icon icon="mdi-cloud-off-outline" size="16" />
           </v-avatar>
           <div class="min-w-0">
-            <div class="text-body-2 font-weight-medium">
+            <div class="text-body-medium font-weight-medium">
               <span class="text-medium-emphasis">{{ t("$vuetify.status.coordinatorService") }}:</span>
               {{ t("$vuetify.status.offline") }}
             </div>
-            <div class="text-caption text-medium-emphasis text-truncate">
+            <div class="text-body-small text-medium-emphasis text-truncate">
               {{ t("$vuetify.status.offlineHint") }}
             </div>
           </div>

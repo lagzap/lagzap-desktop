@@ -144,7 +144,7 @@ function openDialog(event: MouseEvent) {
     >
       <v-card rounded="xl">
         <v-card-title class="d-flex align-center justify-space-between py-3">
-          <span class="text-subtitle-1">{{
+          <span class="text-body-large">{{
             t("$vuetify.title.changelog.title")
           }}</span>
           <v-btn
@@ -159,7 +159,7 @@ function openDialog(event: MouseEvent) {
         <v-card-text class="changelog-dialog__body py-3">
           <div
             v-if="!items.length"
-            class="text-body-2 text-medium-emphasis"
+            class="text-body-medium text-medium-emphasis"
           >
             {{ t("$vuetify.title.changelog.empty") }}
           </div>
@@ -170,7 +170,7 @@ function openDialog(event: MouseEvent) {
           >
             <div
               v-if="entry.created_at || unseenIdSet.has(entry.id)"
-              class="changelog-entry__meta text-caption text-medium-emphasis mb-2"
+              class="changelog-entry__meta text-body-small text-medium-emphasis mb-2"
             >
               <span
                 v-if="unseenIdSet.has(entry.id)"

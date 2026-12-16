@@ -54,6 +54,21 @@ function clampRouteCap(cap: number): number {
  * UI never invents a TCP/UDP split for simple mode.
  * total = route cap; tcp/udp stay 0 until live routes show the scored mix.
  */
+/** The Smart cap a profile reads: its own, else the global Smart routes when
+ * the profile sets no routes at all (Manual is a split of its own). */
+export function effectiveRouteConnections(
+  state: {
+    route_connections?: number | null
+    tcp_connections?: number | null
+    udp_connections?: number | null
+  } | null | undefined,
+  global: { on: boolean; count: number },
+): number | null {
+  if (state?.route_connections != null) return state.route_connections
+  if (!global.on || state?.tcp_connections != null || state?.udp_connections != null) return null
+  return global.count
+}
+
 export function resolveProfileRouteCounts(
   state: {
     route_connections?: number | null

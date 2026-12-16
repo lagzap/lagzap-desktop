@@ -1,7 +1,6 @@
 import "@mdi/font/css/materialdesignicons.css";
 import * as components from 'vuetify/components'
 import * as directives from 'vuetify/directives'
-import { VAvatarGroup } from 'vuetify/labs/VAvatarGroup'
 import { createVuetify } from "vuetify";
 import { en as enVuetify, fa as faVuetify } from 'vuetify/locale'
 import { md3 } from "vuetify/blueprints";
@@ -100,7 +99,7 @@ export default defineNuxtPlugin({
   async setup(app) {
   const primaryColor = false ? 0xFFAB00 : 0xe6d785;
   const vuetify = createVuetify({
-    components: { ...components, VAvatarGroup },
+    components,
     directives,
     blueprint: md3,
     display: {
@@ -137,6 +136,8 @@ export default defineNuxtPlugin({
       VAutocomplete: { rounded: "xl" },
       VCombobox: { rounded: "xl" },
       VAlert: { rounded: "xl" },
+      VSnackbar: { rounded: "xl" },
+      VSwitch: { inset: "material", thumbColor: "primary", trueIcon: "mdi-check", falseIcon: "mdi-close" },
       VSheet: { rounded: "xl" },
       // Popup menus keep the old, smaller round.
       VMenu: {

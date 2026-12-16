@@ -28,10 +28,10 @@ const shown = usePsychoProgress(realPct, toRef(props, "running"));
         size="16"
         class="optimize-ifaces__icon"
       />
-      <span class="text-body-2 text-truncate flex-grow-1">
+      <span class="text-body-medium text-truncate flex-grow-1">
         {{ iface.name || t("$vuetify.routeAnalysis.defaultInterface") }}
       </span>
-      <span class="text-caption text-medium-emphasis lz-num">
+      <span class="text-body-small text-medium-emphasis lz-num">
         {{ localDigits(Math.floor(shown)) }}%
       </span>
     </div>

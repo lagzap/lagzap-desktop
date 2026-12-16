@@ -76,7 +76,7 @@ async function save() {
         />
       </v-card-title>
       <v-card-text>
-        <p class="text-body-2 text-medium-emphasis mb-4">
+        <p class="text-body-medium text-medium-emphasis mb-4">
           {{ props.required ? t("$vuetify.gamerTag.requiredHint") : t("$vuetify.gamerTag.changeHint") }}
         </p>
         <v-text-field

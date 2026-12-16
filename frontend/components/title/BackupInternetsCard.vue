@@ -159,6 +159,7 @@ onBeforeUnmount(stopListening);
 <template>
   <InternetCard
     settings-link
+    switch
     :on="own"
     :title="p('backupInternetsTitle')"
     icon="mdi-swap-vertical-bold"
@@ -271,7 +272,7 @@ onBeforeUnmount(stopListening);
             size="16"
             :icon="adapterIcon(ghost.name)"
             class="me-2" />
-          <span class="text-caption">
+          <span class="text-body-small">
             {{ ghost.name }}
           </span>
         </div>
@@ -281,14 +282,25 @@ onBeforeUnmount(stopListening);
 </template>
 
 <style scoped>
+/* The rows are one segmented block (a drag needs plain wrappers, so the
+   segments' corners are set here: round at the block's ends, small between). */
 .backup-internets__row {
-  border-radius: 24px;
+  overflow: hidden;
+  border-radius: 4px;
   transition: box-shadow 100ms cubic-bezier(0.2, 0, 0, 1);
+}
+.backup-internets__row:first-child {
+  border-start-start-radius: 16px;
+  border-start-end-radius: 16px;
+}
+.backup-internets__row:last-child {
+  border-end-start-radius: 16px;
+  border-end-end-radius: 16px;
 }
 .backup-internets__list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 /* Rows making room slide into place. */
 .backup-internets-move-move {
@@ -302,7 +314,6 @@ onBeforeUnmount(stopListening);
 .backup-internets__handle {
   cursor: grab;
   opacity: 0.5;
-  margin-inline-start: 2px;
   touch-action: none;
 }
 </style>

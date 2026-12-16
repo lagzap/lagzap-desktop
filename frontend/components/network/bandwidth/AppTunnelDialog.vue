@@ -137,7 +137,7 @@ function remove() {
       :rounded="embedded ? 0 : 'xl'"
       :flat="embedded">
       <v-card-text class="d-flex flex-column ga-3">
-        <div v-if="!configs.length" class="text-body-2 text-medium-emphasis">
+        <div v-if="!configs.length" class="text-body-medium text-medium-emphasis">
           {{ bc("noDedicatedIps") }}
         </div>
         <v-radio-group
@@ -151,8 +151,8 @@ function remove() {
             <template #label>
               <span class="d-flex align-center ga-2 min-w-0">
                 <CountryFlag v-if="config.country" :country="config.country" size="small" />
-                <span class="text-body-2 text-truncate">{{ config.name }}</span>
-                <span class="text-caption text-medium-emphasis" dir="ltr">{{ config.ip }}</span>
+                <span class="text-body-medium text-truncate">{{ config.name }}</span>
+                <span class="text-body-small text-medium-emphasis" dir="ltr">{{ config.ip }}</span>
               </span>
             </template>
           </v-radio>
@@ -166,7 +166,7 @@ function remove() {
           @browse-exe="browseExe"
           @browse-folder="browseFolder" />
 
-        <div class="text-caption text-medium-emphasis">
+        <div class="text-body-small text-medium-emphasis">
           {{ bc("dedicatedIpHint") }}
         </div>
       </v-card-text>

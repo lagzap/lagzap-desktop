@@ -160,7 +160,7 @@ const headers: DataTableHeader[] = [
           <div class="d-flex align-center ga-1 app-cell">
             <span
               v-tooltip="item.process"
-              class="text-body-2 text-truncate app-cell__name">
+              class="text-body-medium text-truncate app-cell__name">
               {{ item.name || item.process || "-" }}
             </span>
             <v-btn

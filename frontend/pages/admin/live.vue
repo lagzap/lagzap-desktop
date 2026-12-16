@@ -382,7 +382,7 @@ function processName(path?: string): string {
   <div>
     <Container>
       <template #header>
-        <v-app-bar-title class="text-subtitle-1">
+        <v-app-bar-title class="text-body-large">
           Live Relay Monitor
         </v-app-bar-title>
       </template>
@@ -392,12 +392,12 @@ function processName(path?: string): string {
           {{ boards.length }} relays
         </v-chip>
         <v-spacer />
-        <span class="text-caption text-medium-emphasis">
+        <span class="text-body-small text-medium-emphasis">
           Numbers only   no chart timeouts   probe age ≠ game lag
         </span>
       </v-toolbar>
 
-      <v-row class="ma-0" dense>
+      <v-row class="ma-0" density="compact">
         <v-col cols="12" md="3" class="pa-2">
           <v-card variant="outlined" class="bg-transparent">
             <v-list density="compact" nav>
@@ -409,13 +409,13 @@ function processName(path?: string): string {
                 rounded="lg"
                 @click="selectedTag = board.tag"
               >
-                <v-list-item-title class="text-body-2">
+                <v-list-item-title class="text-body-medium">
                   {{ board.nodeName }}
                   <span v-if="board.city" class="text-medium-emphasis">
                       {{ board.city }}
                   </span>
                 </v-list-item-title>
-                <v-list-item-subtitle class="text-caption">
+                <v-list-item-subtitle class="text-body-small">
                   {{ formatMs(board.bestMs) }}
                     {{ board.connCount }} conn
                     probe {{ formatAge(board.probeAgeMs) }}
@@ -448,18 +448,18 @@ function processName(path?: string): string {
                   probe {{ formatAge(selected.probeAgeMs) }}
                 </v-chip>
                 <v-spacer />
-                <span class="text-caption text-medium-emphasis">
+                <span class="text-body-small text-medium-emphasis">
                   ↑ {{ useHumanSpeed(selected.upload) }}
                     ↓ {{ useHumanSpeed(selected.download) }}
                 </span>
               </v-card-title>
-              <v-card-subtitle class="pb-2 font-mono text-caption">
+              <v-card-subtitle class="pb-2 font-mono text-body-small">
                 {{ selected.tag }}
               </v-card-subtitle>
             </v-card>
 
             <v-card variant="outlined" class="bg-transparent mb-2">
-              <v-card-title class="text-body-2 py-2">Legs (live probe)</v-card-title>
+              <v-card-title class="text-body-medium py-2">Legs (live probe)</v-card-title>
               <v-table density="compact" class="bg-transparent">
                 <thead>
                   <tr>
@@ -495,7 +495,7 @@ function processName(path?: string): string {
                         —
                         <span
                           v-if="leg.lastGood"
-                          class="text-caption text-medium-emphasis d-block"
+                          class="text-body-small text-medium-emphasis d-block"
                         >
                           last {{ formatMs(leg.lastGood) }}
                         </span>
@@ -517,10 +517,10 @@ function processName(path?: string): string {
                     <td>{{ leg.score || "—" }}</td>
                     <td>{{ leg.network }}</td>
                     <td>{{ leg.iface }}</td>
-                    <td class="font-mono text-caption">{{ shortPath(leg.path) }}</td>
+                    <td class="font-mono text-body-small">{{ shortPath(leg.path) }}</td>
                   </tr>
                   <tr v-if="!selected.legs.length">
-                    <td colspan="10" class="text-medium-emphasis text-caption">
+                    <td colspan="10" class="text-medium-emphasis text-body-small">
                       No probe slots yet for this relay
                     </td>
                   </tr>
@@ -529,7 +529,7 @@ function processName(path?: string): string {
             </v-card>
 
             <v-card variant="outlined" class="bg-transparent">
-              <v-card-title class="text-body-2 py-2">
+              <v-card-title class="text-body-medium py-2">
                 Connections ({{ selected.connections.length }})
               </v-card-title>
               <v-table density="compact" class="bg-transparent">
@@ -546,16 +546,16 @@ function processName(path?: string): string {
                 <tbody>
                   <tr v-for="conn in selected.connections" :key="conn.id">
                     <td>{{ processName(conn.process) }}</td>
-                    <td class="font-mono text-caption">
+                    <td class="font-mono text-body-small">
                       {{ conn.destination_ip }}:{{ conn.destination_port }}
                     </td>
                     <td>{{ conn.network }}</td>
                     <td>{{ formatMs(conn.avg_latency || null) }}</td>
-                    <td class="text-caption">
+                    <td class="text-body-small">
                       ↑ {{ useHumanSpeed(Math.abs(conn.upload_speed || 0)) }}
                         ↓ {{ useHumanSpeed(Math.abs(conn.download_speed || 0)) }}
                     </td>
-                    <td class="font-mono text-caption">
+                    <td class="font-mono text-body-small">
                       {{
                         shortPath(
                           conn.relay_route?.routes?.[0]?.hops
@@ -566,7 +566,7 @@ function processName(path?: string): string {
                     </td>
                   </tr>
                   <tr v-if="!selected.connections.length">
-                    <td colspan="6" class="text-medium-emphasis text-caption">
+                    <td colspan="6" class="text-medium-emphasis text-body-small">
                       No live connections on this relay
                     </td>
                   </tr>
