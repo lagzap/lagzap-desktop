@@ -136,7 +136,17 @@ SectionEnd
 Section "uninstall"
     !insertmacro wails.setShellContext
 
+    ; the user's own folders, not the all-users ones the admin context points to
+    SetShellVarContext current
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
+    RMDir /r "$LocalAppData\${PRODUCT_EXECUTABLE}"
+
+    IfSilent keepdata
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also remove ${INFO_PRODUCTNAME} app data (settings and saved data)?" IDNO keepdata
+    RMDir /r "$AppData\lagzap"
+    RMDir /r "$LocalAppData\lagzap"
+    keepdata:
+    !insertmacro wails.setShellContext
 
     DetailPrint "Uninstalling network driver (lagzap)..."
     ExecWait '"$WINDIR\System32\netcfg.exe" -u nt_lagzap' $0
