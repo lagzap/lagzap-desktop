@@ -6,7 +6,8 @@ import { releaseNotesHtml } from "~/utils/releaseNotes";
 
 /** A new version downloading, then ready: Restart & apply and the release
  * notes, in the main window (there is no separate update window). It can be
- * minimized to a small button, or put off with Later for this version. */
+ * minimized to a small button (it starts minimized), or put off with Later for
+ * this version. */
 const { t } = useLocale();
 const { status, progress, working, ready, restarting, restartError, dismissedVersion, startupUpdate, restart } = useUpdater();
 
@@ -16,7 +17,7 @@ const notesHtml = computed(() => releaseNotesHtml(status.value?.notes));
 const active = computed(
   () => (working.value || ready.value) && dismissedVersion.value !== version.value && !startupUpdate.value,
 );
-const minimized = ref(false);
+const minimized = ref(true);
 const notesOpen = ref(false);
 const percent = computed(() => Math.round(progress.value ?? 0));
 </script>
