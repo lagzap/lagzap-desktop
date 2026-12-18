@@ -114,6 +114,11 @@ export const getErrorMessage = (error: any, locale: (LocaleInstance) | undefined
     return locale.t("$vuetify.http_errors.unknown")
   }
 
+  // Go error chains ("a: b"), URLs and context errors are not for the user to read.
+  if (typeof message === "string" && /:\/\/|: |context (canceled|deadline)/i.test(message)) {
+    return locale ? locale.t("$vuetify.http_errors.unknown") : "An error occurred."
+  }
+
   return message
 };
 

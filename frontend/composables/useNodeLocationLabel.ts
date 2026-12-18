@@ -125,11 +125,17 @@ export function useNodeLocationLabel() {
       if (!label) {
         continue;
       }
+      // An egress shares its host's address: the host names it, the egress only when no host is known.
+      const set = (ip: string) => {
+        if (!node.egress_slot || !map.has(ip)) {
+          map.set(ip, label);
+        }
+      };
       if (node.ipv4) {
-        map.set(node.ipv4, label);
+        set(node.ipv4);
       }
       if (node.ipv6) {
-        map.set(node.ipv6, label);
+        set(node.ipv6);
       }
     }
     return map;

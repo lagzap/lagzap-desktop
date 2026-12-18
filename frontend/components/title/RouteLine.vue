@@ -272,8 +272,8 @@ const sharedExit = computed<Stop | null>(() => {
 /** A row's stops before the shared relay (all of them without one, or
  * while it is still being found). */
 const rowStops = (row: Row) => (sharedExit.value && row.route ? row.stops.slice(0, -1) : row.stops);
-/** The best route's leg from the shared relay to the game. */
-const sharedBest = computed(() => shown.value.find((r) => r.best)?.route ?? shown.value[0]?.route ?? null);
+/** The best route's protocol and internet version, under the shared relay. */
+const exitTransport = computed(() => (shown.value.find((r) => r.best) ?? shown.value[0])?.transport ?? "");
 
 /* The curves from You to each row and from each row to the game. */
 const ROW_H_FOLDED = 36;
@@ -361,12 +361,6 @@ const session = computed(() => {
   const s = diagram.value?.session;
   if (!s?.network) return null;
   return s;
-});
-/** Under the relay: the live session's real ping (the round trip its own
- * traffic gets); the best route's estimate while nothing is connected. */
-const exitPing = computed(() => {
-  if (!estimate.value && session.value && session.value.ping > 0) return session.value.ping;
-  return sharedBest.value?.latency ?? 0;
 });
 const now = useNow({ interval: 1000 });
 function elapsed(start: number) {
@@ -630,9 +624,7 @@ onBeforeUnmount(stopFlow);
         <span class="rl__pill rl__pill--exit">
           <FlagImg v-if="sharedExit.country" :country="sharedExit.country" :height="12" />
           <span class="rl__name">{{ sharedExit.label }}</span>
-          <small v-if="exitPing > 0" class="rl__under rl__under--ping" :class="msClass(exitPing)">
-            {{ ms(exitPing) }}
-          </small>
+          <small v-if="exitTransport" class="rl__under" dir="ltr">{{ exitTransport }}</small>
         </span>
         <!-- On to the game: a plain short line. -->
         <span class="rl__leg rl__leg--tight" />
@@ -832,11 +824,6 @@ onBeforeUnmount(stopFlow);
   border-radius: 999px;
   white-space: nowrap;
   background: rgba(var(--v-theme-on-surface), 0.08);
-}
-
-.rl__under--ping {
-  font-size: 0.6875rem;
-  font-weight: 600;
 }
 
 /* The game: the icon alone sets its box, so the lines meet the icon's
