@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/lagzap/lagzap v0.1.10-beta.52
-	github.com/lagzap/zap v0.1.0-beta.30.0.20261218040750-2114e256470c
+	github.com/lagzap/zap v0.1.0-beta.30.0.20261218194438-1dd57bec2709
 	github.com/miekg/dns v1.1.67
 	github.com/wailsapp/wails/v3 v3.1.0
 	golang.org/x/sys v0.48.0
