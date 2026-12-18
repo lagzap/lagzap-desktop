@@ -533,6 +533,11 @@ watch(
     stickToBottom.value = true;
     replyBody.value = "";
     loadError.value = false;
+    // A report still being sent has nothing on the server or in the cache: its
+    // opener message is shown from the draft the store just set.
+    if (tickets.isDraftId(id)) {
+      return;
+    }
     const cached = tickets.cachedTicket(id);
     if (cached) {
       tickets.activeTicket = cached;
@@ -2396,6 +2401,18 @@ async function openEmojiPicker() {
       max-width="520"
       :persistent="!!createSubject.trim() || !!createBody.trim() || creating"
     >
+                <!-- A report still being sent: the box stays, shut. -->
+                <v-textarea
+                  v-else-if="isDraftTicket"
+                  model-value=""
+                  :placeholder="t('$vuetify.tickets.sendingIssue')"
+                  variant="plain"
+                  density="comfortable"
+                  rows="1"
+                  hide-details
+                  disabled
+                  class="ticket-popup__input"
+                />
       <v-card :title="t('$vuetify.tickets.newTicketTitle')">
         <v-card-text>
           <v-form ref="createForm" @submit.prevent="submitCreate">

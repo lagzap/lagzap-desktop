@@ -451,6 +451,7 @@ export default {
         bugFeedbackTitle: 'گزارش باگ یا ارسال بازخورد',
         reportProblem: 'گزارش مشکل به پشتیبانی',
         reportShort: 'گزارش',
+        sendingIssue: 'در حال ارسال مشکل...',
         stepAbout: 'درباره چیست؟',
         back: 'بازگشت',
         relatedBug: 'باگی مربوط به {0} دارم',
