@@ -806,15 +806,6 @@ const routeSettingsText = computed(() => {
       </span>
       <!-- The main card: no ⋮; its actions sit in the page's title bar. -->
       <Teleport v-if="pingTitle" defer to="#title-main-actions">
-        <v-btn
-          v-tooltip:bottom="t('$vuetify.tickets.reportProblem')"
-          prepend-icon="mdi-flag-outline"
-          variant="text"
-          color="on-surface"
-          size="small"
-          :text="t('$vuetify.tickets.reportShort')"
-          @click="reportOpen = true"
-        />
       </Teleport>
       <!-- A row: its settings beside ⋮. -->
       <v-btn
@@ -1027,18 +1018,6 @@ const routeSettingsText = computed(() => {
         :fill="pingTitle"
         :class="pingTitle ? 'profile-chart-usage' : 'mb-2'"
       >
-        <!-- The main card: its connection quality, before the speeds. -->
-        <template v-if="pingTitle && profileChart?.link" #controls-start>
-          <v-btn
-            v-tooltip:bottom="t('$vuetify.title.profile.link.title')"
-            icon="mdi-chart-box-outline"
-            variant="text"
-            color="on-surface"
-            size="small"
-            :aria-label="t('$vuetify.title.profile.link.title')"
-            @click="qualityOpen = true"
-          />
-        </template>
         <!-- The main card: the data used, beside the chart's range pills.
              Click: its traffic. -->
         <template v-if="pingTitle && active && !direct && !isGameProfile && (showProfileSections ? gameUsageShown : showUsageInSubtitle)" #range>

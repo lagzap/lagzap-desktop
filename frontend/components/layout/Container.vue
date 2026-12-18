@@ -28,6 +28,8 @@ const showPlanBanner = computed(() => !adminWindow.value);
 
 const titles = computed(() => Object.values(store.titles))
 const searchMode = ref(false);
+// Report a bug or send feedback, from any page.
+const reportOpen = ref(false);
 
 const searchInput = ref<{ focus: () => void } | null>(null);
 // The field only exists once search mode is on; focus it after it is rendered.
@@ -82,6 +84,17 @@ onMounted(() => {
 
           <slot name="toolbar" />
 
+          <!-- Report, on every page, before settings. -->
+          <v-btn
+            variant="text"
+            color="on-surface"
+            size="small"
+            prepend-icon="mdi-flag-outline"
+            class="text-none me-1"
+            :text="t('$vuetify.tickets.reportShort')"
+            @click="reportOpen = true"
+          />
+          <DialogBugFeedback v-model="reportOpen" />
           <!-- Settings beside search, on every page but Settings. -->
           <v-btn
             v-if="route.name !== 'settings'"

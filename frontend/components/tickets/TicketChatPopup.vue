@@ -51,11 +51,6 @@ const BOTTOM_THRESHOLD_PX = 96;
 /** Message ids whose seen receipt should stay visible briefly after flipping. */
 
 const createOpen = ref(false);
-const createType = ref("support");
-const createSubject = ref("");
-const createBody = ref("");
-const creating = ref(false);
-const createForm = ref();
 
 const TERMINAL = new Set([
   "accepted",
@@ -295,13 +290,6 @@ watch(
   (open) => open && measureDrawer(),
 );
 onUnmounted(() => window.removeEventListener("resize", onWindowResize));
-
-const typeItems = computed(() => [
-  { title: t("$vuetify.tickets.typeSupport"), value: "support" },
-  { title: t("$vuetify.tickets.typeRequest"), value: "request" },
-  { title: t("$vuetify.tickets.typeBug"), value: "bug" },
-  { title: t("$vuetify.tickets.typeFeedback"), value: "feedback" },
-]);
 
 /** The filtered list, pinned tickets first, then the latest activity. */
 const sortedTickets = computed(() => {
@@ -834,38 +822,7 @@ function goBackToList() {
 }
 
 function openCreate() {
-  createType.value = "support";
-  createSubject.value = "";
-  createBody.value = "";
   createOpen.value = true;
-  tickets.minimizeTicketPopup();
-}
-
-async function submitCreate() {
-  const { valid } = await createForm.value.validate();
-  if (!valid || creating.value) {
-    return;
-  }
-  creating.value = true;
-  try {
-    const ticket = await tickets.createTicket(
-      createType.value,
-      createSubject.value.trim(),
-      createBody.value.trim(),
-      null,
-      null,
-    );
-    displayAlert(t("$vuetify.tickets.created"), "success");
-    createOpen.value = false;
-    if (ticket?.id) {
-      void visitTicket(ticket.id);
-      tickets.openTicketPopup(ticket.id);
-    }
-  } catch (error) {
-    displayError(error, locale);
-  } finally {
-    creating.value = false;
-  }
 }
 
 async function loadTicket() {
@@ -2455,73 +2412,15 @@ async function openEmojiPicker() {
           <v-btn variant="text" :disabled="closing" @click="confirmClose = false">
             {{ t("$vuetify.tickets.cancel") }}
           </v-btn>
-          <v-btn variant="tonal" color="primary" rounded="lg" :loading="closing" @click="doClose">
+          <v-btn variant="tonal" color="on-surface" rounded="lg" :loading="closing" @click="doClose">
             {{ t("$vuetify.tickets.closeTicket") }}
           </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
 
-    <v-dialog
-      v-model="createOpen"
-      :z-index="20100"
-      max-width="520"
-      :persistent="!!createSubject.trim() || !!createBody.trim() || creating"
-    >
-      <v-card :title="t('$vuetify.tickets.newTicketTitle')">
-        <v-card-text>
-          <v-form ref="createForm" @submit.prevent="submitCreate">
-            <v-select
-              v-model="createType"
-              :items="typeItems"
-              :label="t('$vuetify.tickets.type')"
-              variant="outlined"
-              density="comfortable"
-              hide-details="auto"
-              class="mb-3"
-            />
-            <v-text-field
-              v-model="createSubject"
-              :label="t('$vuetify.tickets.subject')"
-              :rules="[
-                (v: string) => !!v?.trim() || t('$vuetify.tickets.required'),
-              ]"
-              variant="outlined"
-              density="comfortable"
-              hide-details="auto"
-              class="mb-3"
-              maxlength="120"
-              counter
-            />
-            <v-textarea
-              v-model="createBody"
-              :label="t('$vuetify.tickets.body')"
-              :rules="[
-                (v: string) => !!v?.trim() || t('$vuetify.tickets.required'),
-              ]"
-              variant="outlined"
-              density="comfortable"
-              hide-details="auto"
-              rows="5"
-              auto-grow
-            />
-          </v-form>
-        </v-card-text>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn
-            variant="text"
-            :disabled="creating"
-            @click="createOpen = false"
-          >
-            {{ t("$vuetify.tickets.cancel") }}
-          </v-btn>
-          <v-btn color="primary" :loading="creating" @click="submitCreate">
-            {{ t("$vuetify.tickets.submit") }}
-          </v-btn>
-        </v-card-actions>
-      </v-card>
-    </v-dialog>
+    <!-- A new ticket is the report dialog, over the open popup. -->
+    <DialogBugFeedback v-model="createOpen" />
   </Teleport>
 </template>
 
