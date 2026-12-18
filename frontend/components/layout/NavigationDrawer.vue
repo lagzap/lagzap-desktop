@@ -382,9 +382,9 @@ async function confirmExit(restart: boolean) {
                 <span class="text-body-small">{{ t('$vuetify.navigation.exit') }}</span>
               </template>
             </v-list-item>
-            <v-divider />
           </v-list>
-          <div class="d-flex justify-center align-center gap-2 mb-2">
+          <v-divider />
+          <div class="d-flex justify-center align-center gap-2 my-2">
             <v-btn size="40" color="accent" variant="text" icon="mdi-instagram" />
             <v-btn size="40" color="accent" variant="text" :icon="XIcon" />
             <v-btn size="40" color="accent" variant="text" :icon="DiscordIcon" />

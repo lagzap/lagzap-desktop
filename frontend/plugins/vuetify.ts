@@ -139,10 +139,9 @@ export default defineNuxtPlugin({
       VSnackbar: { rounded: "xl" },
       VSwitch: { inset: "material", thumbColor: "primary", trueIcon: "mdi-check", falseIcon: "mdi-close" },
       VSheet: { rounded: "xl" },
-      // Popup menus keep the old, smaller round.
       VMenu: {
-        VCard: { rounded: "lg" },
-        VSheet: { rounded: "lg" },
+        VCard: { rounded: "xl" },
+        VSheet: { rounded: "xl" },
       },
     },
     theme: {
