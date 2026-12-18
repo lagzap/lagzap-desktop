@@ -20,8 +20,9 @@ import { useLocale } from "vuetify";
 import type { Node, Profile, RelayRoute } from "~/bindings/github.com/lagzap/zap/data";
 import { RoutingMode } from "~/bindings/github.com/lagzap/zap/data";
 import type { ProfileState } from "~/bindings/github.com/lagzap/zap/data";
-import { hasGroup } from "~/utils/profileRoute";
+import { clearGroup, hasGroup, type RouteGroup } from "~/utils/profileRoute";
 import { useRouteOverrides } from "~/composables/useRouteOverrides";
+import { titlePrimary } from "~/utils/titlePrimary";
 import { ProfileFlag } from "~/constants/profile";
 import { useRegionSelection } from "~/composables/useRegionSelection";
 import { useStore } from "@/stores";
@@ -56,17 +57,17 @@ type Pick = { profile: Profile; sel: ReturnType<typeof useRegionSelection> };
 const picks: Pick[] = props.profiles.map((profile) => ({ profile, sel: useRegionSelection(profile) }));
 const isGame = (p: Pick) => (p.profile.flags & ProfileFlag.GAME_PACKET) !== 0;
 const byOrder = [...picks].sort((a, b) => (a.profile.order ?? 0) - (b.profile.order ?? 0));
-/** The game's profile; without one, the first plain one (Login
- * connections, not downloads or voice); else the first. Its places, ping,
- * route and chart. */
-const isPlain = (p: Pick) => (p.profile.flags & (ProfileFlag.HIGH_TRAFFIC | ProfileFlag.MULTIPATH)) === 0;
-const primary = byOrder.find(isGame) ?? byOrder.find(isPlain) ?? byOrder[0]!;
+/** Login connections (see titlePrimary): its places, ping, route and chart. */
+const primary = picks.find((x) => x.profile.id === titlePrimary(props.profiles)?.id) ?? byOrder[0]!;
 /** The profile the picker sets: the title's main one, or another one's
  * (a row's Location under Advanced) while the picker is open for it. */
 const main = shallowReactive<Pick>({ profile: primary.profile, sel: primary.sel });
-const editingPrimary = computed(() => main.profile.id === primary.profile.id);
-/** Login connections: the first other profile, next to a game's only. */
-const login = byOrder.some(isGame) ? byOrder.find((p) => !isGame(p)) ?? null : null;
+/** A card's Location on the game's own profile sets that profile alone. */
+const ownOnly = ref(false);
+const editingPrimary = computed(() => main.profile.id === primary.profile.id && !ownOnly.value);
+/** The profile that follows the title's place beside the primary one: the
+ * game's, next to Login connections; Login connections, next to a game's. */
+const login = byOrder.some(isGame) ? byOrder.find((p) => p !== primary && (isGame(primary) ? !isGame(p) : isGame(p))) ?? null : null;
 const titleId = main.profile.title_id;
 
 const M = RoutingMode;
@@ -100,8 +101,8 @@ const state = computed<ProfileState | undefined>(() =>
 const mode = computed(() => modeOf(state.value));
 /** Saves what the picker edits: the title's (which its profiles then
  * follow) or the profile's own. */
-async function saveChoice(profileId: string) {
-  if (profileId !== primary.profile.id) {
+async function saveChoice(profileId: string, toTitle = editingPrimary.value) {
+  if (!toTitle) {
     await store.saveProfileState(profileId);
     return;
   }
@@ -337,6 +338,11 @@ function syncLoginWireGuard(): Promise<void> {
 let applying: Promise<void> = Promise.resolve();
 /** The hover's quick pick: one city, or Global, right away. */
 function quickPick(key: string) {
+  const same = mode.value === "city" && state.value?.cities?.length === 1 && state.value.cities[0] === key;
+  if (key && !same && askGame({ mode: "city", key }, () => doQuickPick(key))) return;
+  doQuickPick(key);
+}
+function doQuickPick(key: string) {
   const st = state.value;
   if (!st) return;
   const before = oldRegionTcp();
@@ -426,12 +432,16 @@ async function confirmApply() {
   ask.value = null;
   // Applied first (saved and in place), then dropped: they reconnect on
   // the new place.
-  try {
-    await commit();
-  } catch {
-    return;
-  }
-  await drop(ids);
+  const go = async () => {
+    try {
+      await commit();
+    } catch {
+      return;
+    }
+    await drop(ids);
+  };
+  if (!gameAsked && askGame(draftPick(), go)) return;
+  await go();
 }
 /** A quick pick's Drop: after the new place is applied. */
 async function confirmDrop() {
@@ -637,9 +647,107 @@ function placeChanges(): boolean {
 /** Apply Route: when the game moves with TCP connections open on the old
  * place, the dialog asks first (here, on the picker). */
 function apply() {
+  if (!gameAsked && askGame(draftPick(), proceedApply)) return;
+  proceedApply();
+}
+function proceedApply() {
   const old = oldForDraft();
   if (old) askFor({ leaving: false, old, quick: false });
   else void commit();
+}
+
+/** The title's place is one city: the game's profile (or, in a title with
+ * only downloads, those) is asked whether to keep its ping low (Automatic,
+ * the game sees the city) or connect through the city itself, which needs a
+ * relay there. Downloads in a title with a game or a bypass-sanctions
+ * profile stay Automatic, unasked. */
+type PlaceRow = { id: string; name: string; has: boolean };
+type PlacePick = { mode: "city" | "country" | "region" | "server"; key: string };
+type PlaceOffer = { label: string; country: string; kind: "game" | "download"; rows: PlaceRow[] };
+const gameAsk = ref<PlaceOffer | null>(null);
+const gameChoice = ref<"keep" | "force">("keep");
+let gameRun: (() => void | Promise<void>) | null = null;
+let gameAsked = false;
+const titleList = () => (props.allProfiles?.length ? props.allProfiles : props.profiles);
+const guardedTitle = () => titleList().some((p) => (p.flags & (ProfileFlag.GAME_PACKET | ProfileFlag.BYPASS_SANCTIONS)) !== 0);
+/** The draft's single place, when it moves the title. */
+function draftPick(): PlacePick | null {
+  const d = draft.value;
+  if (d.dedicated || !placeChanges()) return null;
+  if (d.mode === "city" && d.cities.length === 1) return { mode: "city", key: d.cities[0]! };
+  if (d.mode === "country" && d.countries.length === 1) return { mode: "country", key: d.countries[0]! };
+  if (d.mode === "region" && d.regions.length === 1) return { mode: "region", key: d.regions[0]! };
+  if (d.mode === "server" && d.node) return { mode: "server", key: d.node };
+  return null;
+}
+function gameOffer(pick: PlacePick | null): PlaceOffer | null {
+  if (!pick || !editingPrimary.value) return null;
+  const guarded = guardedTitle();
+  const state =
+    pick.mode === "city"
+      ? { mode: 3, cities: [pick.key] }
+      : pick.mode === "country"
+        ? { mode: 2, countries: [pick.key] }
+        : pick.mode === "server"
+          ? { mode: 4, node_id: pick.key }
+          : null;
+  const rows: PlaceRow[] = titleList()
+    .filter((p) => p.id !== main.profile.id && (guarded ? (p.flags & ProfileFlag.GAME_PACKET) !== 0 : isDownloadKind(p)))
+    .map((p) => ({
+      id: p.id,
+      name: String(store.localized(p.name) || ""),
+      has: !state || store.getRemovedServers(p.id, state).length === 0,
+    }));
+  if (!rows.length) return null;
+  let label = "";
+  let country = "";
+  if (pick.mode === "city") {
+    label = main.sel.getCityLabel(pick.key);
+    country = cityGroupMap.value.get(pick.key)?.[0]?.country ?? "";
+  } else if (pick.mode === "country") {
+    label = countryName(pick.key) || pick.key;
+    country = pick.key;
+  } else if (pick.mode === "region") {
+    label = main.sel.getRegionLocalizedName(pick.key);
+  } else {
+    const node = store.nodes[pick.key];
+    label = node ? serverLabel(node) : pick.key;
+    country = node?.country ?? "";
+  }
+  return { label, country, kind: guarded ? "game" : "download", rows };
+}
+/** Opens the question; the pick goes on (run) once it is answered. */
+function askGame(pick: PlacePick | null, run: () => void | Promise<void>): boolean {
+  const offer = gameOffer(pick);
+  if (!offer) return false;
+  gameChoice.value = "keep";
+  gameRun = run;
+  gameAsk.value = offer;
+  return true;
+}
+const gameMissing = computed(() => gameAsk.value?.rows.filter((r) => !r.has) ?? []);
+async function setOwnAutomatic(id: string) {
+  const st = store.profileStates[id];
+  if (!st) return;
+  st.node_id = null;
+  st.mode = M.RoutingMode_ROUTING_MODE_GLOBAL;
+  await store.saveProfileState(id);
+}
+async function confirmGame() {
+  const offer = gameAsk.value;
+  const run = gameRun;
+  gameAsk.value = null;
+  gameRun = null;
+  gameAsked = true;
+  if (offer) {
+    const force = gameChoice.value === "force";
+    for (const row of offer.rows) await (force ? store.followTitle(row.id, ["location"]) : setOwnAutomatic(row.id));
+    // Downloads next to a game stay Automatic.
+    if (offer.kind === "game") {
+      for (const p of titleList()) if (isDownloadKind(p) && p.id !== main.profile.id) await setOwnAutomatic(p.id);
+    }
+  }
+  await run?.();
 }
 /** The draft becomes the game's choice (and its login's). The picker
  * closes at once; the saves go on behind it. */
@@ -670,7 +778,7 @@ function commit(): Promise<void> {
   // Saved now, not after the usual pause: the route (and a Dedicated IP
   // tunnel's relay) moves right away.
   return (async () => {
-    if (st) await saveChoice(id);
+    if (st) await saveChoice(id, primaryEdit);
     if (useConfig) {
       noteRecentConfig(useConfig);
       await SelectProfileWireGuard(id, useConfig);
@@ -752,6 +860,7 @@ const modes = computed(() => [
 /** Slides: forward into the picker and down the modes, back out of it. */
 const slide = ref<"fwd" | "back">("fwd");
 function openPlaces() {
+  gameAsked = false;
   draft.value = currentChoice();
   draftFrom.value = JSON.stringify(draft.value);
   tab.value = inUse.value;
@@ -771,6 +880,7 @@ function closePlaces(force = false) {
   // Back to the title's main profile.
   main.profile = primary.profile;
   main.sel = primary.sel;
+  ownOnly.value = false;
 }
 // Escape is the page's Back button: out of the picker (unless a menu or dialog
 // is open, which Escape closes first, or text is being typed).
@@ -787,6 +897,7 @@ function openFor(profileId: string) {
   if (!p) return;
   main.profile = p.profile;
   main.sel = p.sel;
+  ownOnly.value = true;
   openPlaces();
   window.scrollTo({ top: 0 });
 }
@@ -861,12 +972,13 @@ const selected = computed(() => {
     }
     case "country": {
       const list = st?.countries ?? [];
+      if (!list.length) return { icon: "mdi-server-off", country: "", label: t("$vuetify.title.profile.serverRemovedShort") };
       return { icon: "", country: list[0] ?? "", label: `${countryName(list[0] ?? "") || list[0] || ""}${more(list.length)}` };
     }
     case "city": {
       const list = st?.cities ?? [];
       const city = cities.value.find((c) => c.key === list[0]);
-      if (list.length && !city) return { icon: "mdi-server-off", country: "", label: t("$vuetify.title.profile.serverRemovedShort") };
+      if (!list.length || !city) return { icon: "mdi-server-off", country: "", label: t("$vuetify.title.profile.serverRemovedShort") };
       return { icon: city?.country ? "" : "mdi-city-variant-outline", country: city?.country ?? "", label: `${city?.label ?? ""}${more(list.length)}` };
     }
     case "server": {
@@ -980,8 +1092,8 @@ const autoShown = computed<Profile>(() => {
   const used = usedProfiles.value;
   const isUsed = (id: string) => used.some((p) => p.id === id);
   const mainId = primary.profile.id;
-  const mainIsGame = (primary.profile.flags & ProfileFlag.GAME_PACKET) !== 0;
-  if (mainIsGame && isUsed(mainId)) return primary.profile;
+  const game = used.find((p) => (p.flags & ProfileFlag.GAME_PACKET) !== 0);
+  if (game) return game;
   const downloading = used.find(isDownloadKind);
   if (downloading) return downloading;
   // A call (voice and video) with data moving comes before the main one.
@@ -1173,6 +1285,10 @@ function placeOf(p: Profile): Place {
     const c = wg.selected.value;
     return { country: c.country ?? "", icon: "mdi-tunnel-outline", label: c.name || t("$vuetify.title.profile.wireguard.title") };
   }
+  // Following a place it has no relay in: it takes its fastest route.
+  if (p.id !== primary.profile.id && !store.ownsLocation(p.id) && store.getRemovedServers(p.id).length > 0) {
+    return { country: "", icon: "mdi-lightning-bolt", label: t("$vuetify.title.profile.server.fastestRoute") };
+  }
   const st = store.profileStates[p.id];
   const sel = picks.find((x) => x.profile.id === p.id)?.sel ?? main.sel;
   const more = (n: number) => (n > 1 ? ` +${localDigits(n - 1)}` : "");
@@ -1251,6 +1367,29 @@ const routeOverridden = computed(() =>
 const routeOverridesText = computed(() =>
   overridesText(routeProfiles.value.flatMap((p) => profileOverrideKinds(p, p.id === primary.profile.id))),
 );
+/** Right-click on the Settings button: every setting the game and its
+ * profiles set follows the global ones again. */
+const RESET_GROUPS: RouteGroup[] = ["internet", "routes", "domestic", "fallback", "transport"];
+const resetMenuOpen = ref(false);
+const resetMenuAt = ref<[number, number]>([0, 0]);
+function openResetMenu(event: MouseEvent) {
+  resetMenuAt.value = [event.clientX, event.clientY];
+  resetMenuOpen.value = true;
+}
+async function resetAllSettings() {
+  resetMenuOpen.value = false;
+  const titleState = store.titleStates[titleId];
+  if (titleState) {
+    RESET_GROUPS.forEach((g) => clearGroup(titleState, g));
+    await store.saveTitleState(titleId);
+  }
+  for (const p of routeProfiles.value) {
+    const own = store.ownProfileStates[p.id];
+    if (!own) continue;
+    RESET_GROUPS.forEach((g) => clearGroup(own, g));
+    await store.saveProfileState(p.id);
+  }
+}
 const routeProfile = computed<Profile>(() => routeProfiles.value.find((p) => p.id === routeProfileId.value) ?? shown.value);
 watch(routeSettingsOpen, (open) => {
   if (!open) return;
@@ -1876,13 +2015,48 @@ watch(
           </template>
           <!-- Beside ⋮: the game's Route Settings (Login connections on top). -->
           <template #switch>
-            <v-btn
+            <div class="d-flex align-center mt-2">
+            <!-- More than one profile: the arrow lists them, each opens its own settings. -->
+            <v-split-btn
+              v-if="!pinnedProfile && routeProfiles.length > 1"
               ref="routeBtn"
               variant="flat"
               color="surface-container-high"
               prepend-icon="mdi-tune"
-              class="text-none play-from__server me-1 mt-2"
+              class="text-none play-from__server me-1"
               @click="routeSettingsOpen = true"
+              @contextmenu.prevent="openResetMenu"
+            >
+              <span
+                v-if="routeOverridden"
+                v-tooltip="routeOverridesText"
+                class="play-from__override-dot me-2"
+              />
+              {{ pinnedOther ? t("$vuetify.title.playFrom.locationSettings") : t("$vuetify.title.profile.settings") }}
+              <template #menu>
+                <v-list density="compact" min-width="200">
+                  <v-list-item
+                    v-for="p in routeProfiles"
+                    :key="p.id"
+                    :title="profileName(p)"
+                    @click="openSettingsFor(p)"
+                  >
+                    <template v-if="profileOverrides(p, p.id === primary.profile.id)" #append>
+                      <span class="play-from__override-dot" />
+                    </template>
+                  </v-list-item>
+                </v-list>
+              </template>
+            </v-split-btn>
+            <v-btn
+              v-else
+              ref="routeBtn"
+              variant="flat"
+              color="surface-container-high"
+              prepend-icon="mdi-tune"
+              class="text-none play-from__server me-1"
+              @click="routeSettingsOpen = true"
+              @contextmenu.prevent="openResetMenu"
             >
               <!-- Some of the game's settings differ from the global ones. -->
               <span
@@ -1892,6 +2066,28 @@ watch(
               />
               {{ pinnedOther ? t("$vuetify.title.playFrom.locationSettings") : t("$vuetify.title.profile.settings") }}
             </v-btn>
+            <v-btn
+              v-if="canRateFor(primary.profile)"
+              v-tooltip:bottom="t('$vuetify.sessionRating.rateButton')"
+              variant="flat"
+              color="surface-container-high"
+              icon="mdi-star-outline"
+              size="small"
+              class="me-1"
+              :aria-label="t('$vuetify.sessionRating.rateButton')"
+              @click="rateProfile(primary.profile.id, primary.profile.title_id, t('$vuetify.sessionRating.noSession'))"
+            />
+            </div>
+            <v-menu v-model="resetMenuOpen" :target="resetMenuAt" location="bottom end">
+              <v-list density="compact" min-width="200">
+                <v-list-item
+                  prepend-icon="mdi-restore"
+                  :title="t('$vuetify.title.profile.resetAll')"
+                  :disabled="!routeOverridden"
+                  @click="resetAllSettings"
+                />
+              </v-list>
+            </v-menu>
             <ProfileRouteSettings
               v-model:open="routeSettingsOpen"
               bare
@@ -2028,6 +2224,44 @@ watch(
             <v-btn v-if="ask.leaving" class="text-none" color="error" @click="discard">{{ t("$vuetify.title.playFrom.discard") }}</v-btn>
             <v-btn class="text-none" color="success" variant="flat" @click="confirmApply">{{ t("$vuetify.title.playFrom.applyRoute") }}</v-btn>
           </template>
+        </v-card-actions>
+      </v-card>
+    </v-dialog>
+    <v-dialog :model-value="!!gameAsk" max-width="500" persistent>
+      <v-card v-if="gameAsk" rounded="xl">
+        <v-card-title class="d-flex align-center ga-2">
+          <FlagImg v-if="gameAsk.country" :country="gameAsk.country" :height="16" />
+          {{ gameAsk.label }}
+        </v-card-title>
+        <v-card-text>
+          <v-list segmented bg-color="transparent" class="card-pick__list pa-0" lines="three">
+            <v-list-item
+              class="card-pick__item"
+              :class="{ 'card-pick__item--on': gameChoice === 'keep' }"
+              prepend-icon="mdi-lightning-bolt-outline"
+              :title="t('$vuetify.title.playFrom.gameKeep')"
+              :subtitle="t(gameAsk.kind === 'game' ? '$vuetify.title.playFrom.gameKeepHint' : '$vuetify.title.playFrom.gameKeepHintDownload', gameAsk.label)"
+              @click="gameChoice = 'keep'"
+            >
+              <template #append><v-icon v-if="gameChoice === 'keep'" icon="mdi-check" /></template>
+            </v-list-item>
+            <v-list-item
+              class="card-pick__item"
+              :class="{ 'card-pick__item--on': gameChoice === 'force' }"
+              :disabled="gameMissing.length > 0"
+              prepend-icon="mdi-tunnel-outline"
+              :title="t('$vuetify.title.playFrom.gameForce', gameAsk.label)"
+              :subtitle="gameMissing.length ? t(gameAsk.kind === 'game' ? '$vuetify.title.playFrom.gameForceNo' : '$vuetify.title.playFrom.gameForceNoDownload', gameAsk.label) : t('$vuetify.title.playFrom.gameForceHint', gameAsk.label)"
+              @click="gameChoice = 'force'"
+            >
+              <template #append><v-icon v-if="gameChoice === 'force'" icon="mdi-check" /></template>
+            </v-list-item>
+          </v-list>
+        </v-card-text>
+        <v-card-actions>
+          <v-btn class="text-none" @click="gameAsk = null; gameRun = null">{{ t("$vuetify.title.playFrom.keepEditing") }}</v-btn>
+          <v-spacer />
+          <v-btn class="text-none" color="success" variant="flat" @click="confirmGame">{{ t("$vuetify.title.playFrom.applyRoute") }}</v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
