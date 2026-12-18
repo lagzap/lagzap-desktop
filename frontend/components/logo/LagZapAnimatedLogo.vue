@@ -599,6 +599,14 @@ onUnmounted(() => {
   margin: 15%;
 }
 
+/* Light: the white disc pads the bolt by 10% each side, so the disc is made
+   larger (70% / 0.8) and the bolt itself is as big as in the dark theme. */
+.logo-container .splash-logo.lagzap-logo-wrap.lagzap-logo-wrap--badge {
+  width: 87.5%;
+  height: 87.5%;
+  margin: 6.25%;
+}
+
 .animated-logo {
   position: relative;
   z-index: 1;

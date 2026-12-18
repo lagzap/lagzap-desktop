@@ -376,7 +376,7 @@ function choose(help: boolean) {
       "
     >
       <template #append>
-        <v-btn
+        <v-btn color="on-surface"
           icon="mdi-close"
           variant="text"
           :disabled="submitting || step === 'sending'"
@@ -424,18 +424,18 @@ function choose(help: boolean) {
               ref="form"
               @submit.prevent="nextFromName"
             >
-              <v-text-field
+              <v-text-field color="on-surface"
                 v-model="titleName"
                 :label="t('$vuetify.tickets.requestTitleName')"
                 :rules="[rules.required, rules.subjectMax]"
                 variant="outlined"
                 density="comfortable"
                 hide-details="auto"
-                class="mb-3"
+                class="mt-2 mb-3"
                 maxlength="120"
                 counter
               />
-              <v-textarea
+              <v-textarea color="on-surface"
                 v-if="!helping"
                 v-model="body"
                 :label="t('$vuetify.tickets.requestTitleDetails')"
@@ -454,14 +454,14 @@ function choose(help: boolean) {
               {{ t("$vuetify.tickets.requestPickHint") }}
             </p>
             <div class="d-flex ga-2 mb-3">
-              <v-btn
+              <v-btn color="on-surface"
                 variant="tonal"
                 prepend-icon="mdi-folder-open-outline"
                 @click="browse(true)"
               >
                 {{ t("$vuetify.tickets.requestChooseFolder") }}
               </v-btn>
-              <v-btn
+              <v-btn color="on-surface"
                 variant="tonal"
                 prepend-icon="mdi-application-outline"
                 @click="browse(false)"
@@ -484,7 +484,7 @@ function choose(help: boolean) {
               <div class="text-body-medium mb-2">
                 {{ t("$vuetify.tickets.requestTrouble") }}
               </div>
-              <v-btn-toggle
+              <v-btn-toggle color="on-surface"
                 v-model="trouble"
                 mandatory
                 variant="tonal"
@@ -500,7 +500,7 @@ function choose(help: boolean) {
                 <p class="text-body-medium text-medium-emphasis mt-3 mb-2">
                   {{ t("$vuetify.tickets.requestTroubleHint") }}
                 </p>
-                <v-select
+                <v-select color="on-surface"
                   v-model="relayId"
                   :items="relays"
                   item-title="city"
@@ -540,7 +540,7 @@ function choose(help: boolean) {
               rounded
               class="d-flex align-center ga-4 pa-4 mb-3"
               color="surface-variant">
-              <v-progress-circular
+              <v-progress-circular color="on-surface"
                 v-if="status === 'Waiting'"
                 indeterminate
                 size="28"
@@ -611,7 +611,7 @@ function choose(help: boolean) {
             </v-list>
           </v-window-item>
           <v-window-item value="sending">
-            <v-progress-linear
+            <v-progress-linear color="on-surface"
               :model-value="sendProgress"
               :indeterminate="submitting"
               rounded
@@ -651,13 +651,13 @@ function choose(help: boolean) {
       <v-card-actions v-if="step !== 'choose'">
         <v-spacer />
         <template v-if="step === 'name'">
-          <v-btn
+          <v-btn color="on-surface"
             variant="text"
             :disabled="submitting"
             @click="back">
             {{ t("$vuetify.tickets.requestBack") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             variant="tonal"
             :loading="submitting"
             @click="nextFromName">
@@ -669,12 +669,12 @@ function choose(help: boolean) {
           </v-btn>
         </template>
         <template v-else-if="step === 'pick'">
-          <v-btn
+          <v-btn color="on-surface"
             variant="text"
             @click="back">
             {{ t("$vuetify.tickets.requestBack") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             variant="tonal"
             :loading="starting"
             @click="startRecording">
@@ -682,31 +682,31 @@ function choose(help: boolean) {
           </v-btn>
         </template>
         <template v-else-if="step === 'record'">
-          <v-btn
+          <v-btn color="on-surface"
             variant="text"
             @click="discard">
             {{ t("$vuetify.tickets.requestDiscard") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             variant="tonal"
             @click="finish">
             {{ t("$vuetify.tickets.requestFinish") }}
           </v-btn>
         </template>
         <template v-else-if="step === 'sending'">
-          <v-btn
+          <v-btn color="on-surface"
             v-if="canRetry"
             variant="text"
             @click="sendRecording">
             {{ t("$vuetify.tickets.requestRetry") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             v-if="!submitting && ticketId"
             variant="tonal"
             @click="openRequest">
             {{ t("$vuetify.tickets.requestOpenTicket") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             v-if="!submitting"
             variant="text"
             @click="dialog = false">
@@ -714,13 +714,13 @@ function choose(help: boolean) {
           </v-btn>
         </template>
         <template v-else>
-          <v-btn
+          <v-btn color="on-surface"
             variant="text"
             :disabled="submitting"
             @click="dialog = false">
             {{ t("$vuetify.tickets.requestDontSend") }}
           </v-btn>
-          <v-btn
+          <v-btn color="on-surface"
             variant="tonal"
             :loading="submitting"
             @click="sendRecording">

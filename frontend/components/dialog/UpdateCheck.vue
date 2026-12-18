@@ -17,7 +17,7 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
     <v-card class="update-check-dialog" rounded="xl">
       <v-card-text class="update-check-dialog__body text-center">
         <template v-if="checking || status === 'checking'">
-          <v-progress-circular
+          <v-progress-circular color="on-surface"
             indeterminate
             size="44"
             width="3"
@@ -56,7 +56,7 @@ const { dialogOpen, status, error, checking, dismissUpdateCheck, hideUpdateCheck
           <div class="text-body-medium text-medium-emphasis">
             {{ error || t("$vuetify.settings.updateCheckFailed") }}
           </div>
-          <v-btn
+          <v-btn color="on-surface"
             class="mt-5"
             variant="tonal"
             @click="dismissUpdateCheck"

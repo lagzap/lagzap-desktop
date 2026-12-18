@@ -100,6 +100,7 @@ const items = computed(() =>
       <v-switch
         v-if="toggle"
         :model-value="choice === props.items[0]?.value"
+        class="me-1"
         density="compact"
         hide-details
         :disabled="disabled"

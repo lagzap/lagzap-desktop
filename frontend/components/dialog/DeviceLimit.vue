@@ -43,11 +43,11 @@ function confirm() {
         />
       </v-list>
       <template #actions>
-        <v-btn variant="text" rounded="xl" :disabled="loading" @click="emit('cancel')">
+        <v-btn color="on-surface" variant="text" rounded="xl" :disabled="loading" @click="emit('cancel')">
           {{ t('$vuetify.auth.deviceLimit.cancel') }}
         </v-btn>
         <v-spacer />
-        <v-btn variant="tonal" rounded="xl" :disabled="!ready" :loading="loading" @click="confirm">
+        <v-btn color="on-surface" variant="tonal" rounded="xl" :disabled="!ready" :loading="loading" @click="confirm">
           {{ t('$vuetify.auth.deviceLimit.replace') }}
         </v-btn>
       </template>

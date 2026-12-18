@@ -29,7 +29,7 @@ const dialog = defineModel<boolean>({
 <template>
   <v-menu v-model="dialog">
     <template #activator="{ props }">
-      <v-btn v-bind="props" icon="mdi-theme-light-dark" variant="text" />
+      <v-btn color="on-surface" v-bind="props" icon="mdi-theme-light-dark" variant="text" />
     </template>
     <v-list>
       <v-list-item v-for="item in getThemes()" :key="item.value" :value="item.value"

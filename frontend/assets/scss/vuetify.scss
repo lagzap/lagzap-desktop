@@ -259,3 +259,27 @@ $lz-enter-cards: ".v-main.lz-entering :is(.v-card, .lz-panel, .bw-card, .title-o
     color: rgb(var(--v-theme-surface-container-highest));
   }
 }
+
+// On: the check (or pause) reads on the handle as the close does when off, in
+// the light theme too: every handle is dark there (the rule above), and
+// Vuetify's own icon colour on it is dark as well.
+.v-switch .v-selection-control--dirty .v-switch__thumb,
+.v-switch .v-selection-control--dirty .v-switch__thumb .v-icon {
+  color: rgb(var(--v-theme-surface-container-highest));
+}
+
+// Light theme, the drawer's switches and every title's own (its cards, rows
+// and page): a pure white handle with a dark icon.
+.v-theme--light {
+  .v-navigation-drawer .v-switch .v-selection-control .v-switch__thumb,
+  :is(.tat__switch, .title-toggle-card__switch, .title-switch, .title-switch--bar) .v-selection-control .v-switch__thumb {
+    background-color: #fff !important;
+  }
+
+  .v-navigation-drawer .v-switch .v-selection-control .v-switch__thumb,
+  .v-navigation-drawer .v-switch .v-selection-control .v-switch__thumb .v-icon,
+  :is(.tat__switch, .title-toggle-card__switch, .title-switch, .title-switch--bar) .v-selection-control .v-switch__thumb,
+  :is(.tat__switch, .title-toggle-card__switch, .title-switch, .title-switch--bar) .v-selection-control .v-switch__thumb .v-icon {
+    color: rgb(var(--v-theme-on-surface));
+  }
+}

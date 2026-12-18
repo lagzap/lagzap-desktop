@@ -23,7 +23,7 @@ const dialog = defineModel<boolean>({
       <template #actions>
         <v-btn
           variant="tonal"
-          color="primary"
+          color="on-surface"
           block
           rounded="xl"
           size="large"

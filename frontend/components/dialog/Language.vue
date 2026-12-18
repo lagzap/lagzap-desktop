@@ -31,7 +31,7 @@ const dialog = defineModel<boolean>({
 <template>
   <v-menu v-model="dialog">
     <template #activator="{ props }">
-      <v-btn v-bind="props" icon="mdi-translate" variant="text" />
+      <v-btn color="on-surface" v-bind="props" icon="mdi-translate" variant="text" />
     </template>
     <v-list>
       <v-list-item v-for="item in getLanguages()" :key="item.value" :value="item.value"

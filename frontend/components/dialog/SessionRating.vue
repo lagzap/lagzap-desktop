@@ -118,7 +118,7 @@ onUnmounted(() => {
           {{ t("$vuetify.sessionRating.subtitle") }}
         </div>
         <div class="d-flex justify-center mb-3">
-          <v-rating v-model="stars" length="5" size="36" color="primary" hover density="comfortable" />
+          <v-rating v-model="stars" length="5" size="36" color="on-surface" hover density="comfortable" />
         </div>
         <v-chip-group v-model="reasons" multiple column>
           <v-chip
@@ -132,7 +132,7 @@ onUnmounted(() => {
             {{ t(`$vuetify.sessionRating.reasons.${reason}`) }}
           </v-chip>
         </v-chip-group>
-        <v-textarea
+        <v-textarea color="on-surface"
           v-model="comment"
           :label="t('$vuetify.sessionRating.comment')"
           variant="outlined"
@@ -146,10 +146,10 @@ onUnmounted(() => {
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" :disabled="sending" @click="open = false">
+        <v-btn color="on-surface" variant="text" :disabled="sending" @click="open = false">
           {{ t("$vuetify.sessionRating.notNow") }}
         </v-btn>
-        <v-btn color="primary" :disabled="stars < 1" :loading="sending" @click="send">
+        <v-btn variant="tonal" color="on-surface" :disabled="stars < 1" :loading="sending" @click="send">
           {{ t("$vuetify.sessionRating.send") }}
         </v-btn>
       </v-card-actions>

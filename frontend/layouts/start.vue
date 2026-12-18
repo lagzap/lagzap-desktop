@@ -89,8 +89,12 @@ const store = useStore()
             </v-card-text>
           </v-card>
 
+          <!-- The splash draws itself (fixed): this card holds nothing in flow, so
+               without a box and its loader it showed as a grey line. -->
           <v-card
             v-else
+            variant="text"
+            class="start-card"
             max-height="80vh"
             width="450px">
             <slot />
@@ -100,3 +104,9 @@ const store = useStore()
     </v-main>
   </v-app>
 </template>
+
+<style scoped>
+.start-card :deep(.v-card__loader) {
+  display: none;
+}
+</style>

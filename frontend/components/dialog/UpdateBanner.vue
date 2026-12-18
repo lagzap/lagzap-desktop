@@ -66,7 +66,7 @@ const percent = computed(() => Math.round(progress.value ?? 0));
           />
         </template>
       </div>
-      <v-btn
+      <v-btn color="on-surface"
         icon="mdi-window-minimize"
         size="x-small"
         variant="text"
@@ -75,9 +75,9 @@ const percent = computed(() => Math.round(progress.value ?? 0));
       />
     </div>
     <div v-if="ready" class="d-flex justify-end flex-wrap ga-1 mt-2">
-      <v-btn size="small" variant="text" @click="notesOpen = true">{{ t("$vuetify.updater.whatsNew") }}</v-btn>
-      <v-btn size="small" variant="text" @click="dismissedVersion = version">{{ t("$vuetify.updater.later") }}</v-btn>
-      <v-btn size="small" variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
+      <v-btn color="on-surface" size="small" variant="text" @click="notesOpen = true">{{ t("$vuetify.updater.whatsNew") }}</v-btn>
+      <v-btn color="on-surface" size="small" variant="text" @click="dismissedVersion = version">{{ t("$vuetify.updater.later") }}</v-btn>
+      <v-btn color="on-surface" size="small" variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
     </div>
   </v-snackbar>
 
@@ -90,8 +90,8 @@ const percent = computed(() => Math.round(progress.value ?? 0));
       </v-card-text>
       <v-card-actions>
         <v-spacer />
-        <v-btn variant="text" @click="notesOpen = false">{{ t("$vuetify.updater.close") }}</v-btn>
-        <v-btn variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
+        <v-btn color="on-surface" variant="text" @click="notesOpen = false">{{ t("$vuetify.updater.close") }}</v-btn>
+        <v-btn color="on-surface" variant="tonal" :loading="restarting" @click="restart">{{ t("$vuetify.updater.restart") }}</v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>

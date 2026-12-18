@@ -22,7 +22,7 @@ const dialog = defineModel<boolean>({
     max-width="800"
   >
     <template #activator="{ props }">
-      <v-btn v-bind="props" icon="mdi-cog" variant=text />
+      <v-btn color="on-surface" v-bind="props" icon="mdi-cog" variant=text />
     </template>
     <v-card
       :title="t('$vuetify.settings.title')"

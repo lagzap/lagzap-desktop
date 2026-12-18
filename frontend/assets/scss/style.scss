@@ -497,6 +497,19 @@ html.lz-latin-num[dir="rtl"] .lz-num {
 
 /* Popups (menus) sit on the same dark surface as the page: a thin edge and
    a slightly lighter fill show where they end. Neutral, in both themes. */
+/* A vertical stepper's line sits under the step number; Vuetify places it
+   from the left, so right to left it ran on the wrong side. */
+.v-locale--is-rtl .v-stepper-vertical-item:not(:last-child)::before {
+  left: auto;
+  right: 35px;
+}
+
+/* The box that carries a menu's shadow is as round as the card or list in it
+   (its own corner was small, so the shadow showed a different radius). */
+.v-menu > .v-overlay__content {
+  border-radius: 24px;
+}
+
 .v-menu > .v-overlay__content > .v-card,
 .v-menu > .v-overlay__content > .v-list,
 .v-menu > .v-overlay__content > .v-sheet {

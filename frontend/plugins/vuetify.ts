@@ -140,8 +140,10 @@ export default defineNuxtPlugin({
       VSwitch: { inset: "material", thumbColor: "primary", trueIcon: "mdi-check", falseIcon: "mdi-close" },
       VSheet: { rounded: "xl" },
       VMenu: {
-        VCard: { rounded: "xl" },
+        // A list inside the menu's card sits flat in it; only a bare list is round.
+        VCard: { rounded: "xl", VList: { rounded: 0 } },
         VSheet: { rounded: "xl" },
+        VList: { rounded: "xl" },
       },
     },
     theme: {
