@@ -228,6 +228,7 @@ async function close() {
     v-if="!isOverlayWindow"
     v-model="messages.queue"
     :timeout="1000"
+    :z-index="20200"
   />
 
   <InterfaceReconnectOverlay v-if="!isOverlayWindow" />

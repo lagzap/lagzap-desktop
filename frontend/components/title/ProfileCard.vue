@@ -808,11 +808,11 @@ const routeSettingsText = computed(() => {
       <Teleport v-if="pingTitle" defer to="#title-main-actions">
         <v-btn
           v-tooltip:bottom="t('$vuetify.tickets.reportProblem')"
-          icon="mdi-bug-outline"
+          prepend-icon="mdi-flag-outline"
           variant="text"
           color="on-surface"
           size="small"
-          :aria-label="t('$vuetify.tickets.reportProblem')"
+          :text="t('$vuetify.tickets.reportShort')"
           @click="reportOpen = true"
         />
       </Teleport>

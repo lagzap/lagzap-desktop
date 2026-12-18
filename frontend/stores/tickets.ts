@@ -1,16 +1,22 @@
 import { defineStore, acceptHMRUpdate } from "pinia";
+import { useLocale } from "vuetify";
 import { Events } from "@wailsio/runtime";
 import {
   CloseTicket,
   CreateTicket,
+  CreateTicketFiles,
   GetTicketWindow,
   ListMyTickets,
   ReactTicketMessage,
   ReplyTicket,
+  ReplyTicketFiles,
   SetHelpCenterView,
   SetTicketTyping,
 } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { Ticket } from "~/bindings/github.com/lagzap/zap/data";
+import { releaseDraft, type DraftFile } from "~/composables/useTicketFiles";
+import { retrySend } from "~/utils/sendRetry";
+import { displayAlert, displayError } from "~/composables/alert";
 
 function pickString(raw: Record<string, unknown>, ...keys: string[]) {
   for (const key of keys) {
@@ -326,20 +332,167 @@ export const useTicketsStore = defineStore("tickets", () => {
     }
   };
 
+  /** A ticket the person just sent: the popup opens on it at once, its first
+   * message shows sending (or failed, with retry) while it is created. */
+  type TicketDraft = {
+    type: string;
+    subject: string;
+    body: string;
+    requestableType?: string | null;
+    requestableID?: string | null;
+    files: DraftFile[];
+    state: "sending" | "failed";
+  };
+  const drafts = ref<Record<string, TicketDraft>>({});
+  const draftStarted = new Map<string, number>();
+  const locale = useLocale();
+
+  /** The ticket an earlier send of this draft already made, if any: same
+   * subject and text, made since the draft was sent. */
+  async function findCreated(draft: TicketDraft, since: number): Promise<Ticket | null> {
+    try {
+      await fetchTickets({ silent: true });
+    } catch {
+      return null;
+    }
+    return (
+      tickets.value.find(
+        (t) =>
+          t.subject === draft.subject &&
+          t.body === draft.body &&
+          !!t.created_at &&
+          Date.parse(t.created_at) >= since - 60_000,
+      ) ?? null
+    );
+  }
+  let draftSeq = 0;
+  const isDraftId = (id: string | null | undefined) => !!id && id.startsWith("draft-ticket-");
+
+  const openDraftTicket = (draft: Omit<TicketDraft, "state">) => {
+    const id = `draft-ticket-${++draftSeq}`;
+    drafts.value = { ...drafts.value, [id]: { ...draft, state: "sending" } };
+    activeTicket.value = {
+      id,
+      type: draft.type,
+      status: "open",
+      subject: draft.subject,
+      body: "",
+      requestable_type: draft.requestableType ?? null,
+      requestable_id: draft.requestableID ?? null,
+      messages: [],
+      created_at: new Date().toISOString(),
+    } as unknown as Ticket;
+    popupActive.value = true;
+    popupMinimized.value = false;
+    popupTicketId.value = id;
+    ensureListeners();
+    void sendDraft(id);
+    return id;
+  };
+
+  const dropDraft = (id: string) => {
+    const { [id]: gone, ...rest } = drafts.value;
+    gone?.files.forEach(releaseDraft);
+    drafts.value = rest;
+    if (popupTicketId.value === id) {
+      popupTicketId.value = null;
+      clearActive();
+    }
+  };
+
+  const retryDraft = (id: string) => {
+    if (drafts.value[id]?.state === "failed") {
+      void sendDraft(id);
+    }
+  };
+
+  async function sendDraft(id: string) {
+    const draft = drafts.value[id];
+    if (!draft) {
+      return;
+    }
+    drafts.value = { ...drafts.value, [id]: { ...draft, state: "sending" } };
+    const alive = () => !!drafts.value[id];
+    const startedAt = draftStarted.get(id) ?? Date.now();
+    draftStarted.set(id, startedAt);
+    let tried = false;
+    // A send that failed may still have reached the server (the answer got
+    // lost): look for the ticket before sending again, or each retry would
+    // open another one.
+    const send = (files: DraftFile[]) => async () => {
+      if (tried) {
+        const made = await findCreated(draft, startedAt);
+        if (made) {
+          return made;
+        }
+      }
+      tried = true;
+      return createTicket(draft.type, draft.subject, draft.body, draft.requestableType, draft.requestableID, files);
+    };
+    try {
+      let ticket: Ticket;
+      let withoutLogs = false;
+      try {
+        ticket = await retrySend(send(draft.files), alive);
+      } catch (error) {
+        // The server refused the files: the report matters more than its logs.
+        if (!draft.files.length || !/invalid_payload/.test(String((error as Error)?.message ?? error))) {
+          throw error;
+        }
+        ticket = await retrySend(send([]), alive);
+        withoutLogs = true;
+      }
+      if (!alive()) {
+        return;
+      }
+      const showing = popupTicketId.value === id;
+      dropDraft(id);
+      if (showing) {
+        openTicketPopup(ticket.id);
+      }
+      if (withoutLogs) {
+        displayAlert(locale.t("$vuetify.tickets.createdNoLogs"), "warning", 4000);
+      }
+    } catch (error) {
+      if (!alive()) {
+        return;
+      }
+      console.warn("ticket create failed", error);
+      displayError(error);
+      drafts.value = { ...drafts.value, [id]: { ...drafts.value[id]!, state: "failed" } };
+    }
+  }
+
   const createTicket = async (
     type: string,
     subject: string,
     body: string,
     requestableType?: string | null,
     requestableID?: string | null,
+    files: DraftFile[] = [],
   ) => {
-    const raw = await CreateTicket(
-      type,
-      subject,
-      body,
-      requestableType ?? null,
-      requestableID ?? null,
-    );
+    const raw = files.length
+      ? await CreateTicketFiles(
+          type,
+          subject,
+          body,
+          requestableType ?? null,
+          requestableID ?? null,
+          files.map((f) => ({
+            kind: f.kind,
+            name: f.name,
+            mime: f.mime,
+            data: f.data,
+            duration_ms: f.durationMs,
+          })),
+        )
+      : await CreateTicket(
+          type,
+          subject,
+          body,
+          requestableType ?? null,
+          requestableID ?? null,
+        );
     const ticket = normalizeTicket(raw);
     if (!ticket) {
       throw new Error("ticket_create_failed");
@@ -349,6 +502,10 @@ export const useTicketsStore = defineStore("tickets", () => {
   };
 
   const openTicket = async (id: string) => {
+    // A ticket still being created has nothing on the server to read.
+    if (isDraftId(id)) {
+      return activeTicket.value;
+    }
     const seq = ++openRequestSeq;
     const cached = cachedTicket(id);
     if (cached) {
@@ -421,9 +578,24 @@ export const useTicketsStore = defineStore("tickets", () => {
     body: string,
     replyToId = "",
     clientId = "",
+    files: DraftFile[] = [],
   ) => {
     const ticket = normalizeTicket(
-      await ReplyTicket(id, body, replyToId, clientId),
+      files.length
+        ? await ReplyTicketFiles(
+            id,
+            body,
+            replyToId,
+            clientId,
+            files.map((f) => ({
+              kind: f.kind,
+              name: f.name,
+              mime: f.mime,
+              data: f.data,
+              duration_ms: f.durationMs,
+            })),
+          )
+        : await ReplyTicket(id, body, replyToId, clientId),
     );
     if (!ticket) {
       throw new Error("ticket_reply_failed");
@@ -753,6 +925,11 @@ export const useTicketsStore = defineStore("tickets", () => {
     cachedTicket,
     fetchTickets,
     createTicket,
+    drafts,
+    isDraftId,
+    openDraftTicket,
+    retryDraft,
+    dropDraft,
     openTicket,
     replyTicket,
     reactTicketMessage,

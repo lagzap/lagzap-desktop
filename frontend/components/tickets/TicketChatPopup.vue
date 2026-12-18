@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useLocale } from "vuetify";
-import { Call } from "@wailsio/runtime";
+import { Call, Dialogs } from "@wailsio/runtime";
+import { retrySend } from "~/utils/sendRetry";
+import { ReadTicketFile, SupportLogFile } from "~/bindings/github.com/lagzap/lagzap-desktop/service";
 import type { Ticket } from "~/bindings/github.com/lagzap/zap/data";
 import {
   MESSAGE_MAX,
@@ -9,8 +11,19 @@ import {
   startsRtl,
 } from "~/utils/splitMessage";
 import TicketFavoriteButton from "~/components/tickets/TicketFavoriteButton.vue";
+import TitleIcon from "~/components/title/TitleIcon.vue";
+import logoUrl from "~/assets/svgs/lagzap.svg?url";
 import { displayAlert, displayError } from "~/composables/alert";
 import { useTicketQuickAccess } from "~/composables/useTicketQuickAccess";
+import TicketAttachments, { type ThreadAttachment } from "~/components/tickets/TicketAttachments.vue";
+import {
+  FILE_LIMITS,
+  draftFromFile,
+  logDraft,
+  releaseDraft,
+  useVoiceRecorder,
+  type DraftFile,
+} from "~/composables/useTicketFiles";
 import {
   formatTicketClockTime,
   formatTicketDayLabel,
@@ -80,6 +93,7 @@ type ThreadMessage = {
   seen: boolean;
   replyTo: ThreadQuote | null;
   reactions: ThreadReaction[];
+  attachments: ThreadAttachment[];
   /** Only on a reply typed here that the server has not stored yet. */
   state?: "sending" | "failed";
 };
@@ -101,6 +115,7 @@ type PendingReply = {
   replyTo: ThreadQuote | null;
   /** Names this send, so a retry gets the stored copy instead of a second. */
   clientId: string;
+  files: DraftFile[];
   state: "sending" | "failed";
 };
 
@@ -137,9 +152,10 @@ const headerTitle = computed(() => {
 });
 
 
+const isDraftTicket = computed(() => tickets.isDraftId(tickets.activeTicket?.id));
 const canReply = computed(() => {
   const status = tickets.activeTicket?.status?.toLowerCase() || "";
-  return !!tickets.activeTicket && !TERMINAL.has(status);
+  return !!tickets.activeTicket && !TERMINAL.has(status) && !isDraftTicket.value;
 });
 
 const offsetForOptimize = computed(
@@ -318,16 +334,29 @@ const threadMessages = computed((): ThreadMessage[] => {
   }
   const items: ThreadMessage[] = [];
   const messages = (ticket.messages || []).filter(Boolean);
-  if (ticket.body?.trim() && !messages.length) {
+  // A ticket still being created: its first message, sending or failed.
+  const draft = tickets.drafts[ticket.id];
+  if ((draft || ticket.body?.trim()) && !messages.length) {
     items.push({
       id: `${ticket.id}-opener`,
       displayName: t("$vuetify.tickets.you"),
-      body: ticket.body.trim(),
+      body: draft?.body ?? ticket.body.trim(),
       createdAt: ticket.created_at,
       isStaff: false,
       seen: false,
       replyTo: null,
       reactions: [],
+      attachments: (draft?.files ?? []).map((f) => ({
+        id: f.id,
+        kind: f.kind,
+        name: f.name,
+        size: f.size,
+        durationMs: f.durationMs,
+        mime: f.mime,
+        openable: true,
+        localUrl: f.preview || undefined,
+      })),
+      state: draft?.state,
     });
   }
   for (const message of messages) {
@@ -345,6 +374,7 @@ const threadMessages = computed((): ThreadMessage[] => {
       seen: !message.is_staff && messageSeen(message),
       replyTo: quoteOf(message),
       reactions: reactionsOf(message),
+      attachments: attachmentsOf(message),
     });
   }
   for (const reply of pending.value) {
@@ -360,6 +390,16 @@ const threadMessages = computed((): ThreadMessage[] => {
       seen: false,
       replyTo: reply.replyTo,
       reactions: [],
+      attachments: reply.files.map((f) => ({
+        id: f.id,
+        kind: f.kind,
+        name: f.name,
+        size: f.size,
+        durationMs: f.durationMs,
+        mime: f.mime,
+        openable: true,
+        localUrl: f.preview || undefined,
+      })),
       state: reply.state,
     });
   }
@@ -698,6 +738,18 @@ const statusColorOf = (status?: string) =>
     : isClosedStatus(status)
       ? undefined
       : "primary";
+// Quoted: the logo is a data URL with spaces and quotes.
+const logoStyle = { "--logo": `url("${logoUrl}")` };
+
+function linkedTitleIcon(ticket: Ticket) {
+  if (ticket.requestable_type !== "title" || !ticket.requestable_id) {
+    return null;
+  }
+  return (
+    store.titles.find((title) => title.id === ticket.requestable_id)
+      ?.icon_url || null
+  );
+}
 function listIcon(type?: string) {
   switch ((type || "").toLowerCase()) {
     case "bug":
@@ -722,6 +774,14 @@ function lastMessage(ticket: Ticket) {
 /** The last thing said in a ticket, as on the website. */
 function previewText(ticket: Ticket) {
   return (lastMessage(ticket)?.body || ticket.body || "").replace(/\s+/g, " ").trim();
+}
+
+/** Who said the last thing: the staff member's name, or "You". */
+function previewSender(ticket: Ticket) {
+  const last = lastMessage(ticket);
+  return last?.is_staff
+    ? last.display_name || t("$vuetify.tickets.staff")
+    : t("$vuetify.tickets.you");
 }
 
 function openTicket(ticket: Ticket) {
@@ -948,6 +1008,19 @@ watch(threadMessages, (list) => {
 });
 
 /** The quote a stored message carries (reply_to from the server). */
+/** The files a stored message carries; the server says which may be opened. */
+function attachmentsOf(message: NonNullable<Ticket["messages"]>[number]): ThreadAttachment[] {
+  return (message.attachments ?? []).filter(Boolean).map((a) => ({
+    id: a.id ?? "",
+    kind: a.kind ?? "file",
+    name: a.name ?? "",
+    size: a.size ?? 0,
+    durationMs: a.duration_ms ?? 0,
+    mime: a.mime ?? "",
+    openable: !!a.openable,
+  }));
+}
+
 function quoteOf(message: unknown): ThreadQuote | null {
   const q = (message as { reply_to?: Record<string, unknown> | null })
     .reply_to;
@@ -1219,18 +1292,33 @@ function goToQuote(id: string) {
 
 /** Sends one stored-or-failed reply; one at a time, so replies keep the
  * order they were typed in. The stored message arrives with the ticket. */
+/** A failed send retries on its own (see retrySend), then shows as failed for
+ * the person to retry. */
 function postReply(reply: PendingReply) {
+  const queued = () => pending.value.some((p) => p.id === reply.id);
   sendQueue = sendQueue.then(async () => {
+    if (!queued()) {
+      return;
+    }
     try {
-      await tickets.replyTicket(
-        reply.ticketId,
-        reply.body,
-        reply.replyTo?.id ?? "",
-        reply.clientId,
+      await retrySend(
+        () =>
+          tickets.replyTicket(
+            reply.ticketId,
+            reply.body,
+            reply.replyTo?.id ?? "",
+            reply.clientId,
+            reply.files,
+          ),
+        queued,
       );
+      reply.files.forEach(releaseDraft);
       pending.value = pending.value.filter((p) => p.id !== reply.id);
     } catch (error) {
       console.warn("ticket reply failed", error);
+      if (!queued()) {
+        return;
+      }
       displayError(error, locale);
       pending.value = pending.value.map((p) =>
         p.id === reply.id ? { ...p, state: "failed" } : p,
@@ -1254,19 +1342,184 @@ const numberFormat = computed(
   () => new Intl.NumberFormat(locale.isRtl.value ? "fa-IR" : "en-US"),
 );
 
+/** Files waiting to go with the next message (Telegram style: a picture
+ * pasted, dropped or picked shows above the box and goes with the caption). */
+const drafts = ref<DraftFile[]>([]);
+const voice = useVoiceRecorder();
+const hasContent = computed(() => !!replyBody.value.trim() || drafts.value.length > 0);
+
+function fileProblem(code: string) {
+  const key =
+    code === "tooBig"
+      ? "fileTooBig"
+      : code === "micDenied"
+        ? "micDenied"
+        : code === "tooMany"
+          ? "tooManyFiles"
+          : "fileUnsupported";
+  displayAlert(t(`$vuetify.tickets.${key}`, FILE_LIMITS.perMessage), "warning");
+}
+
+async function addFiles(files: File[]) {
+  for (const file of files) {
+    if (drafts.value.length >= FILE_LIMITS.perMessage) {
+      fileProblem("tooMany");
+      return;
+    }
+    try {
+      drafts.value = [...drafts.value, await draftFromFile(file)];
+    } catch (error) {
+      fileProblem(error instanceof Error ? error.message : "");
+    }
+  }
+}
+
+function removeDraft(id: string) {
+  drafts.value.filter((d) => d.id === id).forEach(releaseDraft);
+  drafts.value = drafts.value.filter((d) => d.id !== id);
+}
+
+const attachMenu = ref(false);
+
+/** The profiles whose logs this ticket can carry: the ticket's own title (all
+ * its profiles) or profile. */
+const logIds = computed(() => {
+  const ticket = tickets.activeTicket;
+  const id = ticket?.requestable_id;
+  if (id && ticket.requestable_type === "profile") {
+    return [id];
+  }
+  if (id && ticket.requestable_type === "title") {
+    return store.profiles.filter((p) => p.title_id === id).map((p) => p.id);
+  }
+  // A ticket about nothing in particular: everything that was logged lately.
+  return store.profiles.map((p) => p.id);
+});
+
+/** Logs can be sent again, but not more than once a minute: each is a large
+ * file for support to read. */
+const LOGS_COOLDOWN_MS = 60_000;
+let logsSentAt = 0;
+
+async function attachLogsFile() {
+  if (drafts.value.some((d) => d.kind === "log")) {
+    return;
+  }
+  if (Date.now() - logsSentAt < LOGS_COOLDOWN_MS) {
+    displayAlert(t("$vuetify.tickets.logsCooldown"), "warning");
+    return;
+  }
+  if (drafts.value.length >= FILE_LIMITS.perMessage) {
+    fileProblem("tooMany");
+    return;
+  }
+  try {
+    drafts.value = [...drafts.value, logDraft((await SupportLogFile(logIds.value)) ?? {})];
+  } catch {
+    displayAlert(t("$vuetify.tickets.noLogs"), "warning");
+  }
+}
+
+const MIME_OF: Record<string, string> = {
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  txt: "text/plain",
+  log: "text/plain",
+};
+
+/** The paperclip opens Windows' own file dialog, as the app's other pickers do. */
+async function pickFiles() {
+  let picked: unknown;
+  try {
+    picked = await Dialogs.OpenFile({
+      Title: t("$vuetify.tickets.attach"),
+      AllowsMultipleSelection: true,
+      Filters: [
+        { DisplayName: "Pictures and text (*.png, *.jpg, *.webp, *.txt, *.log)", Pattern: "*.png;*.jpg;*.jpeg;*.webp;*.txt;*.log" },
+      ],
+    });
+  } catch {
+    return;
+  }
+  const paths = (Array.isArray(picked) ? picked : [picked]).filter((p): p is string => typeof p === "string" && !!p);
+  const files: File[] = [];
+  for (const path of paths) {
+    try {
+      const bin = atob(await ReadTicketFile(path));
+      const name = path.split(/[\\/]/).pop() ?? "file";
+      const ext = name.split(".").pop()?.toLowerCase() ?? "";
+      files.push(new File([Uint8Array.from(bin, (c) => c.charCodeAt(0))], name, { type: MIME_OF[ext] ?? "" }));
+    } catch (error) {
+      displayError(error, locale);
+    }
+  }
+  void addFiles(files);
+}
+
+/** An image on the clipboard goes in as a file, not as text. */
+function onReplyPaste(event: ClipboardEvent) {
+  const files = Array.from(event.clipboardData?.files ?? []);
+  if (!files.length || !canReply.value) {
+    return;
+  }
+  event.preventDefault();
+  void addFiles(files);
+}
+
+function onReplyDrop(event: DragEvent) {
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (files.length && canReply.value) {
+    void addFiles(files);
+  }
+}
+
+const micMenu = ref(false);
+
+/** Right-clicking the microphone lists the microphones above it. */
+async function openMicMenu() {
+  await voice.loadMicrophones();
+  micMenu.value = true;
+}
+
+async function startVoice() {
+  if (drafts.value.length >= FILE_LIMITS.perMessage) {
+    fileProblem("tooMany");
+    return;
+  }
+  try {
+    await voice.start();
+  } catch (error) {
+    fileProblem(error instanceof Error ? error.message : "");
+  }
+}
+
+/** Stopping a voice note sends it at once, as in Telegram. */
+async function sendVoice() {
+  const note = await voice.stop();
+  if (!note) {
+    return;
+  }
+  drafts.value = [...drafts.value, note];
+  await sendReply();
+}
+
 async function sendReply() {
   const parts = draftParts.value;
   const ticket = tickets.activeTicket;
-  if (!parts?.length || !ticket?.id) {
+  const files = drafts.value;
+  if (!parts || (!parts.length && !files.length) || !ticket?.id) {
     return;
   }
   const target = replyTarget.value;
-  const replies: PendingReply[] = parts.map((body, i) => ({
+  const replies: PendingReply[] = (parts.length ? parts : [""]).map((body, i) => ({
     id: `local-${++pendingSeq}`,
     ticketId: ticket.id,
     body,
     createdAt: new Date().toISOString(),
     clientId: crypto.randomUUID(),
+    files: i === 0 ? files : [],
     replyTo:
       i === 0 && target
         ? {
@@ -1280,9 +1533,13 @@ async function sendReply() {
         : null,
     state: "sending",
   }));
+  if (files.some((f) => f.kind === "log")) {
+    logsSentAt = Date.now();
+  }
   pending.value = [...pending.value, ...replies];
   stopMyTyping();
   replyBody.value = "";
+  drafts.value = [];
   replyTarget.value = null;
   stickToBottom.value = true;
   await nextTick();
@@ -1293,6 +1550,10 @@ async function sendReply() {
 }
 
 function retryReply(id: string) {
+  if (id.endsWith("-opener")) {
+    tickets.retryDraft(id.slice(0, -"-opener".length));
+    return;
+  }
   const reply = pending.value.find((p) => p.id === id);
   if (!reply || reply.state !== "failed") {
     return;
@@ -1303,6 +1564,11 @@ function retryReply(id: string) {
 }
 
 function discardReply(id: string) {
+  if (id.endsWith("-opener")) {
+    tickets.dropDraft(id.slice(0, -"-opener".length));
+    return;
+  }
+  pending.value.find((p) => p.id === id)?.files.forEach(releaseDraft);
   pending.value = pending.value.filter((p) => p.id !== id);
 }
 
@@ -1489,7 +1755,13 @@ async function openEmojiPicker() {
                 class="ticket-row"
                 @click="openTicket(ticket)"
               >
+                <TitleIcon
+                  v-if="linkedTitleIcon(ticket)"
+                  :image="linkedTitleIcon(ticket)"
+                  :size="40"
+                />
                 <v-avatar
+                  v-else
                   :color="isClosedStatus(ticket.status) ? 'grey' : 'primary'"
                   variant="tonal"
                   size="40"
@@ -1512,7 +1784,7 @@ async function openEmojiPicker() {
                     </span>
                   </div>
                   <div class="ticket-row__bottom">
-                    <span class="ticket-row__preview" dir="auto">{{ previewText(ticket) }}</span>
+                    <span class="ticket-row__preview" dir="auto"><b class="ticket-row__sender">{{ previewSender(ticket) }}:</b> {{ previewText(ticket) }}</span>
                     <span v-if="isUnread(ticket)" class="ticket-row__dot" />
                     <v-chip size="x-small" variant="tonal" :color="statusColorOf(ticket.status)">
                       {{ statusText(ticket.status) }}
@@ -1589,10 +1861,16 @@ async function openEmojiPicker() {
                       <!-- Sticks to the bottom of the view while its run is on screen -->
                       <div
                         class="ticket-run__avatar"
-                        :style="{ background: avatarColor(run.name || '?') }"
+                        :class="{ 'ticket-run__avatar--staff': run.staff }"
+                        :style="run.staff ? undefined : { background: avatarColor(run.name || '?') }"
                         aria-hidden="true"
                       >
-                        <template v-if="initialOf(run.name)">{{ initialOf(run.name) }}</template>
+                        <span
+                          v-if="run.staff"
+                          class="ticket-run__logo"
+                          :style="logoStyle"
+                        />
+                        <template v-else-if="initialOf(run.name)">{{ initialOf(run.name) }}</template>
                         <v-icon v-else icon="mdi-account" size="18" />
                       </div>
                       <div class="ticket-run__msgs">
@@ -1717,6 +1995,11 @@ async function openEmojiPicker() {
                             {{ item.message.replyTo.body }}
                           </span>
                         </button>
+                        <TicketAttachments
+                          v-if="item.message.attachments.length"
+                          :ticket-id="ticketId"
+                          :items="item.message.attachments"
+                        />
                         <!-- An invisible copy of the time ends the last line, so a
                              short message keeps its time beside it (Telegram style) -->
                         <div class="ticket-msg__body">{{ item.message.body }}<span
@@ -1936,8 +2219,41 @@ async function openEmojiPicker() {
                     @click="replyTarget = null"
                   />
                 </div>
+                <div v-if="drafts.length && canReply" class="ticket-drafts">
+                  <div v-for="d in drafts" :key="d.id" class="ticket-draft">
+                    <img v-if="d.kind === 'image'" :src="d.preview" alt="" class="ticket-draft__thumb" />
+                    <v-icon v-else :icon="d.kind === 'audio' ? 'mdi-microphone' : d.kind === 'log' ? 'mdi-text-box-check-outline' : 'mdi-file-document-outline'" size="20" />
+                    <span class="ticket-draft__name text-body-small">{{ d.kind === "log" ? t("$vuetify.tickets.connectionLogs") : d.name }}</span>
+                    <v-btn
+                      icon="mdi-close"
+                      size="x-small"
+                      variant="text"
+                      :aria-label="t('$vuetify.tickets.removeAttachment')"
+                      @click="removeDraft(d.id)"
+                    />
+                  </div>
+                </div>
+                <div v-if="canReply && voice.recording.value" class="ticket-recording">
+                  <v-btn
+                    icon="mdi-delete-outline"
+                    variant="text"
+                    :aria-label="t('$vuetify.tickets.cancelRecording')"
+                    @click="voice.cancel()"
+                  />
+                  <span class="ticket-recording__dot" aria-hidden="true" />
+                  <span class="ticket-recording__time text-body-medium">
+                    {{ Math.floor(voice.elapsedMs.value / 60000) }}:{{ String(Math.floor(voice.elapsedMs.value / 1000) % 60).padStart(2, "0") }}
+                  </span>
+                  <v-spacer />
+                  <v-btn
+                    icon="mdi-send"
+                    variant="tonal"
+                    :aria-label="t('$vuetify.tickets.sendVoice')"
+                    @click="sendVoice"
+                  />
+                </div>
                 <v-textarea
-                  v-if="canReply"
+                  v-if="canReply && !voice.recording.value"
                   ref="replyInput"
                   v-model="replyBody"
                   :placeholder="t('$vuetify.tickets.typeMessage')"
@@ -1950,8 +2266,43 @@ async function openEmojiPicker() {
                   :error="false"
                   class="ticket-popup__input"
                   @keydown="onReplyKeydown"
+                  @paste="onReplyPaste"
+                  @dragover.prevent
+                  @drop.prevent="onReplyDrop"
                 >
                   <template #append-inner>
+                    <v-btn
+                      icon="mdi-paperclip"
+                      size="small"
+                      variant="text"
+                      color="on-background"
+                      :aria-label="t('$vuetify.tickets.attach')"
+                      @mousedown.prevent
+                      @click="attachMenu = true"
+                    >
+                      <v-icon icon="mdi-paperclip" />
+                      <v-menu
+                        v-model="attachMenu"
+                        activator="parent"
+                        location="top"
+                        :open-on-click="false"
+                        :z-index="20100"
+                      >
+                        <v-list density="compact">
+                          <v-list-item
+                            prepend-icon="mdi-image-outline"
+                            :title="t('$vuetify.tickets.attachPicture')"
+                            @click="pickFiles"
+                          />
+                          <v-list-item
+                            prepend-icon="mdi-text-box-check-outline"
+                            :title="t('$vuetify.tickets.attachLogs')"
+                            :subtitle="t('$vuetify.tickets.attachLogsHint')"
+                            @click="attachLogsFile"
+                          />
+                        </v-list>
+                      </v-menu>
+                    </v-btn>
                     <v-btn
                       icon="mdi-emoticon-outline"
                       size="small"
@@ -1962,18 +2313,54 @@ async function openEmojiPicker() {
                       @click="openEmojiPicker"
                     />
                     <v-btn
+                      v-if="hasContent"
                       icon="mdi-send"
                       size="small"
                       variant="text"
                       color="primary"
-                      :disabled="!replyBody.trim() || !draftParts"
+                      :disabled="!draftParts"
                       :aria-label="t('$vuetify.tickets.sendReply')"
                       @click="sendReply"
                     />
+                    <v-btn
+                      v-else
+                      icon="mdi-microphone-outline"
+                      size="small"
+                      variant="text"
+                      color="on-background"
+                      :aria-label="t('$vuetify.tickets.recordVoice')"
+                      @click="startVoice"
+                      @contextmenu.prevent="openMicMenu"
+                    >
+                      <v-icon icon="mdi-microphone-outline" />
+                      <v-menu
+                        v-model="micMenu"
+                        activator="parent"
+                        location="top"
+                        :open-on-click="false"
+                        :z-index="20100"
+                      >
+                        <v-list density="compact" :selected="[voice.micId.value]" mandatory>
+                          <v-list-subheader>{{ t("$vuetify.tickets.microphone") }}</v-list-subheader>
+                          <v-list-item
+                            :value="''"
+                            :title="t('$vuetify.tickets.micDefault')"
+                            @click="voice.chooseMicrophone('')"
+                          />
+                          <v-list-item
+                            v-for="mic in voice.microphones.value"
+                            :key="mic.id"
+                            :value="mic.id"
+                            :title="mic.label"
+                            @click="voice.chooseMicrophone(mic.id)"
+                          />
+                        </v-list>
+                      </v-menu>
+                    </v-btn>
                   </template>
                 </v-textarea>
                 <p
-                  v-else
+                  v-else-if="!canReply && !isDraftTicket"
                   class="ticket-popup__closed text-body-medium text-medium-emphasis mb-0"
                 >
                   {{ t("$vuetify.tickets.closedHint") }}
@@ -2365,6 +2752,11 @@ async function openEmojiPicker() {
   color: rgba(var(--v-theme-on-surface), 0.6);
 }
 
+.ticket-row__sender {
+  font-weight: 700;
+  color: rgba(var(--v-theme-on-surface), 0.87);
+}
+
 /* English app: every title sits on the left, RTL text still reads right-to-left */
 .ticket-row:dir(ltr) .ticket-row__subject,
 .ticket-row:dir(ltr) .ticket-row__preview {
@@ -2514,6 +2906,18 @@ async function openEmojiPicker() {
   gap: 8px;
 }
 
+.ticket-run__avatar--staff {
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+
+.ticket-run__logo {
+  width: 58%;
+  height: 58%;
+  background-color: rgba(var(--v-theme-on-surface), 0.72);
+  -webkit-mask: var(--logo) center / contain no-repeat;
+  mask: var(--logo) center / contain no-repeat;
+}
+
 .ticket-run__avatar {
   position: sticky;
   bottom: 6px;
@@ -2626,6 +3030,56 @@ async function openEmojiPicker() {
   color: rgb(var(--v-theme-error));
 }
 
+.ticket-drafts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px 0;
+}
+.ticket-draft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 4px 4px 4px 4px;
+  border-radius: 12px;
+  background: rgba(var(--v-theme-on-surface), 0.08);
+}
+.ticket-draft__thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.ticket-draft__name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ticket-recording {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.ticket-recording__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(var(--v-theme-error));
+  animation: ticket-rec-pulse 1.2s cubic-bezier(0.2, 0, 0, 1) infinite;
+}
+@keyframes ticket-rec-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticket-recording__dot {
+    animation: none;
+  }
+}
 .ticket-replybar {
   display: flex;
   align-items: center;

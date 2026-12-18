@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - A notice when DNS lookups keep failing through a server you chose in Settings, with a one-click switch to Automatic.
 - Profiles that block traffic now have their own Blocking card on a title's page.
 - Standby routes are marked in the route list.
+- Tickets now take pictures, voice messages, text files and connection logs. Paste or drop a picture, record a voice message from the microphone you choose, and send your connection logs to support.
 
 ### Changed
 - The cloud service card shows only when you are offline.
@@ -25,6 +26,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). CI read
 - Changing a title's location now asks whether the game should keep your ping low or connect through that place.
 - The removed-server warning now follows the profile that sets the location. Your other profiles keep their fastest route.
 - Favorite is now a labeled button on a title's page, and connection quality sits beside the chart.
+- Sending a report opens its ticket right away and retries by itself if sending fails, without making a second ticket.
 
 ### Fixed
 - Load balancing can be selected again for apps that set their own internet.
