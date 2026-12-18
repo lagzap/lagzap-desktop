@@ -305,7 +305,7 @@ const typeItems = computed(() => [
 
 /** The filtered list, pinned tickets first, then the latest activity. */
 const sortedTickets = computed(() => {
-  const shown = tickets.tickets.filter(
+  const shown = [...tickets.draftTickets, ...tickets.tickets].filter(
     (ticket) =>
       listFilter.value === "all" ||
       (listFilter.value === "closed") === isClosedStatus(ticket.status),
@@ -732,6 +732,12 @@ onUnmounted(() => clearInterval(clockTimer));
 /* ----- Filter and status, as on the website ----- */
 const listFilter = ref<"all" | "open" | "closed">("all");
 const isClosedStatus = (status?: string) => TERMINAL.has((status || "").toLowerCase());
+/** A report still being sent says so in place of its status. */
+function listStatus(ticket: Ticket) {
+  return tickets.isDraftId(ticket.id)
+    ? t(`$vuetify.tickets.${tickets.drafts[ticket.id]?.state === "failed" ? "draftFailed" : "draftSending"}`)
+    : statusText(ticket.status);
+}
 function statusText(status?: string) {
   const key = `$vuetify.tickets.status.${(status || "").toLowerCase()}`;
   const text = t(key);
@@ -793,7 +799,9 @@ function openTicket(ticket: Ticket) {
   if (!ticket?.id) {
     return;
   }
-  void visitTicket(ticket.id);
+  if (!tickets.isDraftId(ticket.id)) {
+    void visitTicket(ticket.id);
+  }
   tickets.openTicketPopup(ticket.id);
 }
 
@@ -1792,7 +1800,7 @@ async function openEmojiPicker() {
                     <span class="ticket-row__preview" dir="auto"><b class="ticket-row__sender">{{ previewSender(ticket) }}:</b> {{ previewText(ticket) }}</span>
                     <span v-if="isUnread(ticket)" class="ticket-row__dot" />
                     <v-chip size="x-small" variant="tonal" :color="statusColorOf(ticket.status)">
-                      {{ statusText(ticket.status) }}
+                      {{ listStatus(ticket) }}
                     </v-chip>
                   </div>
                 </div>

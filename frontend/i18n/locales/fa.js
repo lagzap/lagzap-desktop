@@ -451,6 +451,8 @@ export default {
         bugFeedbackTitle: 'گزارش باگ یا ارسال بازخورد',
         reportProblem: 'گزارش مشکل به پشتیبانی',
         reportShort: 'گزارش',
+        draftSending: 'در حال ارسال',
+        draftFailed: 'ارسال نشد',
         sendingIssue: 'در حال ارسال مشکل...',
         stepAbout: 'درباره چیست؟',
         back: 'بازگشت',

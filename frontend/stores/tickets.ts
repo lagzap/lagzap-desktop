@@ -341,6 +341,7 @@ export const useTicketsStore = defineStore("tickets", () => {
     requestableType?: string | null;
     requestableID?: string | null;
     files: DraftFile[];
+    createdAt: string;
     state: "sending" | "failed";
   };
   const drafts = ref<Record<string, TicketDraft>>({});
@@ -368,10 +369,9 @@ export const useTicketsStore = defineStore("tickets", () => {
   let draftSeq = 0;
   const isDraftId = (id: string | null | undefined) => !!id && id.startsWith("draft-ticket-");
 
-  const openDraftTicket = (draft: Omit<TicketDraft, "state">) => {
-    const id = `draft-ticket-${++draftSeq}`;
-    drafts.value = { ...drafts.value, [id]: { ...draft, state: "sending" } };
-    activeTicket.value = {
+  /** A report still being sent, shaped as a ticket for the list and the chat. */
+  const draftAsTicket = (id: string, draft: TicketDraft) =>
+    ({
       id,
       type: draft.type,
       status: "open",
@@ -380,8 +380,18 @@ export const useTicketsStore = defineStore("tickets", () => {
       requestable_type: draft.requestableType ?? null,
       requestable_id: draft.requestableID ?? null,
       messages: [],
-      created_at: new Date().toISOString(),
-    } as unknown as Ticket;
+      created_at: draft.createdAt,
+      updated_at: draft.createdAt,
+    }) as unknown as Ticket;
+  const draftTickets = computed(() =>
+    Object.entries(drafts.value).map(([id, draft]) => draftAsTicket(id, draft)),
+  );
+
+  const openDraftTicket = (draft: Omit<TicketDraft, "state" | "createdAt">) => {
+    const id = `draft-ticket-${++draftSeq}`;
+    const full: TicketDraft = { ...draft, createdAt: new Date().toISOString(), state: "sending" };
+    drafts.value = { ...drafts.value, [id]: full };
+    activeTicket.value = draftAsTicket(id, full);
     popupActive.value = true;
     popupMinimized.value = false;
     popupTicketId.value = id;
@@ -750,7 +760,7 @@ export const useTicketsStore = defineStore("tickets", () => {
     popupMinimized.value = false;
     popupTicketId.value = id;
     ensureListeners();
-    const cached = cachedTicket(id);
+    const cached = isDraftId(id) && drafts.value[id] ? draftAsTicket(id, drafts.value[id]) : cachedTicket(id);
     if (cached) {
       activeTicket.value = cached;
     }
@@ -927,6 +937,7 @@ export const useTicketsStore = defineStore("tickets", () => {
     createTicket,
     drafts,
     isDraftId,
+    draftTickets,
     openDraftTicket,
     retryDraft,
     dropDraft,

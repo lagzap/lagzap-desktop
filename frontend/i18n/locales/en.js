@@ -451,6 +451,8 @@
         bugFeedbackTitle: 'Report a bug or send feedback',
         reportProblem: 'Report a problem to support',
         reportShort: 'Report',
+        draftSending: 'Sending',
+        draftFailed: 'Not sent',
         sendingIssue: 'Sending the issue...',
         stepAbout: 'What is it about?',
         back: 'Back',
