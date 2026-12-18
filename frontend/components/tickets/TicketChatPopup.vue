@@ -2141,6 +2141,7 @@ async function openEmojiPicker() {
                 </v-fade-transition>
                 <v-menu
                   v-model="contextMenu.open"
+                  :z-index="20100"
                   :target="[contextMenu.x, contextMenu.y]"
                   location="bottom start"
                   :close-on-content-click="false"
@@ -2406,6 +2407,7 @@ async function openEmojiPicker() {
 
     <v-dialog
       v-model="createOpen"
+      :z-index="20100"
       max-width="520"
       :persistent="!!createSubject.trim() || !!createBody.trim() || creating"
     >
