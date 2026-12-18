@@ -4,6 +4,7 @@ import { useMessagesStore } from "~/stores/messages";
 import PlanUpgradeCelebration from "~/components/effects/PlanUpgradeCelebration.vue";
 import InterfaceReconnectOverlay from "~/components/network/InterfaceReconnectOverlay.vue";
 import DefaultFallbackNotice from "~/components/network/DefaultFallbackNotice.vue";
+import DnsRelayFailingDialog from "~/components/network/DnsRelayFailingDialog.vue";
 import TrafficTakeoverNotice from "~/components/network/TrafficTakeoverNotice.vue";
 import StartupNotice from "~/components/network/StartupNotice.vue";
 import UpdateBanner from "~/components/dialog/UpdateBanner.vue";
@@ -233,6 +234,7 @@ async function close() {
 
   <DefaultFallbackNotice v-if="!isOverlayWindow" />
 
+  <DnsRelayFailingDialog v-if="!isOverlayWindow" />
   <TrafficTakeoverNotice v-if="!isOverlayWindow" />
   <StartupNotice v-if="!isOverlayWindow" />
   <UpdateBanner v-if="!isOverlayWindow" />

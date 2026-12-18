@@ -1137,6 +1137,10 @@ export default {
         upload: 'آپلود',
         download: 'دانلود',
         hiddenProcesses: 'پروسه‌های مخفی',
+        dnsRelayFailingTitle: 'درخواست‌های DNS شکست می‌خورند',
+        dnsRelayFailingBody: 'چند درخواست از سروری که در تنظیمات برای DNS انتخاب کرده‌اید شکست خورد. به حالت خودکار بروید تا LagZap یک سرور سالم انتخاب کند، یا انتخاب خودتان را نگه دارید.',
+        dnsRelayFailingAuto: 'استفاده از خودکار',
+        dnsRelayFailingKeep: 'نگه داشتن انتخاب من',
         allRegions: 'تمام مناطق'
     },
     common: {
