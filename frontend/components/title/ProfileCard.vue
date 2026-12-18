@@ -807,26 +807,6 @@ const routeSettingsText = computed(() => {
       <!-- The main card: no ⋮; its actions sit in the page's title bar. -->
       <Teleport v-if="pingTitle" defer to="#title-main-actions">
         <v-btn
-          v-if="profileChart?.link"
-          v-tooltip:bottom="t('$vuetify.title.profile.link.title')"
-          icon="mdi-chart-box-outline"
-          variant="text"
-          color="on-surface"
-          size="small"
-          :aria-label="t('$vuetify.title.profile.link.title')"
-          @click="qualityOpen = true"
-        />
-        <v-btn
-          v-if="canRate"
-          v-tooltip:bottom="t('$vuetify.sessionRating.rateButton')"
-          icon="mdi-star-outline"
-          variant="text"
-          color="on-surface"
-          size="small"
-          :aria-label="t('$vuetify.sessionRating.rateButton')"
-          @click="rateProfile(props.profile.id, props.profile.title_id, t('$vuetify.sessionRating.noSession'))"
-        />
-        <v-btn
           v-tooltip:bottom="t('$vuetify.tickets.reportProblem')"
           icon="mdi-bug-outline"
           variant="text"
@@ -1047,6 +1027,18 @@ const routeSettingsText = computed(() => {
         :fill="pingTitle"
         :class="pingTitle ? 'profile-chart-usage' : 'mb-2'"
       >
+        <!-- The main card: its connection quality, before the speeds. -->
+        <template v-if="pingTitle && profileChart?.link" #controls-start>
+          <v-btn
+            v-tooltip:bottom="t('$vuetify.title.profile.link.title')"
+            icon="mdi-chart-box-outline"
+            variant="text"
+            color="on-surface"
+            size="small"
+            :aria-label="t('$vuetify.title.profile.link.title')"
+            @click="qualityOpen = true"
+          />
+        </template>
         <!-- The main card: the data used, beside the chart's range pills.
              Click: its traffic. -->
         <template v-if="pingTitle && active && !direct && !isGameProfile && (showProfileSections ? gameUsageShown : showUsageInSubtitle)" #range>

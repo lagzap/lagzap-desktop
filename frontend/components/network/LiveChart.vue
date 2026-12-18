@@ -31,6 +31,8 @@ const props = withDefaults(
     sessionDivider?: boolean;
     /** The session line as a subtitle: no rule beside it. */
     sessionPlain?: boolean;
+    /** The session time sits on the right, before the range pills. */
+    sessionRight?: boolean;
     /** No session yet: said where the session's timer goes. */
     noSessionText?: string;
     /** Show the 1m … 60m pills even with a fixed view (they hide with one,
@@ -1006,6 +1008,7 @@ onBeforeUnmount(() => {
     </div>
     <div v-if="!compact" class="live-chart__header mb-3">
       <div class="live-chart__controls">
+        <slot name="controls-start" />
         <div v-if="!fixedView" class="chart-view-tabs" role="tablist">
           <button
             v-for="v in (['latency', 'traffic', 'both'] as const)"
@@ -1020,7 +1023,7 @@ onBeforeUnmount(() => {
             {{ v === "both" ? t("$vuetify.networkLatency.both") : t(`$vuetify.networkLatency.${v}`) }}
           </button>
         </div>
-        <span v-if="sessionElapsed && !sessionDivider" class="live-chart__session text-body-small">
+        <span v-if="sessionElapsed && !sessionDivider && !sessionRight" class="live-chart__session text-body-small">
           {{ t("$vuetify.networkLatency.session") }} {{ localDigits(sessionElapsed) }}
         </span>
         <button
@@ -1044,6 +1047,9 @@ onBeforeUnmount(() => {
       <!-- What the page adds before the range pills (a profile's data
            used), then the pills. -->
       <div class="d-flex align-center ga-2">
+        <span v-if="sessionElapsed && !sessionDivider && sessionRight" class="live-chart__session text-body-small">
+          {{ t("$vuetify.networkLatency.session") }} {{ localDigits(sessionElapsed) }}
+        </span>
         <slot name="range-start" />
         <RangeTabs
           v-if="!fixedView || rangeTabs"

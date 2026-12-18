@@ -66,12 +66,17 @@ const hasData = computed(() => !!latency.value?.series?.length || !!traffic.valu
         :session-start="hasData ? chart?.session_start ?? 0 : 0"
         :session-divider="divided || (fill && !hasData)"
         :session-plain="fill"
+        :session-right="fill"
         :no-session-text="t('$vuetify.title.playFrom.noConnection')"
         @update:range="(r) => setRange(r as OverviewRange)"
       >
         <!-- A game's live speeds, under the chart on the left (its data
              used follows the ping above). -->
         <!-- After them, whatever the card adds (its connections toggle). -->
+        <!-- Before the left-hand text: whatever the card adds (its link quality). -->
+        <template v-if="!popup && $slots['controls-start']" #controls-start>
+          <slot name="controls-start" />
+        </template>
         <template v-if="!popup && $slots.range" #range-start>
           <slot name="range" />
         </template>

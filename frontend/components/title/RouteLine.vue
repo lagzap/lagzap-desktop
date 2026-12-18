@@ -219,6 +219,16 @@ const legs = computed(() => {
   }
   return out;
 });
+/** Standby legs: dialed and probed, not carrying the game. */
+const backupKeys = computed(() => {
+  const out = new Set<string>();
+  if (estimate.value) return out;
+  for (const leg of chart.value?.link?.legs ?? []) {
+    if (leg.backup) out.add(`${leg.iface}|${leg.network}|${leg.path_key}`);
+  }
+  return out;
+});
+const isBackup = (row: Row) => !!row.route && backupKeys.value.has(row.key);
 function legOf(row: Row): LegQuality | null {
   return row.route && !row.planned ? legs.value.get(row.key) ?? null : null;
 }
@@ -227,6 +237,7 @@ const share = (v: number) => localDigits(`${v > 0 && v < 10 ? v.toFixed(1) : Mat
  * traffic it delivers before every other leg (the leg with the most is the
  * one carrying the game). */
 function legNote(row: Row): { text: string; cls: string } | null {
+  if (isBackup(row)) return { text: t("$vuetify.title.profile.link.backup"), cls: "" };
   const leg = legOf(row);
   if (!leg || (!leg.received && !leg.loss)) return null;
   if (leg.loss >= 5) {
@@ -566,7 +577,8 @@ onBeforeUnmount(stopFlow);
                   <b class="rl__sum" :class="msClass(row.route.latency)">
                     {{ row.route.latency > 0 ? ms(row.route.latency) : "—" }}
                   </b>
-                  <small v-if="row.route.packet_loss > 0" class="text-warning">
+                  <small v-if="isBackup(row)">{{ t("$vuetify.title.profile.link.backup") }}</small>
+                  <small v-else-if="row.route.packet_loss > 0" class="text-warning">
                     {{ t("$vuetify.title.profile.estimateLoss", localDigits(Math.round(row.route.packet_loss))) }}
                   </small>
                   <small v-else-if="row.best && rows.length > 1" class="rl__best">{{ t("$vuetify.title.routeMap.best") }}</small>
