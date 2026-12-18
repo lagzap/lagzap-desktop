@@ -148,16 +148,13 @@ function exitAdvancedRouteOptions() {
   showAdvancedRouteOptions.value = false;
 }
 
-/** Routes set on this profile (or the game, on its page): a reset gives them
- * back to what it follows, the title's when it sets any, else Global. */
-const routesOwn = computed(() => hasGroup(own.value, "routes"));
-const routesFollowName = computed(() =>
-  props.titleScope && !props.editsTitle && hasGroup(titleState.value, "routes") ? titleName.value : "",
-);
-function resetRoutesToDefault() {
+/** Anything this profile (or the game, on its page) sets of its own. */
+const hasOwnSettings = computed(() => SETTING_GROUPS.some((g) => hasGroup(own.value, g)));
+/** Every setting of the panel follows the global ones again. */
+function useGlobalSettings() {
   const st = own.value;
   if (!st) return;
-  clearGroup(st, "routes");
+  SETTING_GROUPS.forEach((g) => clearGroup(st, g));
   syncAdvancedRouteVisibility();
 }
 
@@ -460,19 +457,7 @@ onMounted(async () => {
           >
             <v-col cols="12">
               <div class="d-flex align-center justify-space-between mb-1">
-                <v-btn
-                  v-if="routesOwn"
-                  color="on-surface"
-                  variant="text"
-                  size="small"
-                  density="comfortable"
-                  prepend-icon="mdi-restore"
-                  :disabled="!store.appReady"
-                  @click="resetRoutesToDefault"
-                >
-                  {{ t("$vuetify.title.profile.resetTo", routesFollowName || t("$vuetify.title.profile.followingGlobal")) }}
-                </v-btn>
-                <span v-else />
+                <span />
                 <div class="d-flex align-center">
                   <v-btn color="on-surface"
                     v-if="!showAdvancedRouteOptions"
@@ -704,6 +689,23 @@ onMounted(async () => {
           :follow-name="fromTitle('allow_local_routes') !== null ? titleName : undefined"
           :disabled="!store.appReady"
         />
+
+        <!-- Last: everything above back to the global settings. -->
+        <template v-if="hasOwnSettings">
+          <v-divider class="my-3 ms-7" />
+          <v-btn
+            color="on-surface"
+            variant="text"
+            size="small"
+            density="comfortable"
+            prepend-icon="mdi-restore"
+            class="text-none"
+            :disabled="!store.appReady"
+            @click="useGlobalSettings"
+          >
+            {{ t("$vuetify.title.profile.useGlobalSettings") }}
+          </v-btn>
+        </template>
 
       </v-card-text>
     </v-card>

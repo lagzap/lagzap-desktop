@@ -49,6 +49,7 @@ async function use(city = "") {
 </script>
 
 <template>
+  <div class="pb-3">
   <v-alert type="warning" variant="tonal" density="compact" rounded="xl" icon="mdi-server-off">
     <div class="d-flex align-center flex-wrap ga-2">
       <div class="flex-grow-1">
@@ -93,6 +94,7 @@ async function use(city = "") {
       </v-btn>
     </div>
   </v-alert>
+  </div>
 </template>
 
 <style scoped>

@@ -59,9 +59,13 @@ async function remove(name: string, profiles: Profile[]) {
 </script>
 
 <template>
-  <template
-    v-for="item in missing"
-    :key="item.name">
+  <!-- Each alert carries its own space below, so it grows and shrinks with it
+       (a gap between flex items would pop in and out). -->
+  <v-expand-transition group>
+    <div
+      v-for="item in missing"
+      :key="item.name"
+      class="pb-3">
     <v-alert
       type="warning"
       variant="tonal"
@@ -129,5 +133,6 @@ async function remove(name: string, profiles: Profile[]) {
         </v-menu>
       </div>
     </v-alert>
-  </template>
+    </div>
+  </v-expand-transition>
 </template>

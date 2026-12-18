@@ -141,7 +141,7 @@ function toggle() {
       </v-tooltip>
       <v-switch
         v-if="props.switch && !noToggle"
-        class="flex-0-0 ms-2"
+        class="flex-0-0 ms-2 me-1"
         density="compact"
         hide-details
         :aria-label="title"
@@ -190,7 +190,6 @@ function toggle() {
 }
 .internet-card--flat .internet-card__rows {
   margin: 2px 0 0;
-  margin-inline-start: 28px;
 }
 .internet-card--disabled {
   opacity: 0.6;

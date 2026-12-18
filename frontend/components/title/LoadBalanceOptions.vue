@@ -41,6 +41,8 @@ const props = defineProps<{
   live?: boolean;
   /** Opened from a tip's Set up: stands out for a moment. */
   highlight?: boolean;
+  /** A row among a panel's other options, with no box and no space below. */
+  flat?: boolean;
   icon: (name: string) => string;
   /** Why load balancing cannot be on (a Dedicated IP): the switch is off
    * and fixed, one internet is picked below. */
@@ -78,6 +80,19 @@ const settingsBalance = computed(() => (props.poolSize ?? 0) >= 2);
 const balancing = computed(() => (following.value ? settingsBalance.value : props.mode !== "off"));
 /** Off: the one internet picked, "" for the Default internet. */
 const choice = computed(() => (balancing.value ? "balance" : props.single || "default"));
+/** What the spread does, very short: the internets in the order they carry
+ * new connections, the biggest share first. */
+const order = computed(() =>
+  props.adapters
+    .filter((name) => inUse(name) && !broken(name) && (shares_of(name) ?? 0) > 0)
+    .sort((a, b) => (shares_of(b) ?? 0) - (shares_of(a) ?? 0)),
+);
+const shares_of = (name: string) => props.shares[name]?.percent;
+const orderText = computed(() =>
+  order.value.length < 2
+    ? ""
+    : t("$vuetify.title.profile.orderThen", order.value[0]!, order.value.slice(1).join(", ")),
+);
 const defaultLabel = () => t("$vuetify.title.profile.server.loadBalanceDefaultInternet");
 const isDown = (name: string) => !!props.down?.includes(name);
 /** Not connected, or no internet: in the warning color, saying which. */
@@ -140,7 +155,8 @@ function confirmAsk() {
   <InternetCard
     settings-link
     switch
-    class="mx-3 my-2"
+    :flat="flat"
+    :class="flat ? 'mx-3 mt-2' : 'mx-3 my-2'"
     :on="balancing"
     :checked="balancing"
     :title="t('$vuetify.title.profile.server.loadBalance')"
@@ -173,6 +189,11 @@ function confirmAsk() {
       v-if="locked"
       #state>
       <span class="text-medium-emphasis">{{ locked }}</span>
+    </template>
+    <template
+      v-else-if="balancing && orderText"
+      #state>
+      <span class="text-medium-emphasis">{{ orderText }}</span>
     </template>
 
     <!-- Ticked: the internets to weigh. Unticked: the Default internet or the

@@ -1597,7 +1597,7 @@ watch(
                   <span class="pick-tile__row">
                     <v-icon icon="mdi-lightning-bolt" size="18" />
                     <span class="pick-tile__name">{{ t("$vuetify.title.profile.server.automatic") }}</span>
-                    <v-icon v-if="draft.mode !== 'server' && draft.mode !== 'direct'" icon="mdi-check-circle" size="18" color="primary" />
+                    <v-icon v-if="draft.mode !== 'server' && draft.mode !== 'direct'" icon="mdi-check" size="14" class="pick-check" />
                   </span>
                 </button>
                 <!-- Straight to the WireGuard server, no LagZap server. -->
@@ -1610,7 +1610,7 @@ watch(
                   <span class="pick-tile__row">
                     <v-icon icon="mdi-call-split" size="18" />
                     <span class="pick-tile__name">{{ t("$vuetify.title.playFrom.direct") }}</span>
-                    <v-icon v-if="draft.mode === 'direct'" icon="mdi-check-circle" size="18" color="primary" />
+                    <v-icon v-if="draft.mode === 'direct'" icon="mdi-check" size="14" class="pick-check" />
                   </span>
                 </button>
                 <button
@@ -1626,7 +1626,7 @@ watch(
                     <span class="pick-tile__name"><span class="pick-tile__label"><span class="pick-tile__head">{{ labelParts(item.label).head }}</span><span v-if="labelParts(item.label).num" class="pick-tile__num">{{ labelParts(item.label).num }}</span></span></span>
                     <Ping v-if="available(item)" :tag="item.tag" :latency-ms="item.ms" />
                     <span v-else class="pick-tile__unavailable">{{ t("$vuetify.title.playFrom.unavailable") }}</span>
-                    <v-icon v-if="draft.mode === 'server' && draft.node === item.key" icon="mdi-check-circle" size="18" color="primary" />
+                    <v-icon v-if="draft.mode === 'server' && draft.node === item.key" icon="mdi-check" size="14" class="pick-check" />
                   </span>
                 </button>
               </div>
@@ -1645,7 +1645,7 @@ watch(
                 <span class="pick-tile__row">
                   <v-icon :icon="name ? 'mdi-network' : 'mdi-auto-fix'" size="18" />
                   <span class="pick-tile__name">{{ name || t("$vuetify.title.profile.server.directSystemDefault") }}</span>
-                  <v-icon v-if="draft.mode === 'direct' && draft.adapter === name" icon="mdi-check-circle" size="18" color="primary" />
+                  <v-icon v-if="draft.mode === 'direct' && draft.adapter === name" icon="mdi-check" size="14" class="pick-check" />
                 </span>
               </button>
             </div>
@@ -1673,7 +1673,7 @@ watch(
                     <v-icon v-if="item.locked" icon="mdi-cart-outline" size="16" color="amber" />
                     <Ping v-else-if="available(item)" :tag="item.tag" :latency-ms="item.ms" />
                     <span v-else class="pick-tile__unavailable">{{ t("$vuetify.title.playFrom.unavailable") }}</span>
-                    <v-icon v-if="isPicked(tab, item.key)" icon="mdi-check-circle" size="18" color="primary" />
+                    <v-icon v-if="isPicked(tab, item.key)" icon="mdi-check" size="14" class="pick-check" />
                   </span>
                 </button>
               </template>
@@ -1796,39 +1796,6 @@ watch(
         </div>
       </div>
 
-      <!-- A profile off while the game is on: said here, with Turn on. -->
-      <v-expand-transition>
-        <v-alert
-          v-if="offShown.length"
-          type="warning"
-          variant="tonal"
-          density="compact"
-          rounded="xl"
-          class="play-from__off"
-        >
-          <div class="d-flex align-center flex-wrap ga-2">
-            <span class="flex-grow-1">{{ offText }}</span>
-            <v-btn variant="text" color="on-surface" size="small" class="text-none" @click="beAware">
-              {{ t("$vuetify.title.playFrom.offAware") }}
-            </v-btn>
-            <v-btn
-              variant="tonal"
-              color="on-surface"
-              size="small"
-              class="text-none"
-              :loading="turningOn"
-              :disabled="!store.appReady"
-              @click="turnOffProfilesOn"
-            >
-              {{ t("$vuetify.title.playFrom.offTurnOn") }}
-            </v-btn>
-          </div>
-        </v-alert>
-      </v-expand-transition>
-      <!-- An internet one of its profiles uses is not connected: fix it here. -->
-      <UnavailableInternetAlert :profiles="allProfiles ?? profiles" />
-      <!-- A server a profile picked was removed: say so, suggest others. -->
-      <RemovedServerAlerts :profiles="allProfiles ?? profiles" />
       <!-- How it goes: the game's own card, full width (its ping, route
            diagram, chart and hints). -->
       <div class="play-from title-outlined">
@@ -2102,8 +2069,26 @@ watch(
               @pick="routeProfileId = $event"
             >
               <template v-if="pinnedPlace || routeBalance" #top>
+                <!-- A profile picked for the card: its own location, first, its flag
+                     as the list icon. -->
+                <template v-if="pinnedPlace">
+                  <div class="d-flex align-center ga-2">
+                    <span class="d-inline-flex align-center justify-center flex-grow-0" style="width: 20px">
+                      <FlagImg v-if="pinnedPlace.country" :country="pinnedPlace.country" :height="14" />
+                      <v-icon v-else icon="mdi-map-marker-outline" size="20" />
+                    </span>
+                    <div class="flex-grow-1" style="min-width: 0">
+                      <div class="text-body-medium">{{ t("$vuetify.title.profile.location") }}</div>
+                      <div class="text-body-small text-medium-emphasis text-truncate">{{ pinnedPlace.label }}</div>
+                    </div>
+                    <v-btn variant="tonal" color="on-surface" size="small" class="text-none" @click="changePinnedLocation">
+                      {{ t("$vuetify.connectionRejected.changeLocation") }}
+                    </v-btn>
+                  </div>
+                  <v-divider class="my-3 ms-7" />
+                </template>
                 <!-- Downloads: load balancing over the internets. -->
-                <div v-if="routeBalance" class="route-balance mb-3">
+                <div v-if="routeBalance" class="route-balance">
                   <ProfileInternetOptions
                     :key="routeBalance.profile.id"
                     :profile="routeBalance.profile"
@@ -2114,23 +2099,48 @@ watch(
                     no-dedicated-ip
                   />
                 </div>
-                <!-- A profile picked for the card: its own location. -->
-                <div v-if="pinnedPlace" class="d-flex align-center ga-2 mb-2">
-                  <div class="flex-grow-1" style="min-width: 0">
-                    <div class="text-body-medium">{{ t("$vuetify.title.profile.location") }}</div>
-                    <div class="d-flex align-center text-body-small text-medium-emphasis">
-                      <FlagImg v-if="pinnedPlace.country" :country="pinnedPlace.country" :height="12" class="me-1" />
-                      <span class="text-truncate">{{ pinnedPlace.label }}</span>
-                    </div>
-                  </div>
-                  <v-btn variant="tonal" color="on-surface" size="small" class="text-none" @click="changePinnedLocation">
-                    {{ t("$vuetify.connectionRejected.changeLocation") }}
-                  </v-btn>
-                </div>
               </template>
             </ProfileRouteSettings>
           </template>
         </ProfileCard>
+      </div>
+      <!-- Under the card, above its chart: what needs a look in its settings or
+           a profile that is off. -->
+      <!-- A profile off while the game is on: said here, with Turn on. -->
+      <div class="play-from__alerts">
+      <v-expand-transition>
+        <div v-if="offShown.length" class="pb-3">
+        <v-alert
+          type="warning"
+          variant="tonal"
+          density="compact"
+          rounded="xl"
+          class="play-from__off"
+        >
+          <div class="d-flex align-center flex-wrap ga-2">
+            <span class="flex-grow-1">{{ offText }}</span>
+            <v-btn variant="text" color="on-surface" size="small" class="text-none" @click="beAware">
+              {{ t("$vuetify.title.playFrom.offAware") }}
+            </v-btn>
+            <v-btn
+              variant="tonal"
+              color="on-surface"
+              size="small"
+              class="text-none"
+              :loading="turningOn"
+              :disabled="!store.appReady"
+              @click="turnOffProfilesOn"
+            >
+              {{ t("$vuetify.title.playFrom.offTurnOn") }}
+            </v-btn>
+          </div>
+        </v-alert>
+        </div>
+      </v-expand-transition>
+      <!-- An internet one of its profiles uses is not connected: fix it here. -->
+      <UnavailableInternetAlert :profiles="allProfiles ?? profiles" />
+      <!-- A server a profile picked was removed: say so, suggest others. -->
+      <RemovedServerAlerts :profiles="allProfiles ?? profiles" />
       </div>
       <!-- The card's chart, on a card of its own under it (the card puts it
            here). -->
@@ -2386,6 +2396,23 @@ watch(
 
 /* The card's content slides with the sidebar: the old fades out, then the
  * new fades in, down the list from below, up it from above. */
+/* The picked mark: a dark check on a tinted circle, like the Ping and Internet
+   chips (amber on amber was hard to read in the light theme). */
+.pick-check {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: rgba(var(--v-theme-primary), 0.28);
+  color: rgb(var(--v-theme-on-surface)) !important;
+}
+
+/* Light theme: the picked way reads in dark text and icons on its tinted
+   background; the amber text was hard to read there. */
+.v-theme--light .pick-page__side :deep(.v-list-item--active .v-list-item-title),
+.v-theme--light .pick-page__side :deep(.v-list-item--active .v-icon) {
+  color: rgb(var(--v-theme-on-surface)) !important;
+}
+
 .pick-tab-viewport {
   position: relative;
   transition: height 200ms cubic-bezier(0.2, 0, 0, 1);
@@ -2502,6 +2529,12 @@ watch(
   max-width: 360px;
 }
 
+/* The alerts under the card: each has its own space below, so the column's
+   gap above them is cancelled while none shows. */
+.play-from__alerts {
+  margin-bottom: -12px;
+}
+
 /* Load balancing in Settings: its own block, edge to edge. */
 /* Its card is flat with its own 12px margin: level with the rows below. */
 .route-balance {
@@ -2545,6 +2578,16 @@ watch(
 /* The shown row: a step up in surface. */
 .card-pick__item--on {
   background: rgb(var(--v-theme-surface-container-highest));
+}
+
+/* Light theme: neutral grey tints, as the internet rows have (the surface
+   containers are warm-tinted there and read brown). */
+.v-theme--light .card-pick__item {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+}
+
+.v-theme--light .card-pick__item--on {
+  background: rgba(var(--v-theme-on-surface), 0.1);
 }
 
 /* A hint's short points: a plain surface box, one line each. */

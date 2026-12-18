@@ -150,6 +150,7 @@ watch(
         />
         <v-app-bar-title
           class="text-body-large"
+          style="flex: 0 1 auto"
           @click="router.push({ name: 'title-id', params: { id: title.id } })"
         >
           <!-- The picker open: what it sets, after the game (as Network
@@ -161,9 +162,10 @@ watch(
           </template>
           <template v-else>{{ title ? store.titleName(title.name) : "" }}</template>
         </v-app-bar-title>
+        <!-- The pin, right after the title's name. -->
+        <TitleFavoriteButton v-if="title" :title-id="title.id" labeled class="ms-1" />
 
         <v-spacer />
-        <TitleFavoriteButton v-if="title" :title-id="title.id" labeled />
         <!-- Beside the title's switch when the picker is on the page. -->
         <TitleActions
           v-if="title && !inBar"
@@ -278,6 +280,12 @@ watch(
 /* The game's switch beside its Location: bigger, the page's main control. */
 .title-switch--bar {
   margin-inline-end: 4px;
+}
+
+/* The play (and pause) mark on the knob, larger than a switch's usual. */
+.title-switch--bar :deep(.v-switch__thumb .v-icon),
+.title-switch :deep(.v-switch__thumb .v-icon) {
+  font-size: 22px !important;
 }
 
 /* LagZap paused: the game stays on, its switch orange with a pause knob,

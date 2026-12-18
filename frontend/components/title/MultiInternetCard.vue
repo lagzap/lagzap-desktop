@@ -6,7 +6,7 @@ import InternetRow from "~/components/title/InternetRow.vue";
 import { adapterIcon } from "~/utils/adapterIcon";
 import { useNetworkAdapterSettings } from "~/composables/useNetworkAdapterSettings";
 import { useStore } from "@/stores";
-import { localDigits } from "~/utils/localeFormat";
+import { displayAlert } from "~/composables/alert";
 
 // A profile's Multi Internet in Route Settings, as a card (InternetCard).
 // Its checkbox has three states, each click the next:
@@ -65,6 +65,16 @@ const isDown = (name: string) => !isMissing(name) && !!props.down?.includes(name
 /** Following → on for this app (every connected internet) → off for this
  * app on the Default internet → following. With one internet only, on is
  * skipped. */
+/** Turning it on needs two internets ticked: the rows flash and a message says so. */
+const flashing = ref(false);
+function needTwo() {
+  displayAlert(t("$vuetify.title.profile.multiInternetNeedsTwo"), "warning");
+  flashing.value = false;
+  void nextTick(() => {
+    flashing.value = true;
+    setTimeout(() => (flashing.value = false), 2600);
+  });
+}
 function toggle() {
   if (!on.value) {
     emit("change", props.adapters.length > 1 ? [...props.adapters] : [OFF_DEFAULT]);
@@ -72,6 +82,10 @@ function toggle() {
   }
   if (picks.value.length > 1) {
     emit("change", [OFF_DEFAULT]);
+    return;
+  }
+  if (props.adapters.length > 1) {
+    needTwo();
     return;
   }
   emit("change", []);
@@ -123,13 +137,8 @@ function pick(name: string) {
       </span>
       <span
         v-else-if="on"
-        class="text-medium-emphasis d-flex align-center">
-        <v-icon
-          size="14"
-          class="me-1">
-          mdi-check
-        </v-icon>
-        {{ t("$vuetify.title.profile.server.multiInternetCount", localDigits(picks.length)) }}
+        class="text-medium-emphasis">
+        {{ t("$vuetify.title.profile.multiInternetNames", list(picks)) }}
       </span>
       <span
         v-else-if="inherited"
@@ -147,12 +156,27 @@ function pick(name: string) {
         {{ t("$vuetify.title.profile.server.automaticSelection") }}
       </span>
     </template>
+    <!-- Set here: back to the settings, as on Load balancing. -->
+    <template
+      v-if="on"
+      #action>
+      <v-btn color="on-surface"
+        size="x-small"
+        variant="tonal"
+        class="text-none me-1"
+        :disabled="disabled"
+        @click.stop="emit('change', [])"
+      >
+        {{ t("$vuetify.title.profile.useSettings") }}
+      </v-btn>
+    </template>
     <template
       v-if="on"
       #default>
       <InternetRow
         v-for="name in rows"
         :key="name"
+        :class="{ 'multi-flash': flashing }"
         :name="name"
         :icon="adapterIcon(name)"
         :picked="picks.includes(name)"
@@ -181,3 +205,15 @@ function pick(name: string) {
     </template>
   </InternetCard>
 </template>
+
+<style scoped>
+/* The rows pulse, as a card does when a tip sends you to it. */
+.multi-flash {
+  animation: multi-flash 0.8s ease-in-out 3;
+}
+@keyframes multi-flash {
+  50% {
+    background: rgba(var(--v-theme-on-surface), 0.22);
+  }
+}
+</style>
