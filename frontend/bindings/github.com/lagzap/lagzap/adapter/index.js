@@ -102,6 +102,7 @@ export {
     TeamPerson,
     TeamPlan,
     TeamResult,
+    TicketFile,
     TitleCaptureReport,
     TitleCaptureRow,
     TrafficConnection,

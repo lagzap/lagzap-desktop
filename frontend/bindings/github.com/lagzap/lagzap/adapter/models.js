@@ -6955,6 +6955,70 @@ export class TeamResult {
     }
 }
 
+/**
+ * TicketFile is one attachment of a ticket message: Kind is image, audio, log
+ * or file; DurationMs is for audio only.
+ */
+export class TicketFile {
+    /**
+     * Creates a new TicketFile instance.
+     * @param {Partial<TicketFile>} [$$source = {}] - The source object to create the TicketFile.
+     */
+    constructor($$source = {}) {
+        if (!("kind" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["kind"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("mime" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["mime"] = "";
+        }
+        if (!("data" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["data"] = "";
+        }
+        if (!("duration_ms" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["duration_ms"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TicketFile instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TicketFile}
+     */
+    static createFrom($$source = {}) {
+        const $$createField3_0 = $Create.ByteSlice;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("data" in $$parsedSource) {
+            $$parsedSource["data"] = $$createField3_0($$parsedSource["data"]);
+        }
+        return new TicketFile(/** @type {Partial<TicketFile>} */($$parsedSource));
+    }
+}
+
 export class TitleCaptureReport {
     /**
      * Creates a new TitleCaptureReport instance.
@@ -7083,6 +7147,34 @@ export class TitleCaptureRow {
              * @type {string}
              */
             this["process"] = "";
+        }
+        if (!("signed" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["signed"] = false;
+        }
+        if (!("signature_ok" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["signature_ok"] = false;
+        }
+        if (!("publisher" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["publisher"] = "";
+        }
+        if (!("original_name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["original_name"] = "";
         }
         if (!("country_code" in $$source)) {
             /**

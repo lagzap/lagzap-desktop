@@ -1,6 +1,15 @@
 package main
 
 import (
+	"context"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/lagzap/lagzap/adapter"
 	E "github.com/lagzap/zap/common/exceptions"
 	D "github.com/lagzap/zap/data"
 )
@@ -71,6 +80,92 @@ func (s *Service) ReplyTicket(ticketID, body, replyToID, clientID string) (*D.Ti
 		return nil, E.New("coordinator_not_ready")
 	}
 	return coord.ReplyTicket(ticketID, body, replyToID, clientID)
+}
+
+// ReplyTicketFiles sends a message with files (at most 3): they are uploaded
+// first, then the message claims them. body may be empty.
+func (s *Service) ReplyTicketFiles(ticketID, body, replyToID, clientID string, files []adapter.TicketFile) (*D.Ticket, error) {
+	coord := s.coord()
+	if !s.IsReady() {
+		return nil, E.New("coordinator_not_ready")
+	}
+	return coord.ReplyTicketWithFiles(ticketID, body, replyToID, clientID, files)
+}
+
+// TicketAttachmentURL is a short-lived link to an image or voice note of a
+// ticket; ask again after it expires.
+func (s *Service) TicketAttachmentURL(ticketID, attachmentID string) (string, error) {
+	coord := s.coord()
+	if !s.IsReady() {
+		return "", E.New("coordinator_not_ready")
+	}
+	return coord.TicketAttachmentURL(ticketID, attachmentID)
+}
+
+// TicketAttachmentBytes downloads a ticket attachment (a voice note is at
+// most 400 KB) so the chat can draw its waveform: the storage link allows no
+// cross-origin read from the page.
+func (s *Service) TicketAttachmentBytes(ticketID, attachmentID string) ([]byte, error) {
+	url, err := s.TicketAttachmentURL(ticketID, attachmentID)
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, E.New("ticket attachment: storage answered ", resp.Status)
+	}
+	return io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+}
+
+// ReadTicketFile reads a picture or a text file the user picked to attach, up
+// to 10 MB (a picture is squeezed before it is sent). Other kinds are refused.
+func (s *Service) ReadTicketFile(path string) ([]byte, error) {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".png", ".jpg", ".jpeg", ".webp", ".txt", ".log":
+	default:
+		return nil, E.New("unsupported_file")
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if info.Size() > 10<<20 {
+		return nil, E.New("file_too_large")
+	}
+	return os.ReadFile(path)
+}
+
+// CreateTicketFiles opens a ticket whose first message carries files.
+func (s *Service) CreateTicketFiles(ticketType, subject, body string, requestableType, requestableID *string, files []adapter.TicketFile) (*D.Ticket, error) {
+	coord := s.coord()
+	if !s.IsReady() {
+		return nil, E.New("coordinator_not_ready")
+	}
+	return coord.CreateTicketWithFiles(ticketType, subject, body, requestableType, requestableID, files)
+}
+
+// SupportLogFile is the connection log of these profiles, as a file to attach
+// to a ticket (masked and gzipped).
+func (s *Service) SupportLogFile(profileIDs []string) (*adapter.TicketFile, error) {
+	coord := s.coord()
+	if !s.IsReady() {
+		return nil, E.New("coordinator_not_ready")
+	}
+	data, err := coord.LogsForSupport(profileIDs)
+	if err != nil {
+		return nil, err
+	}
+	return &adapter.TicketFile{Kind: "log", Name: "logs.gz", Mime: "application/gzip", Data: data}, nil
 }
 
 // ReactTicketMessage sets the user's reaction on a message; an empty emoji

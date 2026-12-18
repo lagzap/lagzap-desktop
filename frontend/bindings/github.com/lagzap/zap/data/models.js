@@ -1464,11 +1464,12 @@ export class Profile {
 /**
  * A profile's own route choices. Each group of route fields left unset
  * follows the title's (TitleState), and the defaults after that:
- *   location  mode set: mode, regions, countries, cities, node_id
- *   internet  default_interface set: default_interface, network_interfaces
- *   routes    any set: tcp_connections, udp_connections, route_connections
- *   and allow_local_routes, relay_transport_fallback, preferred_transport
- *   one by one.
+ * 
+ * 	location  mode set: mode, regions, countries, cities, node_id
+ * 	internet  default_interface set: default_interface, network_interfaces
+ * 	routes    any set: tcp_connections, udp_connections, route_connections
+ * 	and allow_local_routes, relay_transport_fallback, preferred_transport
+ * 	one by one.
  */
 export class ProfileState {
     /**
@@ -1835,6 +1836,21 @@ export const RoutingMode = {
     RoutingMode_ROUTING_MODE_CITY: 3,
     RoutingMode_ROUTING_MODE_NODE: 4,
     RoutingMode_ROUTING_MODE_DIRECT: 10,
+};
+
+/**
+ * @readonly
+ * @enum {number}
+ */
+export const SignerMode = {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero: 0,
+
+    SignerMode_SIGNER_MODE_OFF: 0,
+    SignerMode_SIGNER_MODE_REPORT_ONLY: 1,
+    SignerMode_SIGNER_MODE_ENFORCE: 2,
 };
 
 /**
@@ -2467,6 +2483,83 @@ export class Ticket {
     }
 }
 
+/**
+ * A file on a ticket message. kind is image, audio, log or file. openable is
+ * decided by the server for the viewer: false for a log when the viewer is
+ * the user (show "logs sent to support"), false for everyone once the file
+ * was deleted or expired (show "no longer available"), true otherwise. Never
+ * guess it on the client.
+ */
+export class TicketAttachment {
+    /**
+     * Creates a new TicketAttachment instance.
+     * @param {Partial<TicketAttachment>} [$$source = {}] - The source object to create the TicketAttachment.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["id"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["kind"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["name"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["mime"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["size"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["duration_ms"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["openable"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TicketAttachment instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TicketAttachment}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TicketAttachment(/** @type {Partial<TicketAttachment>} */($$parsedSource));
+    }
+}
+
 export class TicketMessage {
     /**
      * Creates a new TicketMessage instance.
@@ -2554,6 +2647,13 @@ export class TicketMessage {
              */
             this["is_system"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {(TicketAttachment | null)[] | undefined}
+             */
+            this["attachments"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -2566,12 +2666,16 @@ export class TicketMessage {
     static createFrom($$source = {}) {
         const $$createField8_0 = $$createType31;
         const $$createField9_0 = $$createType34;
+        const $$createField11_0 = $$createType37;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("reply_to" in $$parsedSource) {
             $$parsedSource["reply_to"] = $$createField8_0($$parsedSource["reply_to"]);
         }
         if ("reactions" in $$parsedSource) {
             $$parsedSource["reactions"] = $$createField9_0($$parsedSource["reactions"]);
+        }
+        if ("attachments" in $$parsedSource) {
+            $$parsedSource["attachments"] = $$createField11_0($$parsedSource["attachments"]);
         }
         return new TicketMessage(/** @type {Partial<TicketMessage>} */($$parsedSource));
     }
@@ -2686,7 +2790,7 @@ export class TicketReaction {
      * @returns {TicketReaction}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType37;
+        const $$createField3_0 = $$createType40;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("users" in $$parsedSource) {
             $$parsedSource["users"] = $$createField3_0($$parsedSource["users"]);
@@ -2816,6 +2920,27 @@ export class Title {
              */
             this["categories"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {(TitleSigner | null)[] | undefined}
+             */
+            this["allowed_signers"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {SignerMode | undefined}
+             */
+            this["signer_mode"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["allow_unsigned"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -2828,7 +2953,8 @@ export class Title {
     static createFrom($$source = {}) {
         const $$createField3_0 = $$createType9;
         const $$createField8_0 = $$createType20;
-        const $$createField9_0 = $$createType40;
+        const $$createField9_0 = $$createType43;
+        const $$createField10_0 = $$createType46;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("name" in $$parsedSource) {
             $$parsedSource["name"] = $$createField3_0($$parsedSource["name"]);
@@ -2838,6 +2964,9 @@ export class Title {
         }
         if ("categories" in $$parsedSource) {
             $$parsedSource["categories"] = $$createField9_0($$parsedSource["categories"]);
+        }
+        if ("allowed_signers" in $$parsedSource) {
+            $$parsedSource["allowed_signers"] = $$createField10_0($$parsedSource["allowed_signers"]);
         }
         return new Title(/** @type {Partial<Title>} */($$parsedSource));
     }
@@ -2900,6 +3029,41 @@ export class TitleCategory {
             $$parsedSource["name"] = $$createField2_0($$parsedSource["name"]);
         }
         return new TitleCategory(/** @type {Partial<TitleCategory>} */($$parsedSource));
+    }
+}
+
+export class TitleSigner {
+    /**
+     * Creates a new TitleSigner instance.
+     * @param {Partial<TitleSigner>} [$$source = {}] - The source object to create the TitleSigner.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["publisher"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["original_name"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TitleSigner instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {TitleSigner}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new TitleSigner(/** @type {Partial<TitleSigner>} */($$parsedSource));
     }
 }
 
@@ -3087,7 +3251,7 @@ export class UpdatePayload {
      * @returns {UpdatePayload}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType42;
+        const $$createField0_0 = $$createType48;
         const $$createField1_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("last_update_at" in $$parsedSource) {
@@ -3136,11 +3300,17 @@ const $$createType31 = $Create.Nullable($$createType30);
 const $$createType32 = TicketReaction.createFrom;
 const $$createType33 = $Create.Nullable($$createType32);
 const $$createType34 = $Create.Array($$createType33);
-const $$createType35 = TicketReactor.createFrom;
+const $$createType35 = TicketAttachment.createFrom;
 const $$createType36 = $Create.Nullable($$createType35);
 const $$createType37 = $Create.Array($$createType36);
-const $$createType38 = TitleCategory.createFrom;
+const $$createType38 = TicketReactor.createFrom;
 const $$createType39 = $Create.Nullable($$createType38);
 const $$createType40 = $Create.Array($$createType39);
-const $$createType41 = timestamppb$0.Timestamp.createFrom;
+const $$createType41 = TitleCategory.createFrom;
 const $$createType42 = $Create.Nullable($$createType41);
+const $$createType43 = $Create.Array($$createType42);
+const $$createType44 = TitleSigner.createFrom;
+const $$createType45 = $Create.Nullable($$createType44);
+const $$createType46 = $Create.Array($$createType45);
+const $$createType47 = timestamppb$0.Timestamp.createFrom;
+const $$createType48 = $Create.Nullable($$createType47);

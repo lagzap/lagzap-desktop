@@ -211,6 +211,22 @@ export function CreateTicket(ticketType, subject, body, requestableType, request
 }
 
 /**
+ * CreateTicketFiles opens a ticket whose first message carries files.
+ * @param {string} ticketType
+ * @param {string} subject
+ * @param {string} body
+ * @param {string | null} requestableType
+ * @param {string | null} requestableID
+ * @param {adapter$0.TicketFile[]} files
+ * @returns {$CancellablePromise<data$0.Ticket | null>}
+ */
+export function CreateTicketFiles(ticketType, subject, body, requestableType, requestableID, files) {
+    return $Call.ByID(2951579976, ticketType, subject, body, requestableType, requestableID, files).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType5($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<data$0.CredentialsPayload>}
  */
 export function Credentials() {
@@ -1210,6 +1226,18 @@ export function ReactTicketMessage(ticketID, messageID, emoji) {
 }
 
 /**
+ * ReadTicketFile reads a picture or a text file the user picked to attach, up
+ * to 10 MB (a picture is squeezed before it is sent). Other kinds are refused.
+ * @param {string} path
+ * @returns {$CancellablePromise<string>}
+ */
+export function ReadTicketFile(path) {
+    return $Call.ByID(3137218067, path).then(/** @type {($result: any) => any} */(($result) => {
+        return $Create.ByteSlice($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<void>}
  */
 export function ReloadService() {
@@ -1247,6 +1275,22 @@ export function RemoveWireGuardConfig(configID) {
  */
 export function ReplyTicket(ticketID, body, replyToID, clientID) {
     return $Call.ByID(3432348823, ticketID, body, replyToID, clientID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType5($result);
+    }));
+}
+
+/**
+ * ReplyTicketFiles sends a message with files (at most 3): they are uploaded
+ * first, then the message claims them. body may be empty.
+ * @param {string} ticketID
+ * @param {string} body
+ * @param {string} replyToID
+ * @param {string} clientID
+ * @param {adapter$0.TicketFile[]} files
+ * @returns {$CancellablePromise<data$0.Ticket | null>}
+ */
+export function ReplyTicketFiles(ticketID, body, replyToID, clientID, files) {
+    return $Call.ByID(3477193774, ticketID, body, replyToID, clientID, files).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType5($result);
     }));
 }
@@ -1820,6 +1864,18 @@ export function StopTitleRecording() {
 }
 
 /**
+ * SupportLogFile is the connection log of these profiles, as a file to attach
+ * to a ticket (masked and gzipped).
+ * @param {string[]} profileIDs
+ * @returns {$CancellablePromise<adapter$0.TicketFile | null>}
+ */
+export function SupportLogFile(profileIDs) {
+    return $Call.ByID(404245612, profileIDs).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType109($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<void>}
  */
 export function SyncData() {
@@ -1842,6 +1898,31 @@ export function TestSpecificNode(nodeId) {
     return $Call.ByID(5819569, nodeId).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType64($result);
     }));
+}
+
+/**
+ * TicketAttachmentBytes downloads a ticket attachment (a voice note is at
+ * most 400 KB) so the chat can draw its waveform: the storage link allows no
+ * cross-origin read from the page.
+ * @param {string} ticketID
+ * @param {string} attachmentID
+ * @returns {$CancellablePromise<string>}
+ */
+export function TicketAttachmentBytes(ticketID, attachmentID) {
+    return $Call.ByID(346210147, ticketID, attachmentID).then(/** @type {($result: any) => any} */(($result) => {
+        return $Create.ByteSlice($result);
+    }));
+}
+
+/**
+ * TicketAttachmentURL is a short-lived link to an image or voice note of a
+ * ticket; ask again after it expires.
+ * @param {string} ticketID
+ * @param {string} attachmentID
+ * @returns {$CancellablePromise<string>}
+ */
+export function TicketAttachmentURL(ticketID, attachmentID) {
+    return $Call.ByID(3463906057, ticketID, attachmentID);
 }
 
 /**
@@ -1880,7 +1961,7 @@ export function VisitTitle(titleId) {
  */
 export function WatchProfileChart(profileID, rangeKey, iface, connectionID) {
     return $Call.ByID(969705923, profileID, rangeKey, iface, connectionID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType109($result);
+        return $$createType111($result);
     }));
 }
 
@@ -1993,5 +2074,7 @@ const $$createType104 = adapter$0.OverviewChart.createFrom;
 const $$createType105 = $Create.Nullable($$createType104);
 const $$createType106 = adapter$0.DiscordTrialStart.createFrom;
 const $$createType107 = adapter$0.TitleCaptureReport.createFrom;
-const $$createType108 = adapter$0.ProfileChart.createFrom;
+const $$createType108 = adapter$0.TicketFile.createFrom;
 const $$createType109 = $Create.Nullable($$createType108);
+const $$createType110 = adapter$0.ProfileChart.createFrom;
+const $$createType111 = $Create.Nullable($$createType110);
