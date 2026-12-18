@@ -58,6 +58,7 @@ import { useLocale } from "vuetify";
 import { ConnectionStatus } from "~/constants/status";
 import { ProfileFlag } from "~/constants/profile";
 import { removedPicks } from "~/utils/removedServer";
+import { titlePrimary } from "~/utils/titlePrimary";
 import { nodeFitsProfile } from "~/utils/nodeFitsProfile";
 import type { Interface } from "~/bindings/github.com/lagzap/zap/common/control";
 import type { MultiInterfaceLatency } from "~/composables/useLatencyMetrics";
@@ -1530,7 +1531,7 @@ export const useStore = defineStore("index", () => {
 
   /** What a profile (or, given st, a state being edited) picked that the
    * servers it can use no longer have. */
-  const getRemovedServers = (profileId: string, st: ProfileState | TitleState | undefined = profileStates.value[profileId]): string[] => {
+  const getRemovedServers = (profileId: string, st: ProfileState | TitleState | { mode?: number; cities?: string[] } | undefined = profileStates.value[profileId]): string[] => {
     const profile = profiles.value.find((p) => p.id === profileId);
     if (!profile) return [];
     const allowed = planAccess.access.value?.profile_nodes?.[profileId];
@@ -1538,8 +1539,14 @@ export const useStore = defineStore("index", () => {
     return removedPicks(st, usable);
   };
 
-  const hasTitleRemovedServer = (titleId: string): boolean =>
-    profiles.value.some((p) => p.title_id === titleId && getRemovedServers(p.id).length > 0);
+  /** Judged like the title page's alert: on the profile that sets the place
+   * and on any profile with a location of its own; the others take their
+   * fastest route. */
+  const hasTitleRemovedServer = (titleId: string): boolean => {
+    const list = profiles.value.filter((p) => p.title_id === titleId);
+    const primaryId = titlePrimary(list)?.id;
+    return list.some((p) => (p.id === primaryId || ownsLocation(p.id)) && getRemovedServers(p.id).length > 0);
+  };
 
   /** The profile sets its own location (else it follows its title's). */
   const ownsLocation = (profileId: string): boolean => hasGroup(ownProfileStates.value[profileId], "location");

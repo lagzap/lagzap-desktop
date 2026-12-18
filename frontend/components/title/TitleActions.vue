@@ -2,7 +2,6 @@
 import type { Title } from "~/bindings/github.com/lagzap/zap/data";
 import AdminLogDialog from "~/components/admin/AdminLogDialog.vue";
 import ChangelogBadge from "~/components/title/ChangelogBadge.vue";
-import TitleFavoriteButton from "~/components/title/TitleFavoriteButton.vue";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import { useLocale } from "vuetify";
 
@@ -40,6 +39,5 @@ const logOpen = ref(false);
         :name="store.titleName(props.title.name)"
       />
     </template>
-    <TitleFavoriteButton :title-id="props.title.id" />
   </div>
 </template>

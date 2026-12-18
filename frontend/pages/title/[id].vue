@@ -7,8 +7,11 @@ import ProfileCard from "~/components/title/ProfileCard.vue";
 import PlayFromPicker from "~/components/title/PlayFromPicker.vue";
 import { ProfileFlag } from "~/constants/profile";
 import TitleActions from "~/components/title/TitleActions.vue";
+import TitleFavoriteButton from "~/components/title/TitleFavoriteButton.vue";
 import { usePlanAccess } from "~/composables/usePlanAccess";
 import PlanLock from "~/components/plan/PlanLock.vue";
+import BlockProfilesCard from "~/components/title/BlockProfilesCard.vue";
+import { titlePrimary } from "~/utils/titlePrimary";
 import ComingSoonMark from "~/components/title/ComingSoonMark.vue";
 import UnavailableInternetAlert from "~/components/title/UnavailableInternetAlert.vue";
 import RemovedServerAlerts from "~/components/title/RemovedServerAlerts.vue";
@@ -66,12 +69,7 @@ const locationProfiles = computed(() =>
 const locationKey = computed(() => locationProfiles.value.map((p) => p.id).join(","));
 /** The game's own profile (its packets optimized); without one, the first
  * plain one (Login connections, not downloads or voice); else the first. */
-const featuredId = computed(
-  () =>
-    (profiles.value.find((p) => (p.flags & ProfileFlag.GAME_PACKET) !== 0) ??
-      profiles.value.find((p) => (p.flags & (ProfileFlag.HIGH_TRAFFIC | ProfileFlag.MULTIPATH)) === 0) ??
-      profiles.value[0])?.id,
-);
+const featuredId = computed(() => titlePrimary(profiles.value)?.id);
 /** The featured profile first, the rest in their order. */
 const orderedProfiles = computed(() => {
   const list = [...profiles.value];
@@ -87,6 +85,8 @@ const busyProfiles = computed(() => {
   if (!profiles.value.some(isGame)) return [];
   return orderedProfiles.value.filter((p) => (p.flags & ProfileFlag.HIGH_TRAFFIC) !== 0 && !isGame(p));
 });
+/** Profiles that block traffic: their own card under the main one. */
+const blockProfiles = computed(() => profiles.value.filter((p) => p.route_action == "block"));
 /** The server picker has the page. */
 const picking = ref(false);
 const picker = ref<{ closePlaces: () => void; openFor: (profileId: string) => void; editingLabel: string } | null>(null);
@@ -163,6 +163,7 @@ watch(
         </v-app-bar-title>
 
         <v-spacer />
+        <TitleFavoriteButton v-if="title" :title-id="title.id" labeled />
         <!-- Beside the title's switch when the picker is on the page. -->
         <TitleActions
           v-if="title && !inBar"
@@ -252,6 +253,7 @@ watch(
           :game-icon="title.icon_url"
           @pick-location="picker?.openFor(profile.id)"
         />
+        <BlockProfilesCard v-if="!picking && blockProfiles.length" :profiles="blockProfiles" />
       </div>
       <!-- No location to pick: each profile its own card, as before. -->
       <div v-else-if="title" class="d-flex flex-column ga-3 pa-3">
