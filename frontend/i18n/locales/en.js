@@ -453,6 +453,7 @@
         reportShort: 'Report',
         draftSending: 'Sending',
         draftFailed: 'Not sent',
+        markRead: 'Mark as read',
         sendingIssue: 'Sending the issue...',
         stepAbout: 'What is it about?',
         back: 'Back',

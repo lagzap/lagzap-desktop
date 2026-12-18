@@ -671,6 +671,18 @@ export const useTicketsStore = defineStore("tickets", () => {
     }
   };
 
+  /** Marks a ticket read: opening it on the server is what marks it seen, so
+   * the newest message alone is read. */
+  const markTicketRead = async (id: string) => {
+    const ticket = normalizeTicket(await GetTicketWindow(id, "", "", 1));
+    if (!ticket) {
+      throw new Error("ticket_read_failed");
+    }
+    clearLocalUnread(ticket);
+    upsertTicket(ticket);
+    refreshUnreadFromList();
+  };
+
   /** Closes one of my open tickets. */
   const closeTicket = async (id: string) => {
     const ticket = normalizeTicket(await CloseTicket(id));
@@ -945,6 +957,7 @@ export const useTicketsStore = defineStore("tickets", () => {
     replyTicket,
     reactTicketMessage,
     closeTicket,
+    markTicketRead,
     staffTyping,
     setMyTyping,
     clearActive,

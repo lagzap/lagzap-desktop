@@ -453,6 +453,7 @@ export default {
         reportShort: 'گزارش',
         draftSending: 'در حال ارسال',
         draftFailed: 'ارسال نشد',
+        markRead: 'علامت‌گذاری به‌عنوان خوانده‌شده',
         sendingIssue: 'در حال ارسال مشکل...',
         stepAbout: 'درباره چیست؟',
         back: 'بازگشت',

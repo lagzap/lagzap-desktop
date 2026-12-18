@@ -730,7 +730,7 @@ const clockTimer = setInterval(() => (clock.value = Date.now()), 30_000);
 onUnmounted(() => clearInterval(clockTimer));
 
 /* ----- Filter and status, as on the website ----- */
-const listFilter = ref<"all" | "open" | "closed">("all");
+const listFilter = ref<"all" | "open" | "closed">("open");
 const isClosedStatus = (status?: string) => TERMINAL.has((status || "").toLowerCase());
 /** A report still being sent says so in place of its status. */
 function listStatus(ticket: Ticket) {
@@ -793,6 +793,30 @@ function previewSender(ticket: Ticket) {
   return last?.is_staff
     ? last.display_name || t("$vuetify.tickets.staff")
     : t("$vuetify.tickets.you");
+}
+
+/** Right-click on a ticket in the list: mark it read, or close it. */
+const rowMenu = reactive({ open: false, x: 0, y: 0, ticket: null as Ticket | null });
+function openRowMenu(event: MouseEvent, ticket: Ticket) {
+  if (tickets.isDraftId(ticket.id)) {
+    return;
+  }
+  Object.assign(rowMenu, { open: true, x: event.clientX, y: event.clientY, ticket });
+}
+async function markRowRead() {
+  const id = rowMenu.ticket?.id;
+  if (!id) {
+    return;
+  }
+  try {
+    await tickets.markTicketRead(id);
+  } catch (error) {
+    displayError(error, locale);
+  }
+}
+function closeRowTicket() {
+  closeId.value = rowMenu.ticket?.id ?? "";
+  confirmClose.value = true;
 }
 
 function openTicket(ticket: Ticket) {
@@ -1119,8 +1143,11 @@ function onQuickEnter(event: MouseEvent) {
 /* ----- Closing my ticket (asks first; it can't be reopened from here) ----- */
 const confirmClose = ref(false);
 const closing = ref(false);
+/** A ticket closed from the list's menu; empty: the one open in the chat. */
+const closeId = ref("");
+watch(confirmClose, (open) => !open && (closeId.value = ""));
 async function doClose() {
-  const id = tickets.activeTicket?.id;
+  const id = closeId.value || tickets.activeTicket?.id;
   if (!id || closing.value) {
     return;
   }
@@ -1767,6 +1794,7 @@ async function openEmojiPicker() {
                 type="button"
                 class="ticket-row"
                 @click="openTicket(ticket)"
+                @contextmenu.prevent="openRowMenu($event, ticket)"
               >
                 <TitleIcon
                   v-if="linkedTitleIcon(ticket)"
@@ -2373,6 +2401,18 @@ async function openEmojiPicker() {
                     </v-btn>
                   </template>
                 </v-textarea>
+                <!-- A report still being sent: the box stays, shut. -->
+                <v-textarea
+                  v-else-if="isDraftTicket"
+                  model-value=""
+                  :placeholder="t('$vuetify.tickets.sendingIssue')"
+                  variant="plain"
+                  density="comfortable"
+                  rows="1"
+                  hide-details
+                  disabled
+                  class="ticket-popup__input"
+                />
                 <p
                   v-else-if="!canReply && !isDraftTicket"
                   class="ticket-popup__closed text-body-medium text-medium-emphasis mb-0"
@@ -2387,7 +2427,24 @@ async function openEmojiPicker() {
     </v-card>
     </Transition>
 
-    <v-dialog v-model="confirmClose" max-width="420">
+    <v-menu v-model="rowMenu.open" :target="[rowMenu.x, rowMenu.y]" :z-index="20100">
+      <v-list density="compact" min-width="200">
+        <v-list-item
+          v-if="rowMenu.ticket && isUnread(rowMenu.ticket)"
+          prepend-icon="mdi-email-open-outline"
+          :title="t('$vuetify.tickets.markRead')"
+          @click="markRowRead"
+        />
+        <v-list-item
+          v-if="rowMenu.ticket && !isClosedStatus(rowMenu.ticket.status)"
+          prepend-icon="mdi-check-circle-outline"
+          :title="t('$vuetify.tickets.closeTicket')"
+          @click="closeRowTicket"
+        />
+      </v-list>
+    </v-menu>
+
+    <v-dialog v-model="confirmClose" max-width="420" :z-index="20100">
       <v-card rounded="xl" class="pa-2">
         <v-card-title>{{ t("$vuetify.tickets.closeTitle") }}</v-card-title>
         <v-card-text class="text-body-medium text-medium-emphasis">
@@ -2411,18 +2468,6 @@ async function openEmojiPicker() {
       max-width="520"
       :persistent="!!createSubject.trim() || !!createBody.trim() || creating"
     >
-                <!-- A report still being sent: the box stays, shut. -->
-                <v-textarea
-                  v-else-if="isDraftTicket"
-                  model-value=""
-                  :placeholder="t('$vuetify.tickets.sendingIssue')"
-                  variant="plain"
-                  density="comfortable"
-                  rows="1"
-                  hide-details
-                  disabled
-                  class="ticket-popup__input"
-                />
       <v-card :title="t('$vuetify.tickets.newTicketTitle')">
         <v-card-text>
           <v-form ref="createForm" @submit.prevent="submitCreate">
